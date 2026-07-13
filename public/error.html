@@ -9,25 +9,31 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:;" />
     <title id="pageTitle">Connection Error</title>
     <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M 50 10 L 90 80 L 10 80 Z' fill='%23ff0044' stroke='%23ffffff' stroke-width='3' stroke-linejoin='round'/%3E%3Cline x1='50' y1='35' x2='50' y2='55' stroke='%23ffffff' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='68' r='4' fill='%23ffffff'/%3E%3C/svg%3E">
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 10 L85 30 L85 70 L50 90 L15 70 L15 30 Z' fill='%232563EB' stroke='%23ffffff' stroke-width='3'/%3E%3Cline x1='50' y1='38' x2='50' y2='58' stroke='%23ffffff' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='70' r='4.5' fill='%23ffffff'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
         rel="stylesheet" crossorigin="anonymous">
     <style>
         :root {
-            --bg: #050510;
-            --surface: #10101a;
-            --text-primary: #e0e0ff;
-            --text-secondary: #9999bb;
-            --accent: #00f3ff;
-            --accent-glow: rgba(0, 243, 255, 0.3);
-            --warning: #ffcc00;
-            --danger: #ff0044;
-            --grid-color: rgba(255, 0, 68, 0.05);
-            --grid-alt: rgba(0, 243, 255, 0.04);
-            --orb-color: rgba(255, 0, 68, 0.15);
+            --bg: #0F172A;
+            --bg-2: #111827;
+            --surface: rgba(255,255,255,0.04);
+            --surface-card: rgba(255,255,255,0.06);
+            --border: rgba(255,255,255,0.08);
+            --border-accent: rgba(37,99,235,0.4);
+            --text-primary: #F1F5F9;
+            --text-secondary: #94A3B8;
+            --accent: #2563EB;
+            --accent-light: #60A5FA;
+            --accent-glow: rgba(37,99,235,0.25);
+            --danger: #EF4444;
+            --danger-glow: rgba(239,68,68,0.2);
+            --warning: #F59E0B;
+            --success: #10B981;
+            --grid-color: rgba(37,99,235,0.06);
+            --orb-1: rgba(37,99,235,0.12);
+            --orb-2: rgba(99,102,241,0.08);
         }
 
         * {
@@ -37,21 +43,13 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Smooth color transitions only on elements that change */
-        :root,
-        .time-display,
-        .status,
-        .status-dot,
-        .error-title,
-        footer strong,
-        .error-value,
-        #cyclingMessage,
-        h1 {
-            transition: color 3s cubic-bezier(0.4, 0, 0.2, 1), border-color 3s cubic-bezier(0.4, 0, 0.2, 1), background-color 3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 3s cubic-bezier(0.4, 0, 0.2, 1);
+        /* Smooth transitions on themed elements */
+        .status, .status-dot, .error-value, #cyclingMessage, h1 {
+            transition: color 0.4s ease, border-color 0.4s ease, background-color 0.4s ease;
         }
 
         body {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Inter', sans-serif;
             background: var(--bg);
             color: var(--text-primary);
             height: 100vh;
@@ -61,86 +59,49 @@
             position: relative;
         }
 
-        /* Animated Grid with Morphing Shapes */
+        /* Subtle dot-grid background */
         .bg-grid {
             position: fixed;
             inset: 0;
-            width: 100vw;
-            height: 100vh;
-            background-image:
-                linear-gradient(rgba(255, 0, 68, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 0, 68, 0.05) 1px, transparent 1px);
-            background-size: 60px 60px;
-            animation: morphShapes 60s ease-in-out infinite;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px);
+            background-size: 28px 28px;
+            pointer-events: none;
+            z-index: 0;
         }
 
-        @keyframes morphShapes {
-            0%, 100% {
-                /* Square Grid */
-                background-image:
-                    linear-gradient(var(--grid-color) 1px, transparent 1px),
-                    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
-                background-size: 60px 60px;
-                opacity: 1;
-            }
-            
-            14% {
-                /* Square Grid - slightly larger */
-                background-image:
-                    linear-gradient(var(--grid-color) 1px, transparent 1px),
-                    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
-                background-size: 80px 80px;
-                opacity: 0.9;
-            }
-            
-            28% {
-                /* Dots Pattern */
-                background-image:
-                    radial-gradient(circle, var(--grid-color) 2px, transparent 2px),
-                    radial-gradient(circle, var(--grid-alt) 1.5px, transparent 1.5px);
-                background-size: 50px 50px, 25px 25px;
-                background-position: 0 0, 25px 25px;
-                opacity: 0.85;
-            }
-            
-            42% {
-                /* Fine Square Grid */
-                background-image:
-                    linear-gradient(var(--grid-color) 0.5px, transparent 0.5px),
-                    linear-gradient(90deg, var(--grid-color) 0.5px, transparent 0.5px);
-                background-size: 40px 40px;
-                opacity: 0.9;
-            }
-            
-            56% {
-                /* Diagonal Subtle */
-                background-image:
-                    repeating-linear-gradient(45deg, transparent, transparent 60px, var(--grid-color) 60px, var(--grid-color) 61px),
-                    repeating-linear-gradient(-45deg, transparent, transparent 60px, var(--grid-alt) 60px, var(--grid-alt) 61px);
-                background-size: 100% 100%;
-                opacity: 0.8;
-            }
-            
-            70% {
-                /* Mixed Dots and Lines */
-                background-image:
-                    radial-gradient(circle, var(--grid-color) 1.5px, transparent 1.5px),
-                    linear-gradient(90deg, var(--grid-alt) 1px, transparent 1px);
-                background-size: 60px 60px, 120px 60px;
-                opacity: 0.85;
-            }
-            
-            84% {
-                /* Large Square Grid */
-                background-image:
-                    linear-gradient(var(--grid-color) 1.5px, transparent 1.5px),
-                    linear-gradient(90deg, var(--grid-color) 1.5px, transparent 1.5px);
-                background-size: 100px 100px;
-                opacity: 0.9;
-            }
+        /* Soft glow orbs — matching sidebar/brand */
+        .glow-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            pointer-events: none;
+            animation: orbFloat 10s ease-in-out infinite;
+        }
+        .glow-orb-1 {
+            width: 500px; height: 500px;
+            background: var(--orb-1);
+            top: -180px; left: -120px;
+        }
+        .glow-orb-2 {
+            width: 400px; height: 400px;
+            background: var(--orb-2);
+            bottom: -150px; right: -100px;
+            animation-delay: -5s;
+        }
+        .glow-orb-3 {
+            width: 300px; height: 300px;
+            background: rgba(239,68,68,0.06);
+            top: 40%; left: 50%;
+            transform: translate(-50%,-50%);
+            animation-delay: -2.5s;
         }
 
-        /* Canvas for interactive particles */
+        @keyframes orbFloat {
+            0%, 100% { transform: scale(1) translate(0, 0); }
+            50% { transform: scale(1.08) translate(20px, 20px); }
+        }
+
+        /* Canvas particles */
         #particleCanvas {
             position: fixed;
             inset: 0;
@@ -148,234 +109,210 @@
             z-index: 1;
         }
 
-        /* Radial Glow */
-        .glow-orb {
-            position: fixed;
-            width: 600px;
-            height: 600px;
-            border-radius: 50%;
-            background: radial-gradient(circle, var(--orb-color) 0%, transparent 70%);
-            filter: blur(80px);
-            animation: orbFloat 8s ease-in-out infinite;
-            pointer-events: none;
-        }
-
-        .glow-orb-1 {
-            top: -200px;
-            left: -200px;
-        }
-
-        .glow-orb-2 {
-            bottom: -200px;
-            right: -200px;
-            animation-delay: -4s;
-        }
-
-        @keyframes orbFloat {
-
-            0%,
-            100% {
-                transform: scale(1) translate(0, 0);
-            }
-
-            50% {
-                transform: scale(1.1) translate(30px, 30px);
-            }
-        }
-
-        /* Scanline */
-        .scanline {
-            position: fixed;
-            inset: 0;
-            background: repeating-linear-gradient(0deg, transparent, transparent 2px, var(--grid-color) 2px, var(--grid-color) 4px);
-            pointer-events: none;
-            z-index: 100;
-        }
-
+        /* Clock widget — top-right */
         .time-display {
             position: fixed;
-            top: 24px;
-            right: 24px;
-            background: rgba(26, 26, 26, 0.85);
-            -webkit-backdrop-filter: blur(16px);
-            backdrop-filter: blur(16px);
-            border: 1px solid rgba(0, 243, 255, 0.3);
-            border-radius: 12px;
-            padding: 12px 20px;
-            font-size: 1rem;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 0.82rem;
             font-weight: 600;
-            color: var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-light);
+            letter-spacing: 0.05em;
             z-index: 50;
         }
 
-        /* Page Fade-in Animation */
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        /* Brand watermark — top-left */
+        .brand-mark {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 50;
+        }
+        .brand-logo {
+            width: 32px; height: 32px;
+        }
+        .brand-name {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.02em;
+        }
+        .brand-name span {
+            color: var(--accent-light);
         }
 
-        /* Main Container */
+        /* Page Fade-in */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Main card */
         .container {
-            background: rgba(26, 26, 26, 0.9);
-            -webkit-backdrop-filter: blur(20px);
-            backdrop-filter: blur(20px);
-            padding: 2rem 3rem;
-            border-radius: 24px;
-            border: 1px solid rgba(255, 0, 68, 0.3);
-            box-shadow: 0 0 80px var(--accent-glow), 0 25px 50px rgba(0, 0, 0, 0.5);
-            max-width: 900px;
-            width: 90%;
-            text-align: center;
             position: relative;
             z-index: 10;
-            animation: fadeIn 0.4s ease-out;
+            width: 90%;
+            max-width: 680px;
+            background: rgba(255,255,255,0.045);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border);
+            border-top: 1px solid rgba(255,255,255,0.12);
+            border-radius: 20px;
+            padding: 2.4rem 2.8rem 2rem;
+            box-shadow:
+                0 0 0 1px rgba(255,255,255,0.04) inset,
+                0 32px 80px rgba(0,0,0,0.5),
+                0 0 60px var(--accent-glow);
+            animation: fadeUp 0.45s ease-out both;
+            text-align: center;
         }
 
-        /* Icon */
-        .icon {
-            font-size: 4rem;
-            margin-bottom: 0.5rem;
-            animation: iconPulse 2s ease-in-out infinite;
-            filter: drop-shadow(0 0 30px rgba(255, 0, 68, 0.6));
+        /* Top coloured stripe */
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 50%;
+            transform: translateX(-50%);
+            width: 60%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), var(--accent-light), transparent);
+            border-radius: 2px;
+        }
+
+        /* Shield icon area */
+        .icon-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 72px; height: 72px;
+            border-radius: 18px;
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.2);
+            margin-bottom: 1.2rem;
+            animation: iconPulse 3s ease-in-out infinite, fadeUp 0.5s ease 0.1s both;
+        }
+        .icon-wrap svg {
+            width: 38px; height: 38px;
         }
 
         @keyframes iconPulse {
-
-            0%,
-            100% {
-                transform: scale(1);
-                filter: drop-shadow(0 0 20px rgba(255, 0, 68, 0.5));
-            }
-
-            50% {
-                transform: scale(1.05);
-                filter: drop-shadow(0 0 40px rgba(255, 0, 68, 0.8));
-            }
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.3); }
+            50%       { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
         }
 
         /* Title */
         h1 {
-            font-size: 2.2rem;
-            font-weight: 700;
-            background: linear-gradient(135deg, #ffffff, var(--accent));
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            margin-bottom: 0.5rem;
-            animation: fadeIn 0.6s ease 0.2s both;
+            font-size: 1.85rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 0.35rem;
+            letter-spacing: -0.02em;
+            animation: fadeUp 0.5s ease 0.15s both;
         }
 
         .tagline {
             color: var(--text-secondary);
-            font-size: 0.9rem;
-            margin-bottom: 1rem;
-            animation: fadeIn 0.6s ease 0.3s both;
+            font-size: 0.82rem;
+            font-weight: 500;
+            margin-bottom: 1.2rem;
+            animation: fadeUp 0.5s ease 0.2s both;
         }
 
-        /* Status Badge */
+        /* Status pill */
         .status {
             display: inline-flex;
             align-items: center;
-            gap: 12px;
-            background: rgba(255, 0, 68, 0.12);
-            padding: 10px 20px;
+            gap: 8px;
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.3);
+            padding: 7px 16px;
             border-radius: 50px;
-            border: 1px solid rgba(255, 0, 68, 0.4);
-            font-weight: 600;
-            font-size: 0.85rem;
-            color: var(--accent);
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #FCA5A5;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
             margin-bottom: 1.2rem;
-            animation: fadeIn 0.6s ease 0.4s both, statusGlow 2s ease-in-out infinite;
-        }
-
-        @keyframes statusGlow {
-
-            0%,
-            100% {
-                box-shadow: 0 0 20px rgba(255, 0, 68, 0.2);
-            }
-
-            50% {
-                box-shadow: 0 0 40px rgba(255, 0, 68, 0.4);
-            }
+            animation: fadeUp 0.5s ease 0.25s both;
         }
 
         .status-dot {
-            width: 12px;
-            height: 12px;
-            background: var(--accent);
+            width: 8px; height: 8px;
+            background: #EF4444;
             border-radius: 50%;
-            box-shadow: 0 0 20px var(--accent);
-            animation: dotPulse 1.5s ease-in-out infinite;
+            animation: dotBlink 1.5s ease-in-out infinite;
         }
 
-        @keyframes dotPulse {
-
-            0%,
-            100% {
-                opacity: 0.7;
-                transform: scale(1);
-            }
-
-            50% {
-                opacity: 1;
-                transform: scale(1.2);
-            }
+        @keyframes dotBlink {
+            0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+            50%       { opacity: 0.7; transform: scale(0.9); box-shadow: 0 0 0 4px rgba(239,68,68,0); }
         }
 
         /* Message */
         .message {
             color: var(--text-secondary);
-            line-height: 1.6;
-            font-size: 0.85rem;
-            animation: fadeIn 0.6s ease 0.5s both;
+            font-size: 0.84rem;
+            line-height: 1.65;
+            animation: fadeUp 0.5s ease 0.3s both;
         }
 
-        /* Error Details Box */
+        /* Details card */
         .error-box {
-            margin: 1.2rem 0;
-            background: rgba(255, 0, 68, 0.06);
-            border: 1px solid rgba(255, 0, 68, 0.3);
-            border-radius: 16px;
+            margin: 1.4rem 0 1rem;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
             overflow: hidden;
-            animation: fadeIn 0.6s ease 0.6s both;
+            text-align: left;
+            animation: fadeUp 0.5s ease 0.35s both;
         }
 
         .error-header {
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 12px 16px;
-            background: rgba(255, 0, 68, 0.1);
-            border-bottom: 1px solid rgba(255, 0, 68, 0.2);
+            padding: 11px 16px;
+            background: rgba(37,99,235,0.07);
+            border-bottom: 1px solid var(--border);
         }
 
-        .error-icon {
-            font-size: 1.2rem;
+        .error-header-icon {
+            width: 28px; height: 28px;
+            background: rgba(37,99,235,0.15);
+            border-radius: 7px;
+            display: flex; align-items: center; justify-content: center;
         }
+        .error-header-icon svg { width: 14px; height: 14px; }
 
         .error-title {
-            color: var(--accent);
-            font-weight: 600;
-            font-size: 0.95rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--accent-light);
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
         }
 
         .error-content {
-            padding: 12px 16px;
+            padding: 4px 0;
         }
 
         .error-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 6px 0;
-            border-bottom: 1px dashed rgba(255, 0, 68, 0.15);
+            padding: 9px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            gap: 12px;
         }
 
         .error-row:last-child {
@@ -384,101 +321,93 @@
 
         .error-label {
             color: var(--text-secondary);
-            font-size: 0.85rem;
+            font-size: 0.78rem;
             font-weight: 500;
-            min-width: 100px;
+            min-width: 90px;
+            flex-shrink: 0;
         }
 
         .error-value {
-            color: #ff6b9d;
-            font-size: 0.85rem;
+            color: var(--text-primary);
+            font-size: 0.8rem;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
             text-align: right;
-            word-break: break-word;
-            max-width: 60%;
+            word-break: break-all;
+            max-width: 65%;
+        }
+
+        .error-value.danger {
+            color: #FCA5A5;
         }
 
         .error-footer {
-            padding: 12px 16px;
-            background: rgba(0, 0, 0, 0.2);
-            font-size: 0.8rem;
+            padding: 10px 16px;
+            background: rgba(255,255,255,0.02);
+            border-top: 1px solid var(--border);
+            font-size: 0.74rem;
             color: var(--text-secondary);
             font-style: italic;
             text-align: center;
         }
 
+        /* Cycling quote */
+        #cyclingMessage {
+            margin-top: 1rem;
+            font-size: 0.73rem;
+            line-height: 1.6;
+            min-height: 3.2rem;
+            color: var(--text-secondary);
+            transition: opacity 0.5s ease;
+            animation: fadeUp 0.5s ease 0.5s both;
+        }
+
         /* Footer */
         footer {
             position: fixed;
-            bottom: 24px;
-            left: 24px;
-            font-size: 0.8rem;
-            color: #666;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.72rem;
+            color: #475569;
             z-index: 50;
-            background: rgba(10, 10, 20, 0.8);
-            padding: 8px 16px;
+            background: rgba(255,255,255,0.04);
+            padding: 6px 14px;
             border-radius: 8px;
+            border: 1px solid var(--border);
             backdrop-filter: blur(10px);
+            white-space: nowrap;
         }
 
         footer strong {
-            color: var(--accent);
+            color: var(--accent-light);
         }
 
-        /* Accessibility: Respect reduced motion preference */
+        /* Auth required variant: blue pill instead of red */
+        .status.auth {
+            background: rgba(37,99,235,0.1);
+            border-color: rgba(37,99,235,0.3);
+            color: #93C5FD;
+        }
+        .status.auth .status-dot {
+            background: #2563EB;
+        }
+
+        /* Reduced motion */
         @media (prefers-reduced-motion: reduce) {
-            *,
-            ::before,
-            ::after {
+            *, ::before, ::after {
                 animation-duration: 0.01ms !important;
                 animation-iteration-count: 1 !important;
                 transition-duration: 0.01ms !important;
-                scroll-behavior: auto !important;
             }
         }
 
-        /* Responsive Design */
-        @media (max-width: 768px) {
-            .container {
-                padding: 2rem 1.5rem;
-                max-width: 95%;
-                margin-bottom: 120px;
-            }
-
-            h1 {
-                font-size: 2rem;
-            }
-
-            .icon {
-                font-size: 4rem;
-            }
-
-            .time-display {
-                font-size: 0.75rem;
-                padding: 8px 12px;
-            }
-
-            footer {
-                bottom: 80px;
-                left: 50%;
-                transform: translateX(-50%);
-                text-align: center;
-                font-size: 0.7rem;
-            }
-
-            .error-row {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 4px;
-            }
-
-            .error-value {
-                max-width: 100%;
-                text-align: left;
-            }
-
-            .error-label {
-                min-width: auto;
-            }
+        /* Responsive */
+        @media (max-width: 680px) {
+            .container { padding: 2rem 1.4rem 1.6rem; }
+            h1 { font-size: 1.5rem; }
+            .error-row { flex-direction: column; align-items: flex-start; gap: 3px; }
+            .error-value { max-width: 100%; text-align: left; }
         }
     </style>
 </head>
@@ -487,134 +416,148 @@
     <div class="bg-grid"></div>
     <div class="glow-orb glow-orb-1"></div>
     <div class="glow-orb glow-orb-2"></div>
-    <div class="scanline"></div>
+    <div class="glow-orb glow-orb-3"></div>
     <canvas id="particleCanvas"></canvas>
 
+    <!-- Clock -->
     <div class="time-display" id="timeDisplay" role="timer" aria-label="Current time" aria-live="off">00:00:00</div>
 
+    <!-- Brand mark -->
+    <div class="brand-mark">
+        <svg class="brand-logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 4 L34 11 L34 24 C34 31 20 37 20 37 C20 37 6 31 6 24 L6 11 Z" fill="#1E3A8A" stroke="#2563EB" stroke-width="1.5"/>
+            <path d="M20 10 L29 15 L29 24 C29 28.5 20 33 20 33 C20 33 11 28.5 11 24 L11 15 Z" fill="#2563EB" opacity="0.5"/>
+            <circle cx="20" cy="22" r="4" fill="#60A5FA"/>
+            <line x1="20" y1="15" x2="20" y2="20" stroke="#93C5FD" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-name"><span>Chakhdi.local</span> NGFW</div>
+    </div>
+
+    <!-- Main card -->
     <div class="container" role="main" aria-live="polite">
-        <div class="icon" id="errorIcon" role="img" aria-label="Error icon">🛑</div>
-        <h1 id="errorTitle">Access Denied</h1>
-        <p class="tagline" id="errorTagline">This path is protected by Chakhdi.local</p>
+
+        <!-- Animated shield icon -->
+        <div class="icon-wrap" id="iconWrap" role="img" aria-label="Error icon">
+            <!-- default: blocked shield -->
+            <svg id="errorIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#EF4444">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/>
+            </svg>
+        </div>
+
+        <h1 id="errorTitle">Access Blocked</h1>
+        <p class="tagline" id="errorTagline">Error Code: 403</p>
 
         <div class="status" id="errorStatus">
             <div class="status-dot"></div>
-            <span id="statusText">BLOCKED • RESTRICTED ZONE</span>
+            <span id="statusText">403 • BLOCKED</span>
         </div>
 
         <p class="message" id="errorMessage">
-            The requested domain has been restricted for your safety, productivity, or because it simply doesn't deserve
-            your time.
+            This domain is restricted by your network security policy. If you believe this is an error, contact your network administrator.
         </p>
 
         <div class="error-box">
             <div class="error-header">
-                <span class="error-icon" id="errorIconSmall">⚠️</span>
-                <span class="error-title">Error Details</span>
+                <div class="error-header-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="0.5" fill="#60A5FA"/>
+                    </svg>
+                </div>
+                <span class="error-title">Incident Details</span>
             </div>
             <div class="error-content">
                 <div class="error-row">
-                    <span class="error-label">Error Code:</span>
-                    <span class="error-value" id="errorCode">403</span>
+                    <span class="error-label">Error Code</span>
+                    <span class="error-value danger" id="errorCode">403</span>
                 </div>
                 <div class="error-row">
-                    <span class="error-label">Domain:</span>
+                    <span class="error-label">Domain</span>
                     <span class="error-value" id="errorDomain">unknown</span>
                 </div>
                 <div class="error-row">
-                    <span class="error-label">Reason:</span>
-                    <span class="error-value" id="errorReason">Domain blocked by DNS filter</span>
+                    <span class="error-label">Reason</span>
+                    <span class="error-value danger" id="errorReason">Domain blocked by DNS filter</span>
                 </div>
                 <div class="error-row">
-                    <span class="error-label">Details:</span>
+                    <span class="error-label">Details</span>
                     <span class="error-value" id="errorDetails">Access restricted by administrator</span>
                 </div>
                 <div class="error-row" id="errorCategoryRow" style="display: none;">
-                    <span class="error-label">Category:</span>
+                    <span class="error-label">Category</span>
                     <span class="error-value" id="errorCategory">Policy</span>
                 </div>
                 <div class="error-row" id="errorRuleRow" style="display: none;">
-                    <span class="error-label">Rule:</span>
+                    <span class="error-label">Rule</span>
                     <span class="error-value" id="errorRule">Schedule</span>
                 </div>
                 <div class="error-row" id="errorEvidenceRow" style="display: none;">
-                    <span class="error-label">Evidence:</span>
+                    <span class="error-label">Evidence</span>
                     <span class="error-value" id="errorEvidence">Outside allowed schedule</span>
                 </div>
                 <div class="error-row">
-                    <span class="error-label">Your IP:</span>
-                    <span class="error-value" id="clientIp">Loading...</span>
+                    <span class="error-label">Your IP</span>
+                    <span class="error-value" id="clientIp">Resolving...</span>
                 </div>
                 <div class="error-row">
-                    <span class="error-label">Your MAC:</span>
-                    <span class="error-value" id="clientMac">Loading...</span>
+                    <span class="error-label">Your MAC</span>
+                    <span class="error-value" id="clientMac">Resolving...</span>
                 </div>
             </div>
             <div class="error-footer" id="errorFooter">
-                Jay Saminarayan – sometimes the block is a blessing in disguise
+                Contact your administrator if you require access to this resource.
             </div>
         </div>
-
-        <p id="cyclingMessage" class="message" style="margin-top: 1rem; font-size: 0.75rem; line-height: 1.5; transition: opacity 0.6s ease-in-out; min-height: 3.5rem; word-wrap: break-word; overflow-wrap: break-word; max-width: 100%;">
-        </p>
     </div>
-    
+
     <footer role="contentinfo">
-        <strong>Chakhdi.local</strong> © <span id="currentYear">2026</span> • Jay Saminarayan
+        <strong>Chakhdi.local</strong> © <span id="currentYear">2026</span> &nbsp;·&nbsp; Next-Generation Firewall
     </footer>
 
     <script>
         (function() {
             'use strict';
-            
-            // Fetch and display client IP and MAC
+
+            // ── Client IP / MAC ────────────────────────────────────────────
             async function loadClientInfo() {
                 try {
                     const res = await fetch('/api/client-info');
                     const data = await res.json();
                     if (data.success) {
-                        document.getElementById('clientIp').textContent = data.ip || 'unknown';
+                        document.getElementById('clientIp').textContent  = data.ip  || 'unknown';
                         document.getElementById('clientMac').textContent = data.mac || 'unknown';
                     }
                 } catch (err) {
-                    console.error('Failed to load client info:', err);
-                    document.getElementById('clientIp').textContent = 'Error';
+                    document.getElementById('clientIp').textContent  = 'Error';
                     document.getElementById('clientMac').textContent = 'Error';
                 }
             }
-            
-            // Load client info on page load
             loadClientInfo();
-            
-            // Configuration constants
+
+            // ── Config ─────────────────────────────────────────────────────
             const CONFIG = {
-                PARTICLE_COUNT: 50,
-                PARTICLE_REPEL_DISTANCE: 200,
-                CONNECTION_MAX_DISTANCE: 120,
-                PARTICLE_SPEED_MULTIPLIER: 0.5,
+                PARTICLE_COUNT: 40,
+                PARTICLE_REPEL_DISTANCE: 180,
+                CONNECTION_MAX_DISTANCE: 110,
+                PARTICLE_SPEED_MULTIPLIER: 0.35,
                 PARTICLE_SIZE_MIN: 1,
-                PARTICLE_SIZE_MAX: 3,
-                PARTICLE_OPACITY_MIN: 0.2,
-                PARTICLE_OPACITY_MAX: 0.5,
-                CONNECTION_OPACITY_BASE: 0.15,
-                QUOTE_CYCLE_INTERVAL: 5000,
-                COLOR_CYCLE_INTERVAL: 5000,
+                PARTICLE_SIZE_MAX: 2.5,
+                PARTICLE_OPACITY_MIN: 0.15,
+                PARTICLE_OPACITY_MAX: 0.4,
+                CONNECTION_OPACITY_BASE: 0.12,
                 TIME_UPDATE_INTERVAL: 1000,
-                ANIMATION_INTERVAL: 16 // ~60fps
+                ANIMATION_INTERVAL: 16
             };
 
-            // Set current year
+            // ── Year ───────────────────────────────────────────────────────
             const yearEl = document.getElementById('currentYear');
-            if (yearEl) {
-                yearEl.textContent = new Date().getFullYear();
-            }
+            if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-            // Parse error data from special meta tag (injected by server)
+            // ── Parse error-data meta tag (injected by proxy server) ───────
             const errorMeta = document.querySelector('meta[name="error-data"]');
             if (errorMeta) {
                 try {
                     const errorData = JSON.parse(decodeURIComponent(errorMeta.content));
-                    // Validate error data structure
                     if (errorData && typeof errorData === 'object') {
                         updateErrorPage(errorData);
                     }
@@ -623,466 +566,239 @@
                 }
             }
 
-        function updateErrorPage(data) {
-            const code = data.code || 500;
-            const type = data.type || 'BLOCKED';
-            const domain = data.domain || window.location.hostname || 'unknown';
-            const reason = data.reason || 'Connection failed';
-            const details = data.details || 'Unable to establish connection';
-            const category = data.category || '';
-            const rule = data.rule || '';
-            const evidence = data.evidence || '';
-
-            // Update based on error type
-            const icons = {
-                'AUTH_REQUIRED': '🔒',
-                'BLOCKED': '🛑',
-                '404': '🔍',
-                '403': '🚫',
-                '500': '⚠️',
-                '502': '🔌',
-                '503': '⏱️',
-                '504': '⏳',
-                'TIMEOUT': '⏱️',
-                'CONNECTION_REFUSED': '🔌',
-                'DNS_ERROR': '🌐'
+            // ── SVG icons per error type ───────────────────────────────────
+            const svgIcons = {
+                'AUTH_REQUIRED': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+                'BLOCKED':       `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>`,
+                '403':           `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,
+                '404':           `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>`,
+                '500':           `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+                '502':           `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12H2a10 10 0 1 0 3-7"/><polyline points="1 1 5 5 9 1"/></svg>`,
+                '503':           `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+                '504':           `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>`,
+                'TIMEOUT':       `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+                'CONNECTION_REFUSED': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 8.5A4 4 0 0 0 8 10a4 4 0 0 0 8 0"/><path d="M3 3a15.3 15.3 0 0 1 4 1.9M9 4.1A16.8 16.8 0 0 1 12 4c7 0 11 8 11 8"/></svg>`,
+                'DNS_ERROR':     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><line x1="9" y1="6" x2="15" y2="18"/></svg>`,
             };
 
-            const titles = {
-                'AUTH_REQUIRED': 'Login Required',
-                'BLOCKED': 'Access Blocked',
-                '404': 'Not Found',
-                '403': 'Forbidden',
-                '500': 'Server Error',
-                '502': 'Bad Gateway',
-                '503': 'Service Unavailable',
-                '504': 'Gateway Timeout',
-                'TIMEOUT': 'Connection Timeout',
-                'CONNECTION_REFUSED': 'Connection Refused',
-                'DNS_ERROR': 'DNS Resolution Failed'
+            const iconColors = {
+                'AUTH_REQUIRED': '#60A5FA',
+                'BLOCKED': '#EF4444',
+                '403': '#EF4444',
+                '404': '#F59E0B',
+                '500': '#F97316',
+                '502': '#8B5CF6',
+                '503': '#F59E0B',
+                '504': '#F59E0B',
+                'TIMEOUT': '#F59E0B',
+                'CONNECTION_REFUSED': '#8B5CF6',
+                'DNS_ERROR': '#2563EB',
             };
 
-            const messages = {
-                'AUTH_REQUIRED': 'Please log in to access the internet through this gateway. Your session keeps access active while the login tab remains open.',
-                'BLOCKED': 'The requested domain has been restricted for your safety, productivity, or by administrator policy.',
-                '404': 'The requested resource could not be found on the target server. The URL may be incorrect or the page no longer exists.',
-                '403': 'You don\'t have permission to access this resource. The server understood the request but refuses to authorize it.',
-                '500': 'The target server encountered an unexpected condition that prevented it from fulfilling the request.',
-                '502': 'The proxy received an invalid response from the upstream server. The target server may be down or unreachable.',
-                '503': 'The target server is temporarily unable to handle the request. This is usually due to maintenance or overload.',
-                '504': 'The proxy did not receive a timely response from the upstream server. The target server is taking too long to respond.',
-                'TIMEOUT': 'The connection to the target server timed out. The server may be overloaded or your network connection is slow.',
-                'CONNECTION_REFUSED': 'The target server refused to establish a connection. The server may be down or blocking connections.',
-                'DNS_ERROR': 'Unable to resolve the domain name. The DNS server could not find the IP address for this domain.'
-            };
+            function updateErrorPage(data) {
+                const code     = data.code     || 500;
+                const type     = data.type     || 'BLOCKED';
+                const domain   = data.domain   || window.location.hostname || 'unknown';
+                const reason   = data.reason   || 'Connection failed';
+                const details  = data.details  || 'Unable to establish connection';
+                const category = data.category || '';
+                const rule     = data.rule     || '';
+                const evidence = data.evidence || '';
 
-            const footers = {
-                'AUTH_REQUIRED': 'Login required – open the gateway dashboard to continue',
-                'BLOCKED': 'Jay Saminarayan – sometimes the block is a blessing in disguise',
-                '404': 'Double-check the URL or contact the website administrator',
-                '403': 'Contact the administrator if you believe this is an error',
-                '500': 'Please try again later or contact the website administrator',
-                '502': 'The upstream server is experiencing issues – try again shortly',
-                '503': 'Service temporarily unavailable – check back soon',
-                '504': 'Request timeout – the server is taking too long to respond',
-                'TIMEOUT': 'Connection timeout – check your network or try again',
-                'CONNECTION_REFUSED': 'Server refused connection – may be offline or firewalled',
-                'DNS_ERROR': 'DNS lookup failed – check domain name or DNS settings'
-            };
+                const titles = {
+                    'AUTH_REQUIRED':    'Login Required',
+                    'BLOCKED':          'Access Blocked',
+                    '404':              'Not Found',
+                    '403':              'Forbidden',
+                    '500':              'Server Error',
+                    '502':              'Bad Gateway',
+                    '503':              'Service Unavailable',
+                    '504':              'Gateway Timeout',
+                    'TIMEOUT':          'Connection Timeout',
+                    'CONNECTION_REFUSED': 'Connection Refused',
+                    'DNS_ERROR':        'DNS Resolution Failed'
+                };
 
-            // Update page title and UI
-            document.getElementById('pageTitle').textContent = titles[type] || 'Error';
-            document.getElementById('errorIcon').textContent = icons[type] || '❌';
-            document.getElementById('errorTitle').textContent = titles[type] || 'Error';
-            document.getElementById('errorTagline').textContent = `Error Code: ${code}`;
-            document.getElementById('statusText').textContent = `${code} • ${type}`;
-            document.getElementById('errorMessage').textContent = messages[type] || 'An error occurred while processing your request.';
-            document.getElementById('errorCode').textContent = code;
-            document.getElementById('errorDomain').textContent = domain;
-            document.getElementById('errorReason').textContent = reason;
-            document.getElementById('errorDetails').textContent = details;
-            document.getElementById('errorFooter').textContent = footers[type] || 'Please try again later';
-            document.getElementById('errorIconSmall').textContent = icons[type] || '❌';
+                const messages = {
+                    'AUTH_REQUIRED':      'Your session has expired or you are not authenticated. Open the Chakhdi.local dashboard to log in and restore internet access.',
+                    'BLOCKED':            'This domain is blocked by your network security policy. Access has been denied by the firewall engine.',
+                    '404':                'The requested page or resource does not exist on the remote server. The URL may be incorrect or the content has been removed.',
+                    '403':                'You do not have permission to access this resource. The server refused the request based on your credentials or IP address.',
+                    '500':                'The remote server encountered an internal error and could not complete your request. This is a server-side issue.',
+                    '502':                'The proxy received an invalid or unexpected response from the upstream server. The remote host may be misconfigured.',
+                    '503':                'The remote server is temporarily unavailable. It may be undergoing maintenance or experiencing high load.',
+                    '504':                'The upstream server did not respond within the allowed time. The remote host is taking too long to reply.',
+                    'TIMEOUT':            'The connection to the remote server timed out. Check your network connectivity or try again later.',
+                    'CONNECTION_REFUSED': 'The remote server actively refused the connection. The service may be offline or blocking traffic from this gateway.',
+                    'DNS_ERROR':          'The domain name could not be resolved. The DNS server returned no result for this hostname.'
+                };
 
-            const categoryRow = document.getElementById('errorCategoryRow');
-            const ruleRow = document.getElementById('errorRuleRow');
-            const evidenceRow = document.getElementById('errorEvidenceRow');
+                const footers = {
+                    'AUTH_REQUIRED':      'Open the gateway dashboard in a new tab to authenticate, then retry your request.',
+                    'BLOCKED':            'To request access, contact your network administrator and quote the domain name and error code above.',
+                    '404':                'Verify the URL is correct. If the link came from an external source, the page may have been moved or deleted.',
+                    '403':                'Contact your network administrator if you believe you should have access to this resource.',
+                    '500':                'This is a remote server error. Retry in a few minutes or contact the site owner.',
+                    '502':                'Retry the request. If the issue persists, the upstream service may be down.',
+                    '503':                'The service is temporarily unavailable. Retry in a few minutes.',
+                    '504':                'The server is slow or unresponsive. Retry or contact your administrator.',
+                    'TIMEOUT':            'Check your connection or retry. Persistent timeouts may indicate an upstream outage.',
+                    'CONNECTION_REFUSED': 'The server may be offline. Contact the site owner or retry later.',
+                    'DNS_ERROR':          'Verify the domain name is correct. If the issue persists, contact your DNS administrator.'
+                };
 
-            if (category) {
-                document.getElementById('errorCategory').textContent = category;
-                categoryRow.style.display = 'flex';
-            } else {
-                categoryRow.style.display = 'none';
-            }
+                // Update text content
+                document.getElementById('pageTitle').textContent   = titles[type] || 'Error';
+                document.getElementById('errorTitle').textContent  = titles[type] || 'Error';
+                document.getElementById('errorTagline').textContent = `Error Code: ${code}`;
+                document.getElementById('statusText').textContent  = `${code} • ${type}`;
+                document.getElementById('errorMessage').textContent = messages[type] || 'An error occurred while processing your request.';
+                document.getElementById('errorCode').textContent   = code;
+                document.getElementById('errorDomain').textContent = domain;
+                document.getElementById('errorReason').textContent = reason;
+                document.getElementById('errorDetails').textContent = details;
+                document.getElementById('errorFooter').textContent = footers[type] || 'Please try again later';
 
-            if (rule) {
-                document.getElementById('errorRule').textContent = rule;
-                ruleRow.style.display = 'flex';
-            } else {
-                ruleRow.style.display = 'none';
-            }
-
-            if (evidence) {
-                document.getElementById('errorEvidence').textContent = evidence;
-                evidenceRow.style.display = 'flex';
-            } else {
-                evidenceRow.style.display = 'none';
-            }
-
-            // Update status style based on error type
-            const statusEl = document.getElementById('errorStatus');
-            if (type === 'BLOCKED' || type === '403' || type === 'AUTH_REQUIRED') {
-                statusEl.style.background = 'rgba(255, 0, 68, 0.12)';
-                statusEl.style.borderColor = 'rgba(255, 0, 68, 0.4)';
-            } else if (type === '404') {
-                statusEl.style.background = 'rgba(255, 204, 0, 0.12)';
-                statusEl.style.borderColor = 'rgba(255, 204, 0, 0.4)';
-            } else {
-                statusEl.style.background = 'rgba(255, 100, 0, 0.12)';
-                statusEl.style.borderColor = 'rgba(255, 100, 0, 0.4)';
-            }
-        }
-
-        // Cycling Technical Quotes
-        const technicalQuotes = [
-            "The resource you sought has been abstracted from the current namespace. Please verify the integrity of your request path.",
-            "The URL has failed to resolve within the current domain. Consider validating the end-point configuration or re-evaluating the routing logic.",
-            "The requested entity could not be located within the allocated address space. Please reassess your query for potential syntactic discrepancies.",
-            "Resource not found: The page is beyond the scope of the request handler. Ensure your request is properly encoded and conforms to expected protocols.",
-            "The server encountered an uncaught exception in routing the request. Please verify that the endpoint exists within the current route map.",
-            "The resource is indeterminate due to an unresolved reference in the request URI. Perform a detailed analysis of your input parameters.",
-            "The requested page is currently unreachable due to a broken link or unresolvable address pointer. A diagnostic pass of your routing table may be necessary.",
-            "The requested content could not be located within the virtual memory space. A re-evaluation of your URL or request headers may yield a solution.",
-            "The requested resource is in an undefined state within the server's logical structure. Kindly reassess your network configuration or try an alternate route.",
-            "The path is obscured due to a misalignment in the reference model. A realignment of the access points may restore the desired functionality."
-        ];
-
-        let currentQuoteIndex = 0;
-        
-        function cycleQuotes() {
-            const messageEl = document.getElementById('cyclingMessage');
-            if (!messageEl) return;
-            
-            // Fade out
-            messageEl.style.opacity = '0';
-            
-            setTimeout(() => {
-                // Update text - FIXED: Use textContent to prevent XSS
-                const em = document.createElement('em');
-                em.style.color = 'var(--accent)';
-                em.style.fontStyle = 'italic';
-                em.style.lineHeight = '1.6';
-                em.textContent = technicalQuotes[currentQuoteIndex];
-                messageEl.innerHTML = '';
-                messageEl.appendChild(em);
-                
-                // Fade in
-                messageEl.style.opacity = '1';
-                
-                // Move to next quote
-                currentQuoteIndex = (currentQuoteIndex + 1) % technicalQuotes.length;
-            }, 600);
-        }
-
-        // Dynamic Color Scheme Cycling
-        const colorSchemes = [
-            {
-                name: 'Cyan/Red',
-                bg: '#050510',
-                accent: '#00f3ff',
-                accentGlow: 'rgba(0, 243, 255, 0.3)',
-                danger: '#ff0044',
-                gridColor: 'rgba(255, 0, 68, 0.05)',
-                gridAlt: 'rgba(0, 243, 255, 0.04)',
-                orbColor: 'rgba(255, 0, 68, 0.15)'
-            },
-            {
-                name: 'Purple/Pink',
-                bg: '#0f0514',
-                accent: '#a855f7',
-                accentGlow: 'rgba(168, 85, 247, 0.3)',
-                danger: '#ec4899',
-                gridColor: 'rgba(236, 72, 153, 0.05)',
-                gridAlt: 'rgba(168, 85, 247, 0.04)',
-                orbColor: 'rgba(236, 72, 153, 0.15)'
-            },
-            {
-                name: 'Green/Lime',
-                bg: '#051209',
-                accent: '#10b981',
-                accentGlow: 'rgba(16, 185, 129, 0.3)',
-                danger: '#84cc16',
-                gridColor: 'rgba(132, 204, 22, 0.05)',
-                gridAlt: 'rgba(16, 185, 129, 0.04)',
-                orbColor: 'rgba(132, 204, 22, 0.15)'
-            },
-            {
-                name: 'Blue/Indigo',
-                bg: '#050a14',
-                accent: '#3b82f6',
-                accentGlow: 'rgba(59, 130, 246, 0.3)',
-                danger: '#6366f1',
-                gridColor: 'rgba(99, 102, 241, 0.05)',
-                gridAlt: 'rgba(59, 130, 246, 0.04)',
-                orbColor: 'rgba(99, 102, 241, 0.15)'
-            },
-            {
-                name: 'Orange/Amber',
-                bg: '#140a05',
-                accent: '#f97316',
-                accentGlow: 'rgba(249, 115, 22, 0.3)',
-                danger: '#fbbf24',
-                gridColor: 'rgba(251, 191, 36, 0.05)',
-                gridAlt: 'rgba(249, 115, 22, 0.04)',
-                orbColor: 'rgba(251, 191, 36, 0.15)'
-            },
-            {
-                name: 'Teal/Emerald',
-                bg: '#05120f',
-                accent: '#14b8a6',
-                accentGlow: 'rgba(20, 184, 166, 0.3)',
-                danger: '#10b981',
-                gridColor: 'rgba(16, 185, 129, 0.05)',
-                gridAlt: 'rgba(20, 184, 166, 0.04)',
-                orbColor: 'rgba(16, 185, 129, 0.15)'
-            },
-            {
-                name: 'Magenta/Rose',
-                bg: '#140510',
-                accent: '#d946ef',
-                accentGlow: 'rgba(217, 70, 239, 0.3)',
-                danger: '#f43f5e',
-                gridColor: 'rgba(244, 63, 94, 0.05)',
-                gridAlt: 'rgba(217, 70, 239, 0.04)',
-                orbColor: 'rgba(244, 63, 94, 0.15)'
-            },
-            {
-                name: 'Sky/Blue',
-                bg: '#050f14',
-                accent: '#0ea5e9',
-                accentGlow: 'rgba(14, 165, 233, 0.3)',
-                danger: '#06b6d4',
-                gridColor: 'rgba(6, 182, 212, 0.05)',
-                gridAlt: 'rgba(14, 165, 233, 0.04)',
-                orbColor: 'rgba(6, 182, 212, 0.15)'
-            }
-        ];
-
-        let currentSchemeIndex = 0;
-
-        function changeColorScheme() {
-            const scheme = colorSchemes[currentSchemeIndex];
-            const root = document.documentElement;
-            
-            // Smoothly transition all colors including background with CSS
-            root.style.setProperty('--bg', scheme.bg);
-            root.style.setProperty('--accent', scheme.accent);
-            root.style.setProperty('--accent-glow', scheme.accentGlow);
-            root.style.setProperty('--danger', scheme.danger);
-            root.style.setProperty('--grid-color', scheme.gridColor);
-            root.style.setProperty('--grid-alt', scheme.gridAlt);
-            root.style.setProperty('--orb-color', scheme.orbColor);
-            
-            currentSchemeIndex = (currentSchemeIndex + 1) % colorSchemes.length;
-        }
-
-        // Unified animation loop for better performance
-        let lastQuoteTime = 0;
-        let lastColorTime = 0;
-        let lastTimeUpdate = 0;
-        let animationStartTime = Date.now();
-        
-        function unifiedLoop() {
-            const now = Date.now();
-            const elapsed = now - animationStartTime;
-            
-            // Update time display every second
-            if (now - lastTimeUpdate >= CONFIG.TIME_UPDATE_INTERVAL) {
-                updateTime();
-                lastTimeUpdate = now;
-            }
-            
-            // Cycle quotes every 5 seconds
-            if (elapsed - lastQuoteTime >= CONFIG.QUOTE_CYCLE_INTERVAL) {
-                cycleQuotes();
-                lastQuoteTime = elapsed;
-            }
-            
-            // Change color scheme every 5 seconds
-            if (elapsed - lastColorTime >= CONFIG.COLOR_CYCLE_INTERVAL) {
-                changeColorScheme();
-                lastColorTime = elapsed;
-            }
-        }
-        
-        // Start unified animation loop
-        cycleQuotes(); // Show first quote immediately
-        setInterval(unifiedLoop, CONFIG.ANIMATION_INTERVAL);
-        
-        // Time Display
-        const timeDisplay = document.getElementById('timeDisplay');
-        function updateTime() {
-            if (!timeDisplay) return;
-            const now = new Date();
-            timeDisplay.textContent = now.toLocaleTimeString('en-US', { hour12: false });
-        }
-        updateTime();
-
-        // Interactive Particle System
-        const canvas = document.getElementById('particleCanvas');
-        if (!canvas) {
-            console.warn('Particle canvas not found');
-            return;
-        }
-        
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-            console.warn('Canvas 2D context not supported');
-            return;
-        }
-        
-        let width, height;
-        let mouseX = 0, mouseY = 0;
-        let particles = [];
-        let animationFrameId = null;
-        let isTabVisible = !document.hidden;
-
-        function resize() {
-            width = canvas.width = window.innerWidth;
-            height = canvas.height = window.innerHeight;
-        }
-        resize();
-        window.addEventListener('resize', resize);
-
-        // Track mouse and touch
-        function updatePosition(x, y) {
-            mouseX = x;
-            mouseY = y;
-        }
-        
-        document.addEventListener('mousemove', (e) => {
-            updatePosition(e.clientX, e.clientY);
-        });
-        
-        document.addEventListener('touchmove', (e) => {
-            if (e.touches.length > 0) {
-                updatePosition(e.touches[0].clientX, e.touches[0].clientY);
-            }
-        }, { passive: true });
-        
-        // Pause animation when tab is hidden
-        document.addEventListener('visibilitychange', () => {
-            isTabVisible = !document.hidden;
-            if (isTabVisible && !animationFrameId) {
-                animate();
-            }
-        });
-
-        // Particle class
-        class Particle {
-            constructor() {
-                this.reset();
-            }
-
-            reset() {
-                this.x = Math.random() * width;
-                this.y = Math.random() * height;
-                this.size = Math.random() * (CONFIG.PARTICLE_SIZE_MAX - CONFIG.PARTICLE_SIZE_MIN) + CONFIG.PARTICLE_SIZE_MIN;
-                this.speedX = (Math.random() - 0.5) * CONFIG.PARTICLE_SPEED_MULTIPLIER;
-                this.speedY = (Math.random() - 0.5) * CONFIG.PARTICLE_SPEED_MULTIPLIER;
-                this.opacity = Math.random() * (CONFIG.PARTICLE_OPACITY_MAX - CONFIG.PARTICLE_OPACITY_MIN) + CONFIG.PARTICLE_OPACITY_MIN;
-            }
-
-            update() {
-                // Move towards mouse with easing
-                const dx = mouseX - this.x;
-                const dy = mouseY - this.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-
-                if (dist < CONFIG.PARTICLE_REPEL_DISTANCE) {
-                    // Repel from mouse
-                    const force = (CONFIG.PARTICLE_REPEL_DISTANCE - dist) / CONFIG.PARTICLE_REPEL_DISTANCE;
-                    this.x -= (dx / dist) * force * 3;
-                    this.y -= (dy / dist) * force * 3;
+                // SVG icon
+                const iconEl = document.getElementById('errorIcon');
+                const iconWrapEl = document.getElementById('iconWrap');
+                const color = iconColors[type] || '#EF4444';
+                if (svgIcons[type]) {
+                    iconEl.outerHTML = `<span id="errorIcon" style="color:${color};display:flex;align-items:center;justify-content:center;width:38px;height:38px;">${svgIcons[type]}</span>`;
+                }
+                // Update icon wrap bg
+                if (type === 'AUTH_REQUIRED' || type === 'DNS_ERROR') {
+                    iconWrapEl.style.background = 'rgba(37,99,235,0.1)';
+                    iconWrapEl.style.borderColor = 'rgba(37,99,235,0.25)';
+                } else if (type === '404' || type === '503' || type === '504' || type === 'TIMEOUT') {
+                    iconWrapEl.style.background = 'rgba(245,158,11,0.1)';
+                    iconWrapEl.style.borderColor = 'rgba(245,158,11,0.25)';
+                } else if (type === '502' || type === 'CONNECTION_REFUSED') {
+                    iconWrapEl.style.background = 'rgba(139,92,246,0.1)';
+                    iconWrapEl.style.borderColor = 'rgba(139,92,246,0.25)';
                 }
 
-                // Natural movement
-                this.x += this.speedX;
-                this.y += this.speedY;
+                // Optional rows
+                const categoryRow = document.getElementById('errorCategoryRow');
+                const ruleRow     = document.getElementById('errorRuleRow');
+                const evidenceRow = document.getElementById('errorEvidenceRow');
+                if (category) { document.getElementById('errorCategory').textContent = category; categoryRow.style.display = 'flex'; } else { categoryRow.style.display = 'none'; }
+                if (rule)     { document.getElementById('errorRule').textContent = rule;         ruleRow.style.display = 'flex'; }     else { ruleRow.style.display = 'none'; }
+                if (evidence) { document.getElementById('errorEvidence').textContent = evidence; evidenceRow.style.display = 'flex'; } else { evidenceRow.style.display = 'none'; }
 
-                // Wrap around
-                if (this.x < 0) this.x = width;
-                if (this.x > width) this.x = 0;
-                if (this.y < 0) this.y = height;
-                if (this.y > height) this.y = 0;
-            }
-
-            draw(dangerColor) {
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                // Use current theme color
-                const rgb = dangerColor.match(/\d+/g);
-                if (rgb && rgb.length >= 3) {
-                    ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${this.opacity})`;
-                } else {
-                    ctx.fillStyle = `rgba(255, 0, 68, ${this.opacity})`;
+                // Status pill variant
+                const statusEl = document.getElementById('errorStatus');
+                if (type === 'AUTH_REQUIRED') {
+                    statusEl.style.background   = 'rgba(37,99,235,0.1)';
+                    statusEl.style.borderColor  = 'rgba(37,99,235,0.35)';
+                    statusEl.style.color        = '#93C5FD';
+                } else if (type === '404' || type === '503' || type === '504' || type === 'TIMEOUT') {
+                    statusEl.style.background   = 'rgba(245,158,11,0.1)';
+                    statusEl.style.borderColor  = 'rgba(245,158,11,0.35)';
+                    statusEl.style.color        = '#FDE68A';
+                } else if (type === '502' || type === 'CONNECTION_REFUSED') {
+                    statusEl.style.background   = 'rgba(139,92,246,0.1)';
+                    statusEl.style.borderColor  = 'rgba(139,92,246,0.35)';
+                    statusEl.style.color        = '#C4B5FD';
                 }
-                ctx.fill();
             }
-        }
 
-        // Create particles (reduced count for better performance)
-        for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) {
-            particles.push(new Particle());
-        }
+            // ── Unified animation loop (clock only) ────────────────────────
+            let lastTimeUpdate = 0;
+            let animationStart = Date.now();
 
-        // Draw connections (optimized)
-        function drawConnections(dangerColor) {
-            const rgb = dangerColor.match(/\d+/g);
-            const baseColor = (rgb && rgb.length >= 3) ? `${rgb[0]}, ${rgb[1]}, ${rgb[2]}` : '255, 0, 68';
-            
-            for (let i = 0; i < particles.length; i++) {
-                for (let j = i + 1; j < particles.length; j++) {
-                    const dx = particles[i].x - particles[j].x;
-                    const dy = particles[i].y - particles[j].y;
+            function unifiedLoop() {
+                const now = Date.now();
+                if (now - lastTimeUpdate >= CONFIG.TIME_UPDATE_INTERVAL) { updateTime(); lastTimeUpdate = now; }
+            }
+
+            setInterval(unifiedLoop, CONFIG.ANIMATION_INTERVAL);
+
+            // ── Clock ──────────────────────────────────────────────────────
+            const timeDisplay = document.getElementById('timeDisplay');
+            function updateTime() {
+                if (!timeDisplay) return;
+                timeDisplay.textContent = new Date().toLocaleTimeString('en-US', { hour12: false });
+            }
+            updateTime();
+
+            // ── Particle system ────────────────────────────────────────────
+            const canvas = document.getElementById('particleCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            let width, height, mouseX = 0, mouseY = 0, particles = [];
+            let animationFrameId = null, isTabVisible = !document.hidden;
+
+            function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
+            resize();
+            window.addEventListener('resize', resize);
+
+            function updatePosition(x, y) { mouseX = x; mouseY = y; }
+            document.addEventListener('mousemove', e => updatePosition(e.clientX, e.clientY));
+            document.addEventListener('touchmove', e => { if (e.touches.length > 0) updatePosition(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+            document.addEventListener('visibilitychange', () => { isTabVisible = !document.hidden; if (isTabVisible && !animationFrameId) animate(); });
+
+            class Particle {
+                constructor() { this.reset(); }
+                reset() {
+                    this.x = Math.random() * width;
+                    this.y = Math.random() * height;
+                    this.size    = Math.random() * (CONFIG.PARTICLE_SIZE_MAX - CONFIG.PARTICLE_SIZE_MIN) + CONFIG.PARTICLE_SIZE_MIN;
+                    this.speedX  = (Math.random() - 0.5) * CONFIG.PARTICLE_SPEED_MULTIPLIER;
+                    this.speedY  = (Math.random() - 0.5) * CONFIG.PARTICLE_SPEED_MULTIPLIER;
+                    this.opacity = Math.random() * (CONFIG.PARTICLE_OPACITY_MAX - CONFIG.PARTICLE_OPACITY_MIN) + CONFIG.PARTICLE_OPACITY_MIN;
+                }
+                update() {
+                    const dx = mouseX - this.x, dy = mouseY - this.y;
                     const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < CONFIG.PARTICLE_REPEL_DISTANCE) {
+                        const force = (CONFIG.PARTICLE_REPEL_DISTANCE - dist) / CONFIG.PARTICLE_REPEL_DISTANCE;
+                        this.x -= (dx / dist) * force * 2.5;
+                        this.y -= (dy / dist) * force * 2.5;
+                    }
+                    this.x += this.speedX; this.y += this.speedY;
+                    if (this.x < 0) this.x = width;  if (this.x > width)  this.x = 0;
+                    if (this.y < 0) this.y = height;  if (this.y > height) this.y = 0;
+                }
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(96, 165, 250, ${this.opacity})`;
+                    ctx.fill();
+                }
+            }
 
-                    if (dist < CONFIG.CONNECTION_MAX_DISTANCE) {
-                        ctx.beginPath();
-                        ctx.moveTo(particles[i].x, particles[i].y);
-                        ctx.lineTo(particles[j].x, particles[j].y);
-                        ctx.strokeStyle = `rgba(${baseColor}, ${CONFIG.CONNECTION_OPACITY_BASE * (1 - dist / CONFIG.CONNECTION_MAX_DISTANCE)})`;
-                        ctx.lineWidth = 0.5;
-                        ctx.stroke();
+            for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) particles.push(new Particle());
+
+            function drawConnections() {
+                for (let i = 0; i < particles.length; i++) {
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const dx = particles[i].x - particles[j].x, dy = particles[i].y - particles[j].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < CONFIG.CONNECTION_MAX_DISTANCE) {
+                            ctx.beginPath();
+                            ctx.moveTo(particles[i].x, particles[i].y);
+                            ctx.lineTo(particles[j].x, particles[j].y);
+                            ctx.strokeStyle = `rgba(37, 99, 235, ${CONFIG.CONNECTION_OPACITY_BASE * (1 - dist / CONFIG.CONNECTION_MAX_DISTANCE)})`;
+                            ctx.lineWidth = 0.6;
+                            ctx.stroke();
+                        }
                     }
                 }
             }
-        }
 
-        // Animation loop with visibility check
-        function animate() {
-            if (!isTabVisible) {
-                animationFrameId = null;
-                return;
+            function animate() {
+                if (!isTabVisible) { animationFrameId = null; return; }
+                ctx.clearRect(0, 0, width, height);
+                particles.forEach(p => { p.update(); p.draw(); });
+                drawConnections();
+                animationFrameId = requestAnimationFrame(animate);
             }
-            
-            ctx.clearRect(0, 0, width, height);
-            
-            // Get current theme color
-            const dangerColor = getComputedStyle(document.documentElement).getPropertyValue('--danger').trim();
+            animate();
 
-            particles.forEach(p => {
-                p.update();
-                p.draw(dangerColor);
-            });
-
-            drawConnections(dangerColor);
-            animationFrameId = requestAnimationFrame(animate);
-        }
-
-        animate();
-        
-        })(); // End IIFE
+        })();
     </script>
 </body>
 
