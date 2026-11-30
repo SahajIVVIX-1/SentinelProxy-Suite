@@ -129,14 +129,21 @@ cd SentinelProxy-Suite
 pnpm install
 ```
 
-Prepare the environment variables. Copy `.env.example` to `.env` in the **repo root** and set your values (`CA_PASSPHRASE`, `SESSION_SECRET`, `JWT_SECRET`, …):
+Create `.env` in the **repo root** with random secrets, then the local root CA. The engine refuses to start if a secret is missing, shorter than 32 characters or a placeholder, or if the CA is missing or can't be decrypted.
 ```bash
-copy .env.example .env
+pnpm secrets:generate   # .env from .env.example, with random CA_PASSPHRASE / SESSION_SECRET / JWT_SECRET
+pnpm ca:generate        # data/certs/root/sentinel-root-ca.crt + encrypted .key
+```
+Install `sentinel-root-ca.crt` on every client. See **[docs/certificates.md](docs/certificates.md)** for Windows, Firefox, Android and iOS, and for rotation.
+
+Create or reset an admin account (interactive):
+```bash
+node apps/engine/src/security/setup-admin.js
 ```
 
-Optionally create or reset an admin account:
+Run the engine's tests (they don't start the engine):
 ```bash
-pnpm --filter @sentinel/engine setup-admin
+pnpm test:engine
 ```
 
 ### 3. Build the dashboard
