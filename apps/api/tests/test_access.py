@@ -1,0 +1,127 @@
+"""Route-level access control, enumerated from the app's own route table."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from sentinel_api.main import create_app
+from tests.conftest import make_settings
+
+PUBLIC = {("GET", "/api/v1/health"), ("POST", "/api/v1/auth/login"), ("GET", "/api/v1/auth/csrf")}
+ADMIN_PREFIXES = ("/api/v1/users", "/api/v1/mac-allowlist", "/api/v1/audit")
+_PARAM_VALUES = {"user_id": "1", "entry_id": "1", "session_id": "abc"}
+_HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
+
+
+def _all_routes() -> list[tuple[str, str]]:
+    """Every (method, path) the app serves, taken from its OpenAPI schema.
+
+    (This FastAPI version mounts included routers lazily, so app.routes has no flat APIRoute list;
+    the schema is the public, complete enumeration.)
+    """
+    app = create_app(make_settings(Path("."), database_url="sqlite+aiosqlite:///:memory:"))
+    routes = []
+    for path, operations in app.openapi()["paths"].items():
+        routes.extend((method.upper(), path) for method in operations if method in _HTTP_METHODS)
+    return sorted(routes)
+
+
+ALL_ROUTES = _all_routes()
+PROTECTED = [r for r in ALL_ROUTES if r not in PUBLIC]
+ADMIN_ROUTES = [r for r in ALL_ROUTES if r[1].startswith(ADMIN_PREFIXES)]
+
+
+def _concrete(path: str) -> str:
+    return re.sub(r"\{(\w+)\}", lambda m: _PARAM_VALUES.get(m.group(1), "1"), path)
+
+
+def test_route_table_is_what_we_expect() -> None:
+    assert len(ALL_ROUTES) == 21  # 2 health + 7 auth + 8 users + 3 mac + 1 audit
+    assert set(PUBLIC) <= set(ALL_ROUTES)
+    assert len(ADMIN_ROUTES) == 12
+
+
+@pytest.mark.parametrize(("method", "path"), PROTECTED, ids=[f"{m} {p}" for m, p in PROTECTED])
+async def test_unauthenticated_gets_401(client: Any, method: str, path: str) -> None:
+    res = await client.request(method, _concrete(path))
+    assert res.status_code == 401, res.text
+    assert res.json()["error"]["code"] == "unauthenticated"
+
+
+@pytest.mark.parametrize(("method", "path"), ADMIN_ROUTES, ids=[f"{m} {p}" for m, p in ADMIN_ROUTES])
+async def test_viewer_gets_403_on_admin_routes(viewer_client: Any, method: str, path: str) -> None:
+    res = await viewer_client.request(method, _concrete(path), json={})
+    assert res.status_code == 403, res.text
+    assert res.json()["error"]["code"] == "forbidden"
+
+
+@pytest.mark.parametrize(("method", "path"), sorted(PUBLIC))
+async def test_public_routes_need_no_session(client: Any, method: str, path: str) -> None:
+    res = await client.request(
+        method, path, json={"username": "x", "password": "y"} if method == "POST" else None
+    )
+    assert res.status_code in (200, 401)
+    if res.status_code == 401:  # login with bad credentials, not "unauthenticated"
+        assert res.json()["error"]["code"] == "invalid_credentials"
+
+
+async def test_security_headers_on_api_responses(client: Any) -> None:
+    res = await client.get("/api/v1/health")
+    for header in (
+        "x-content-type-options",
+        "x-frame-options",
+        "content-security-policy",
+        "referrer-policy",
+        "x-request-id",
+    ):
+        assert header in res.headers
+    assert res.headers["cache-control"] == "no-store"
+
+
+async def test_request_id_is_echoed_when_valid(client: Any) -> None:
+    res = await client.get("/api/v1/health", headers={"X-Request-ID": "req-12345678"})
+    assert res.headers["x-request-id"] == "req-12345678"
+    res = await client.get("/api/v1/health", headers={"X-Request-ID": "bad id!"})
+    assert res.headers["x-request-id"] != "bad id!"
+
+
+async def test_body_size_limit_declared(client: Any) -> None:
+    res = await client.post(
+        "/api/v1/auth/login", content=b"x" * (1_048_576 + 1), headers={"content-type": "application/json"}
+    )
+    assert res.status_code == 413
+    assert res.json()["error"]["code"] == "payload_too_large"
+
+
+async def test_body_size_limit_streamed(client: Any) -> None:
+    async def chunks() -> Any:
+        for _ in range(20):
+            yield b"x" * 100_000
+
+    res = await client.post(
+        "/api/v1/auth/login", content=chunks(), headers={"content-type": "application/json"}
+    )
+    assert res.status_code == 413
+
+
+async def test_malformed_json_is_422_not_500(client: Any) -> None:
+    res = await client.post(
+        "/api/v1/auth/login", content=b"{not json", headers={"content-type": "application/json"}
+    )
+    assert res.status_code == 422
+
+
+async def test_ready_requires_session_and_checks_db(client: Any, admin_client: Any) -> None:
+    assert (await client.get("/api/v1/health/ready")).status_code == 401
+    res = await admin_client.get("/api/v1/health/ready")
+    assert res.json() == {"status": "ready", "database": "ok"}
+
+
+async def test_unknown_route_is_structured_404(client: Any) -> None:
+    res = await client.get("/api/v1/nope")
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "not_found"
