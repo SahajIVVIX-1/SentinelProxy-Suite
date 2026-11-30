@@ -1,8 +1,8 @@
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
-const config = require('./config');
-const security = require('./security');
+const config = require('../config/config');
+const security = require('../security/security');
 
 const DATA_DIR = config.PATHS.DATA;
 

@@ -4,8 +4,7 @@
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { exec } = require('child_process');
-const config = require('./config');
-require('dotenv').config();
+const config = require('../config/config'); // loads <repo>/.env via dotenv
 
 const SALT_ROUNDS = 12;
 const SESSION_EXPIRY = 24 * 60 * 60 * 1000; // 24 hours

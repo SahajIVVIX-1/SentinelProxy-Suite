@@ -1,14 +1,14 @@
 const fs = require('fs');
 const dgram = require('dgram');
 const { createServer: createDnsServer, Packet } = require('dns2');
-const { PATHS, DNS_PORT, HOST, DASHBOARD_HOSTNAME, REVERSE_DNS_HOSTNAME } = require('./config');
-const { dnsLogger } = require('./utils/logger');
-const security = require('./security');
-const configStore = require('./utils/config-store');
-const policyManager = require('./utils/policy-manager');
-const adaptiveBlocklist = require('./utils/adaptive-blocklist');
-const privacyShield = require('./utils/privacy-shield');
-const { getLanIp } = require('./utils/network');
+const { PATHS, DNS_PORT, HOST, DASHBOARD_HOSTNAME, REVERSE_DNS_HOSTNAME } = require('../config/config');
+const { dnsLogger } = require('../utils/logger');
+const security = require('../security/security');
+const configStore = require('../config/config-store');
+const policyManager = require('../policy/policy-manager');
+const adaptiveBlocklist = require('./adaptive-blocklist');
+const privacyShield = require('../proxy/privacy-shield');
+const { getLanIp } = require('../system/network');
 const serverIp = getLanIp();
 let blocklist = null;
 

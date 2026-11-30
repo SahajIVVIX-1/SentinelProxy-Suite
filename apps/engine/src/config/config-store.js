@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
-const { PATHS } = require('../config');
-const healthMonitor = require('./health-monitor');
+const { PATHS } = require('./config');
+const healthMonitor = require('../system/health-monitor');
 
 function ensureDir(filePath) {
     const dir = path.dirname(filePath);

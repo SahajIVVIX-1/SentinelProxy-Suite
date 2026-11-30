@@ -1,5 +1,5 @@
-const security = require('../security');
-const policyManager = require('./policy-manager');
+const security = require('../security/security');
+const policyManager = require('../policy/policy-manager');
 
 function isShieldedByIp(clientIp) {
     const entry = security.getAllowlistEntry(clientIp);

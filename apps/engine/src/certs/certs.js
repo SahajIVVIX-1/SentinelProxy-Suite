@@ -1,8 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const forge = require('node-forge');
-const { PATHS, CA_PASSPHRASE } = require('./config');
-const db = require('./database');
+const { PATHS, CA_PASSPHRASE } = require('../config/config');
+const db = require('../storage/database');
 
 let caCert, caKey;
 const certCache = new Map();

@@ -1,4 +1,4 @@
-const { blocklistRun, blocklistAll, blocklistGet, blocklistBulkInsert } = require('./database');
+const { blocklistRun, blocklistAll, blocklistGet, blocklistBulkInsert } = require('../storage/database');
 
 class Blocklist {
     constructor(name, type) {

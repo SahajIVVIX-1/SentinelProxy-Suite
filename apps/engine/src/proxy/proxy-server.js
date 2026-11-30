@@ -5,12 +5,12 @@ const tls = require('tls');
 const httpProxy = require('http-proxy');
 const fs = require('fs');
 const path = require('path');
-const { PATHS, DASHBOARD_HOSTNAME } = require('./config');
-const { proxyLogger } = require('./utils/logger');
-const { generateCertificate } = require('./certs');
-const security = require('./security');
-const policyManager = require('./utils/policy-manager');
-const privacyShield = require('./utils/privacy-shield');
+const { PATHS, DASHBOARD_HOSTNAME } = require('../config/config');
+const { proxyLogger } = require('../utils/logger');
+const { generateCertificate } = require('../certs/certs');
+const security = require('../security/security');
+const policyManager = require('../policy/policy-manager');
+const privacyShield = require('./privacy-shield');
 
 let proxyBlocklist = null;
 let dnsBlocklist = null;
@@ -72,7 +72,7 @@ function logProxyRequest(method, url, host, io, clientIp = null, meta = null) {
 function getStats() { return proxyStats; }
 
 function serveErrorPage(res, error, hostname, socket = null) {
-    fs.readFile(path.join(PATHS.PUBLIC, 'error.html'), 'utf8', (err, data) => {
+    fs.readFile(PATHS.ERROR_PAGE, 'utf8', (err, data) => {
         let html = data || `<h1>${error.message || 'Error'}</h1>`;
         let statusCode = 502;
         let statusText = 'Bad Gateway';
@@ -273,7 +273,7 @@ function setupConnectHandler(server, io) {
             const { key, cert } = generateCertificate(hostname, clientIp);
             const tlsSocket = new tls.TLSSocket(clientSocket, { key: Buffer.from(key), cert: Buffer.from(cert), isServer: true });
             tlsSocket.on('secure', () => {
-                const errorPath = path.join(PATHS.PUBLIC, 'error.html');
+                const errorPath = PATHS.ERROR_PAGE;
                 fs.readFile(errorPath, 'utf8', (err, data) => {
                     let html = data || '<h1>Authentication Required</h1>';
                     if (data) {
@@ -302,7 +302,7 @@ function setupConnectHandler(server, io) {
             const { key, cert } = generateCertificate(hostname, clientIp);
             const tlsSocket = new tls.TLSSocket(clientSocket, { key: Buffer.from(key), cert: Buffer.from(cert), isServer: true });
             tlsSocket.on('secure', () => {
-                const errorPath = path.join(PATHS.PUBLIC, 'error.html');
+                const errorPath = PATHS.ERROR_PAGE;
                 fs.readFile(errorPath, 'utf8', (err, data) => {
                     let html = data || '<h1>Access Blocked</h1>';
                     if (data) {
@@ -334,7 +334,7 @@ function setupConnectHandler(server, io) {
             const { key, cert } = generateCertificate(hostname, clientIp);
             const tlsSocket = new tls.TLSSocket(clientSocket, { key: Buffer.from(key), cert: Buffer.from(cert), isServer: true });
             tlsSocket.on('secure', () => {
-                const errorPath = path.join(PATHS.PUBLIC, 'error.html');
+                const errorPath = PATHS.ERROR_PAGE;
                 fs.readFile(errorPath, 'utf8', (err, data) => {
                     let html = data || '<h1>Access Blocked</h1>';
                     if (data) {

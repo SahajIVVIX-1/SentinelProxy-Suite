@@ -1,7 +1,7 @@
-const db = require('../database');
-const security = require('../security');
-const healthMonitor = require('./health-monitor');
-const privacyShield = require('./privacy-shield');
+const db = require('../storage/database');
+const security = require('../security/security');
+const healthMonitor = require('../system/health-monitor');
+const privacyShield = require('../proxy/privacy-shield');
 
 class DatabaseLogger {
     constructor(type) {

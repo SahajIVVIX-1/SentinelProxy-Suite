@@ -21,7 +21,7 @@ if ($InstallPath -match "scripts$") {
 }
 
 $exePath = Join-Path $appDir "dist\\chakhdi-service.exe"
-$serverJs = Join-Path $appDir "server.js"
+$serverJs = Join-Path $appDir "src\index.js"
 
 # Resolve Node.js executable (portable or system)
 $nodeExe = ""
@@ -42,14 +42,14 @@ if (Test-Path $exePath) {
     $binPath = '"' + $exePath + '"'
     $binPathRaw = "`"$exePath`""
 } else {
-    # Fallback to node server.js for dev mode
+    # Fallback to node src\index.js for dev mode
     if (-not $nodeExe) {
         Write-Error "Neither dist\\chakhdi-service.exe nor node.exe was found."
         Write-Host "Build the EXE or install Node.js, then retry."
         exit 1
     }
     if (-not (Test-Path $serverJs)) {
-        Write-Error "server.js not found at: $serverJs"
+        Write-Error "Engine entry (src\index.js) not found at: $serverJs"
         exit 1
     }
     $binPath = '"' + $nodeExe + '" "' + $serverJs + '"'

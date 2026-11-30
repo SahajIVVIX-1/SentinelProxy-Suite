@@ -1,6 +1,6 @@
 const fs = require('fs');
-const { PATHS } = require('../config');
-const { updateHealthState } = require('./config-store');
+const { PATHS } = require('../config/config');
+const { updateHealthState } = require('../config/config-store');
 
 let readOnlyState = {
     enabled: false,

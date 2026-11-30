@@ -1,5 +1,5 @@
-const { PATHS } = require('../config');
-const configStore = require('./config-store');
+const { PATHS } = require('../config/config');
+const configStore = require('../config/config-store');
 
 const DEFAULT_CONFIG = {
     settings: {

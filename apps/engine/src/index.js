@@ -14,26 +14,26 @@ const {
     DASHBOARD_HTTPS_PORT,
     DASHBOARD_ALLOWED_HOSTS,
     ALLOW_PRIVATE_IP_DASHBOARD
-} = require('./config');
-const { generateCertificate } = require('./certs');
-const Blocklist = require('./blocklist');
-const db = require('./database');
+} = require('./config/config');
+const { generateCertificate } = require('./certs/certs');
+const Blocklist = require('./blocklist/blocklist');
+const db = require('./storage/database');
 const { auditLogger } = require('./utils/logger');
-const security = require('./security');
+const security = require('./security/security');
 
 // Initialize separate blocklists (now backed by SQLite)
 const proxyBlocklist = new Blocklist('Proxy', 'proxy');
 const dnsBlocklist = new Blocklist('DNS', 'dns');
 
-const dnsServer = require('./dns_server');
-const proxyServer = require('./proxy_server');
-const dnsManager = require('./utils/dns-manager');
-const proxyManager = require('./utils/proxy-manager');
-const { enableKillSwitch, disableKillSwitch } = require('./utils/firewall-manager');
-const policyManager = require('./utils/policy-manager');
-const adaptiveBlocklist = require('./utils/adaptive-blocklist');
-const healthMonitor = require('./utils/health-monitor');
-const privacyShield = require('./utils/privacy-shield');
+const dnsServer = require('./dns/dns-server');
+const proxyServer = require('./proxy/proxy-server');
+const dnsManager = require('./dns/dns-manager');
+const proxyManager = require('./proxy/proxy-manager');
+const { enableKillSwitch, disableKillSwitch } = require('./system/firewall-manager');
+const policyManager = require('./policy/policy-manager');
+const adaptiveBlocklist = require('./dns/adaptive-blocklist');
+const healthMonitor = require('./system/health-monitor');
+const privacyShield = require('./proxy/privacy-shield');
 
 healthMonitor.startHealthMonitor();
 
@@ -1405,7 +1405,7 @@ function serveDashboard(req, res, pathName) {
     fs.readFile(filePath, (e, d) => {
         if (e) {
             res.writeHead(404, { 'Content-Type': 'text/plain' });
-            res.end('Vite frontend build assets are not compiled. Run npm run build inside the frontend folder.');
+            res.end('Vite frontend build assets are not compiled. Run pnpm build:web from the repo root (outputs apps/web/dist).');
             return;
         }
         res.writeHead(200, { 'Content-Type': 'text/html' });

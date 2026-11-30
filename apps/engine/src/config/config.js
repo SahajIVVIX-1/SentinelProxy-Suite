@@ -1,8 +1,14 @@
 const path = require('path');
-require('dotenv').config();
 
-const ROOT_DIR = path.join(__dirname, '..');
-const DATA_DIR = path.join(ROOT_DIR, 'data');
+// Repo root: apps/engine/src/config -> ../../../.. (independent of the current working directory)
+const ROOT_DIR = path.resolve(__dirname, '..', '..', '..', '..');
+require('dotenv').config({ path: path.join(ROOT_DIR, '.env') });
+
+// Runtime data lives in <repo>/data unless DATA_DIR overrides it (relative values resolve against the repo root).
+const DATA_DIR = path.resolve(ROOT_DIR, process.env.DATA_DIR || 'data');
+// Built dashboard (pnpm build:web) and engine-owned templates
+const WEB_DIST_DIR = path.join(ROOT_DIR, 'apps', 'web', 'dist');
+const ENGINE_SRC_DIR = path.resolve(__dirname, '..');
 
 const DASHBOARD_ALLOWED_HOSTS = (process.env.DASHBOARD_ALLOWED_HOSTS || '')
     .split(',')
@@ -32,7 +38,8 @@ module.exports = {
     PATHS: {
         ROOT: ROOT_DIR,
         DATA: DATA_DIR,
-        PUBLIC: path.join(ROOT_DIR, 'public'),
+        PUBLIC: WEB_DIST_DIR,
+        ERROR_PAGE: path.join(ENGINE_SRC_DIR, 'proxy', 'templates', 'error.html'),
         BLOCKLIST_DIR: path.join(DATA_DIR, 'blocklist'),
         BLOCKLIST_PROXY_DIR: path.join(DATA_DIR, 'blocklist', 'proxy'),
         BLOCKLIST_DNS_DIR: path.join(DATA_DIR, 'blocklist', 'dns'),

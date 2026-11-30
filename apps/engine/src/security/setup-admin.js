@@ -4,8 +4,9 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const readline = require('readline');
 const security = require('./security');
+const { PATHS } = require('../config/config');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = PATHS.DATA;
 const usersDbPath = path.join(DATA_DIR, 'users.db');
 
 function askQuestion(query) {
