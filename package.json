@@ -28,9 +28,9 @@
         "bcryptjs": "^3.0.3",
         "dns2": "^2.1.0",
         "dotenv": "^17.2.3",
-        "express-rate-limit": "^8.2.2",
+        "express-rate-limit": "^8.7.5",
         "http-proxy": "^1.18.1",
-        "node-forge": "^1.4.0",
+        "node-forge": "^1.4.3",
         "socket.io": "^4.6.1",
         "sqlite3": "^6.0.1"
     },
