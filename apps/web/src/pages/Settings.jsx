@@ -18,7 +18,7 @@ const settingsCategories = [
                     default: 1500,
                     help: `Maximum transmission unit size for physical Ethernet interface port ${i + 1}.`
                 })).concat([
-                    { key: 'wan_dhcp_hostname', label: 'WAN DHCP Hostname Export', type: 'text', default: 'firewall.chakhdi.local' },
+                    { key: 'wan_dhcp_hostname', label: 'WAN DHCP Hostname Export', type: 'text', default: 'firewall.sentinel.local' },
                     { key: 'lan_subnet_mask', label: 'LAN Subnet Mask Prefix', type: 'select', default: '24', options: ['8', '16', '24', '30'] },
                     { key: 'gateway_failover_sec', label: 'Gateway Dead Peer Detection Interval', type: 'number', default: 3 },
                     { key: 'ospf_hello_interval', label: 'OSPF Hello Packet Interval (sec)', type: 'number', default: 10 },

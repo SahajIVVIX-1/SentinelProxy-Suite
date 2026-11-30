@@ -7,7 +7,7 @@ const INITIAL_EVENTS = [
     { type: 'success', label: 'User Admin Authenticated', time: '14:45', icon: CheckCircle, iconColor: '#16A34A' },
     { type: 'success', label: 'DNS Resolution Allowed - google.com', time: '14:44', icon: CheckCircle, iconColor: '#16A34A' },
     { type: 'blocked', label: 'Blocked Malware Domain - track.evil.com', time: '14:42', icon: XCircle, iconColor: '#DC2626' },
-    { type: 'warning', label: 'SSL Certificate Generated - mail.chakhdi.local', time: '14:40', icon: AlertTriangle, iconColor: '#F59E0B' }
+    { type: 'warning', label: 'SSL Certificate Generated - mail.sentinel.local', time: '14:40', icon: AlertTriangle, iconColor: '#F59E0B' }
 ];
 
 export default function Dashboard() {

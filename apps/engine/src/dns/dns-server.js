@@ -330,7 +330,7 @@ async function handleDnsQuery(request, send, rinfo) {
             continue;
         }
 
-        if (domain === DASHBOARD_HOSTNAME || domain === 'server.chakhdi.local') {
+        if (domain === DASHBOARD_HOSTNAME) {
             const responseIp = (clientIp === '127.0.0.1' || clientIp === '::1') ? '127.0.0.1' : serverIp;
             if (question.type === 1) {
                 response.answers.push({

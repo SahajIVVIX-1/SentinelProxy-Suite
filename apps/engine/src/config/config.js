@@ -10,6 +10,9 @@ const DATA_DIR = path.resolve(ROOT_DIR, process.env.DATA_DIR || 'data');
 const WEB_DIST_DIR = path.join(ROOT_DIR, 'apps', 'web', 'dist');
 const ENGINE_SRC_DIR = path.resolve(__dirname, '..');
 
+// Dashboard hostname (served by the local DNS server and accepted as a dashboard Host header)
+const DASHBOARD_HOSTNAME = (process.env.DASHBOARD_HOSTNAME || 'sentinel.local').trim().toLowerCase();
+
 const DASHBOARD_ALLOWED_HOSTS = (process.env.DASHBOARD_ALLOWED_HOSTS || '')
     .split(',')
     .map((host) => host.trim())
@@ -21,10 +24,10 @@ module.exports = {
     // Server Config
     PORT: 5309,
     HOST: '0.0.0.0',
-    DASHBOARD_HOSTNAME: 'server.chakhdi.local',
+    DASHBOARD_HOSTNAME,
     REVERSE_DNS_HOSTNAME: process.env.REVERSE_DNS_HOSTNAME || 'DNS.Chakhdi.local',
     DASHBOARD_ALLOWED_HOSTS: [
-        'server.chakhdi.local',
+        DASHBOARD_HOSTNAME,
         'localhost',
         '127.0.0.1',
         ...DASHBOARD_ALLOWED_HOSTS

@@ -180,7 +180,7 @@ function handleProxyRequest(req, res) {
         const hostname = parsedUrl.hostname;
         const clientIp = security.normalizeIp(req.socket?.remoteAddress);
 
-        if (hostname === DASHBOARD_HOSTNAME || hostname === 'server.chakhdi.local') {
+        if (hostname === DASHBOARD_HOSTNAME) {
             if (localRequestHandler) {
                 localRequestHandler(req, res);
                 return;
@@ -262,7 +262,7 @@ function setupConnectHandler(server, io) {
         const port = parseInt(parts[1]) || 443;
         const clientIp = security.normalizeIp(req.socket.remoteAddress);
 
-        const isDashboard = hostname === DASHBOARD_HOSTNAME || hostname === 'server.chakhdi.local';
+        const isDashboard = hostname === DASHBOARD_HOSTNAME;
         const isAllowlisted = security.isAllowlistedIp(clientIp);
         const isBlocked = !isDashboard && ((proxyBlocklist && proxyBlocklist.isBlocked(hostname)) || (dnsBlocklist && dnsBlocklist.isBlocked(hostname)));
         const policyBlock = policyManager.getPolicyBlock(clientIp, hostname);

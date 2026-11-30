@@ -244,7 +244,7 @@ export default function Login() {
                             letterSpacing: '0.5px',
                             margin: 0
                         }}>
-                            Chakhdi.local
+                            SentinelProxy
                         </h1>
                     </div>
                     <span style={{
@@ -461,7 +461,7 @@ export default function Login() {
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <span>Hostname</span>
-                            <span style={{ color: '#FFFFFF' }}>: Chakhdi.local</span>
+                            <span style={{ color: '#FFFFFF' }}>: sentinel.local</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <span>Security Status</span>
@@ -473,7 +473,7 @@ export default function Login() {
                         </div>
                     </div>
                     <div style={{ marginTop: '20px', fontSize: '0.7rem', color: '#556a7d', textAlign: 'center' }}>
-                        © 2026 Chakhdi Technologies
+                        © 2026 SentinelProxy
                     </div>
                 </div>
             </div>
@@ -522,7 +522,7 @@ export default function Login() {
                         lineHeight: 1.1,
                         letterSpacing: '-0.5px'
                     }}>
-                        Chakhdi.local Firewall
+                        SentinelProxy Firewall
                     </h2>
                     <p style={{
                         fontSize: '1.15rem',

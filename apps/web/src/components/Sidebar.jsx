@@ -99,7 +99,7 @@ export default function Sidebar() {
                 userSelect: 'none'
             }}
         >
-            {/* Chakhdi Brand logo */}
+            {/* SentinelProxy Brand logo */}
             <div 
                 className="logo" 
                 style={{
@@ -112,7 +112,7 @@ export default function Sidebar() {
             >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ fontSize: '1.2rem', fontWeight: 800, color: '#FFFFFF', letterSpacing: '0.5px' }}>
-                        🛡️ Chakhdi.local
+                        🛡️ SentinelProxy
                     </span>
                 </div>
                 <span style={{ fontSize: '0.68rem', color: '#2563EB', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', marginTop: '4px' }}>

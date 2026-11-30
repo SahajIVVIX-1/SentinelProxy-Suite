@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Bell, User, Moon, Sun, Cpu, Layers, Activity } from 'lucide-react';
 
 const routeTitleMap = {
-    '/dashboard': { title: 'Control Center', subtitle: 'Hostname: Chakhdi.local | Enterprise Administration' },
+    '/dashboard': { title: 'Control Center', subtitle: 'Hostname: sentinel.local | Enterprise Administration' },
     '/proxy': { title: 'Proxy Gateway', subtitle: 'Real-time HTTP/HTTPS gateway logs & inspection' },
     '/dns': { title: 'DNS Resolver', subtitle: 'Concurrently forward DNS queries & filter queries' },
     '/blocklist': { title: 'Blocklist Manager', subtitle: 'Manage domain filter rules and block sources' },
@@ -26,7 +26,7 @@ export default function TopBar() {
     }, []);
 
     const pathInfo = routeTitleMap[location.pathname] || {
-        title: 'Chakhdi.local Firewall',
+        title: 'SentinelProxy Firewall',
         subtitle: 'Enterprise Network Security Platform'
     };
 

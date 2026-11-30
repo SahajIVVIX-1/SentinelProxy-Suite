@@ -1,4 +1,4 @@
-# Chakhdi Proxy - Windows Service Registration
+# SentinelProxy - Windows Service Registration
 # Run once as Administrator. After that, no prompts on boot.
 
 param(
@@ -20,7 +20,7 @@ if ($InstallPath -match "scripts$") {
     $appDir = Split-Path -Parent $InstallPath
 }
 
-$exePath = Join-Path $appDir "dist\\chakhdi-service.exe"
+$exePath = Join-Path $appDir "dist\\sentinelproxy.exe"
 $serverJs = Join-Path $appDir "src\index.js"
 
 # Resolve Node.js executable (portable or system)
@@ -44,7 +44,7 @@ if (Test-Path $exePath) {
 } else {
     # Fallback to node src\index.js for dev mode
     if (-not $nodeExe) {
-        Write-Error "Neither dist\\chakhdi-service.exe nor node.exe was found."
+        Write-Error "Neither dist\\sentinelproxy.exe nor node.exe was found."
         Write-Host "Build the EXE or install Node.js, then retry."
         exit 1
     }
@@ -56,7 +56,7 @@ if (Test-Path $exePath) {
     $binPathRaw = "`"$nodeExe`" `"$serverJs`""
 }
 
-$displayName = "Chakhdi Proxy Service"
+$displayName = "SentinelProxy Service"
 $description = "Custom HTTPS Proxy with DNS and Web Dashboard"
 
 # Remove existing service if present
