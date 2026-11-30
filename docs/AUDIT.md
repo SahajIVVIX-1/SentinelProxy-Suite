@@ -5,6 +5,28 @@
 - **Scope:** `server.js`, `src/**`, `src/utils/**`, `frontend/src/**`, `Scripts/**`
 - **Rule for v2:** everything below marked as a *feature* must exist in v2 (or be dropped on purpose, with a note). Everything in §9 must be fixed, not ported.
 
+> **Paths in this document are the v1 paths at commit `06626a8`.** Step 2 moved files without changing logic, so line numbers still match apart from small path-fix edits at the top of a few files. Current locations:
+>
+> | v1 path | Now |
+> |---|---|
+> | `server.js` | merged into `apps/engine/src/index.js` (entry point) |
+> | `src/index.js` | `apps/engine/src/index.js` |
+> | `src/config.js`, `src/utils/config-store.js` | `apps/engine/src/config/` |
+> | `src/dns_server.js`, `src/utils/dns-manager.js`, `src/utils/adaptive-blocklist.js` | `apps/engine/src/dns/dns-server.js`, `dns-manager.js`, `adaptive-blocklist.js` |
+> | `src/proxy_server.js`, `src/utils/proxy-manager.js`, `src/utils/privacy-shield.js` | `apps/engine/src/proxy/proxy-server.js`, `proxy-manager.js`, `privacy-shield.js` |
+> | `src/blocklist.js` | `apps/engine/src/blocklist/blocklist.js` |
+> | `src/utils/policy-manager.js` | `apps/engine/src/policy/policy-manager.js` |
+> | `src/certs.js` | `apps/engine/src/certs/certs.js` |
+> | `src/security.js`, `src/setup-admin.js` | `apps/engine/src/security/` |
+> | `src/utils/firewall-manager.js`, `network.js`, `health-monitor.js` | `apps/engine/src/system/` |
+> | `src/database.js` | `apps/engine/src/storage/database.js` |
+> | `src/utils/logger.js` | `apps/engine/src/utils/logger.js` |
+> | `frontend/` | `apps/web/` |
+> | `public/error.html` | `apps/engine/src/proxy/templates/error.html` |
+> | `public/` (build output) | `apps/web/dist/` (gitignored) |
+> | `Scripts/register-service.ps1` | `apps/engine/scripts/register-service.ps1` (`Scripts/*.js` deleted; see §8b) |
+> | `Information.md`, `images/` | `docs/networking.md`, `docs/screenshots/` |
+
 Auth-level legend used throughout:
 
 | Level | Meaning in v1 |

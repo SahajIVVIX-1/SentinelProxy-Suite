@@ -1,16 +1,16 @@
 <div align="center">
-  <h1>🛡️ Local Proxy & DNS Server</h1>
-  <p><strong>Custom Node.js HTTPS Proxy with Live Web Dashboard</strong></p>
+  <h1>🛡️ SentinelProxy</h1>
+  <p><strong>Local HTTPS Proxy & Filtering DNS Server with a Live Web Dashboard</strong></p>
 
   <p>
     <a href="#"><img src="https://img.shields.io/badge/build-passing-brightgreen" alt="Build Status"></a>
     <a href="#"><img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version"></a>
     <a href="#"><img src="https://img.shields.io/badge/license-MIT-green" alt="License"></a>
-    <a href="#"><img src="https://img.shields.io/badge/node-%3E%3D18.0.0-success" alt="Node"></a>
+    <a href="#"><img src="https://img.shields.io/badge/node-%3E%3D20-success" alt="Node"></a>
   </p>
 </div>
 
-The **Chakhdi Local Proxy & DNS Server** is a highly advanced, locally hosted network management system designed for robust traffic control, privacy, and intelligent threat mitigation. 
+**SentinelProxy** is a highly advanced, locally hosted network management system designed for robust traffic control, privacy, and intelligent threat mitigation.
 
 Built with a high-performance architecture, it features dynamic ad-blocking, malicious domain filtering (powered by indexed SQLite3 database blocklists), automatic system proxy mapping, and a sleek live metrics dashboard over HTTPS—giving you real-time visual analytics natively coupled with smart threat intelligence.
 
@@ -21,7 +21,7 @@ Built with a high-performance architecture, it features dynamic ad-blocking, mal
 - **Advanced HTTPS Proxy:** Intercepts, routes, and bumps traffic accurately on port `5309`.
 - **Integrated DNS Server:** Listens on port `53` to resolve DNS queries and discard connections to known malicious domains before a connection is even negotiated.
 - **Dynamic Blocklists:** Loads millions of domains directly into a fast, in-memory SQLite3 database for zero-latency blocking.
-- **Live Monitoring Dashboard:** Real-time Web UI served over HTTPS, using Express and WebSockets (`socket.io`), to let you monitor inbound and outbound queries visually.
+- **Live Monitoring Dashboard:** Real-time Web UI served over HTTPS, using WebSockets (`socket.io`), to let you monitor inbound and outbound queries visually.
 - **Auto-Configuring System Hooks:** Modifies the OS network adapters on-the-fly to set the DNS and Proxy to `127.0.0.1` and manages Windows Firewall block rules. Restores configuration automatically on shut down.
 - **Certificate Authority Engine:** Uses `node-forge` for automatic Certificate generation, SSL interception, decryption, and secure key loading.
 - **Network Kill Switch:** Instantly enforces Windows Firewall configurations to drop all outgoing internet traffic if the proxy goes offline or is illegally bypassed.
@@ -42,23 +42,23 @@ This project implements smart heuristics and robust local filtering to keep your
 Experience the comprehensive monitoring and control panel for this network setup.
 
 <div align="center">
-  <img src="images/1.png" alt="Dashboard View 1" width="48%" />
-  <img src="images/2.png" alt="Dashboard View 2" width="48%" />
+  <img src="docs/screenshots/dashboard-01.png" alt="Dashboard View 1" width="48%" />
+  <img src="docs/screenshots/dashboard-02.png" alt="Dashboard View 2" width="48%" />
   <br/>
-  <img src="images/3.png" alt="Dashboard View 3" width="48%" />
-  <img src="images/4.png" alt="Dashboard View 4" width="48%" />
+  <img src="docs/screenshots/dashboard-03.png" alt="Dashboard View 3" width="48%" />
+  <img src="docs/screenshots/dashboard-04.png" alt="Dashboard View 4" width="48%" />
   <br/>
-  <img src="images/5.png" alt="Dashboard View 5" width="48%" />
-  <img src="images/6.png" alt="Dashboard View 6" width="48%" />
+  <img src="docs/screenshots/dashboard-05.png" alt="Dashboard View 5" width="48%" />
+  <img src="docs/screenshots/dashboard-06.png" alt="Dashboard View 6" width="48%" />
   <br/>
-  <img src="images/7.png" alt="Dashboard View 7" width="48%" />
-  <img src="images/8.png" alt="Dashboard View 8" width="48%" />
+  <img src="docs/screenshots/dashboard-07.png" alt="Dashboard View 7" width="48%" />
+  <img src="docs/screenshots/dashboard-08.png" alt="Dashboard View 8" width="48%" />
   <br/>
-  <img src="images/9.png" alt="Dashboard View 9" width="48%" />
-  <img src="images/10.png" alt="Dashboard View 10" width="48%" />
+  <img src="docs/screenshots/dashboard-09.png" alt="Dashboard View 9" width="48%" />
+  <img src="docs/screenshots/dashboard-10.png" alt="Dashboard View 10" width="48%" />
   <br/>
-  <img src="images/11.png" alt="Dashboard View 11" width="48%" />
-  <img src="images/12.png" alt="Dashboard View 12" width="48%" />
+  <img src="docs/screenshots/dashboard-11.png" alt="Dashboard View 11" width="48%" />
+  <img src="docs/screenshots/dashboard-12.png" alt="Dashboard View 12" width="48%" />
 </div>
 
 ---
@@ -71,77 +71,132 @@ Experience the comprehensive monitoring and control panel for this network setup
 - **[socket.io](https://socket.io/)**: Real-time bidirectional event-based communication for pushing live metrics directly to the Web Interface.
 - **[SQLite3](https://www.sqlite.org/index.html)**: Lightning-fast, unbloated data indexing for instant DNS filtering.
 - **[node-forge](https://github.com/digitalbazaar/forge)**: Certificate and cryptography management toolkit for establishing secure local channels natively.
+- **[React](https://react.dev/) + [Vite](https://vite.dev/)**: The dashboard single-page app.
+
+---
+
+## 📁 Project Structure
+
+A [pnpm workspace](https://pnpm.io/workspaces) monorepo:
+
+```text
+SentinelProxy-Suite/
+├── apps/
+│   ├── engine/                 @sentinel/engine: proxy + DNS server + dashboard API (Node.js)
+│   │   ├── scripts/            register-service.ps1 (Windows service registration)
+│   │   └── src/
+│   │       ├── index.js        entry point: HTTP/HTTPS servers, API routes, socket.io
+│   │       ├── blocklist/      SQLite-backed domain blocklists
+│   │       ├── certs/          local CA + per-host certificate generation (MITM)
+│   │       ├── config/         config.js (env + paths), config-store.js (atomic JSON writes)
+│   │       ├── dns/            dns-server.js, dns-manager.js (system DNS), adaptive-blocklist.js
+│   │       ├── policy/         policy-manager.js (per-MAC profiles and schedules)
+│   │       ├── proxy/          proxy-server.js, proxy-manager.js (system proxy), privacy-shield.js,
+│   │       │                   templates/error.html (block / error page)
+│   │       ├── security/       security.js (sessions, allowlists), setup-admin.js (CLI)
+│   │       ├── storage/        database.js (SQLite)
+│   │       ├── system/         firewall-manager.js (kill switch), network.js, health-monitor.js
+│   │       └── utils/          logger.js
+│   ├── web/                    @sentinel/web: React + Vite dashboard (builds to apps/web/dist)
+│   ├── api/                    placeholder: FastAPI control plane (Step 4)
+│   └── analyst/                placeholder: LangGraph AI analyst (later step)
+├── data/                       runtime data only (SQLite DBs, CA, DNS state); gitignored
+├── docs/                       AUDIT.md, networking.md, screenshots/
+├── infra/                      deployment/infrastructure (empty for now)
+├── scripts/                    dev helpers (check-requires.js)
+├── .env.example                every supported environment variable
+├── package.json                workspace root scripts
+└── pnpm-workspace.yaml
+```
+
+All runtime paths resolve from the repo root, whatever directory you start the engine from. Runtime data goes to `data/`; set `DATA_DIR` to use a different folder. The engine serves the dashboard from `apps/web/dist`.
 
 ---
 
 ## ⚙️ Deployment & Quick Start
 
 ### 1. Prerequisites
-- **Node.js**: `v18.0.0` or higher (*Local NodeJS binaries available inside `node-24.13.0` if you lack a global runtime*)
+- **Node.js** `v20` or higher (Vite 8 needs `^20.19` or `>=22.12`).
+- **pnpm** via Corepack: `corepack enable` (run it as Administrator if Node is installed under `Program Files`), or `corepack pnpm <command>` without enabling.
 - **Windows OS**: Recommended due to its dependency on `netsh` Firewall commands for the Kill Switch mechanism.
 
-### 2. Installation
-Clone the repository to your host machine and initialize the packages:
+### 2. Install
+Clone the repository and install every workspace package from the repo root:
 ```bash
-git clone https://github.com/YourUsername/Server.Chakhdi.local.git
-cd Server.Chakhdi.local
+git clone https://github.com/YourUsername/SentinelProxy-Suite.git
+cd SentinelProxy-Suite
 
-# Install local dependencies
-npm install
+pnpm install
 ```
 
-### 3. Environment Context
-Prepare the security environment variables. Copy the `.env.example` file and configure your credentials.
+Prepare the environment variables. Copy `.env.example` to `.env` in the **repo root** and set your values (`CA_PASSPHRASE`, `SESSION_SECRET`, `JWT_SECRET`, …):
 ```bash
 copy .env.example .env
 ```
 
-### 4. Running the Server
-
-Start monitoring and routing natively using the default start script. 
-> **⚠️ IMPORTANT:** Run your terminal or command prompt as **Administrator** so the system can set proper DNS adaptors and Firewall rules out-of-the-box.
-
+Optionally create or reset an admin account:
 ```bash
-npm start
+pnpm --filter @sentinel/engine setup-admin
 ```
-*For active development (utilizing `nodemon`):*
+
+### 3. Build the dashboard
 ```bash
-npm run dev
+pnpm build:web          # outputs apps/web/dist, which the engine serves
+```
+
+### 4. Run
+
+> **⚠️ IMPORTANT:** The engine changes system DNS, the WinINet proxy and Windows Firewall rules on start (and reverts them on Ctrl+C). Run your terminal as **Administrator**, and only on a machine where that's intended.
+
+```bash
+pnpm start:engine       # node apps/engine/src/index.js
+```
+For active development:
+```bash
+pnpm --filter @sentinel/engine dev   # engine with nodemon
+pnpm dev:web                         # Vite dev server; proxies /api and /socket.io to localhost:5309
+```
+Static checks (these don't start the engine):
+```bash
+pnpm check:requires     # every relative require() in apps/engine resolves
 ```
 
 ### 5. Accessing the Control Panel
-Upon successful deployment, your command line will output that the web UI is alive. Access the dashboard safely over the localized HTTPS portal:
-➡️ **`https://server.chakhdi.local`**
+Once the engine is running, open the dashboard over the local HTTPS portal:
+➡️ **`https://sentinel.local`** (set `DASHBOARD_HOSTNAME` to change it)
 
 ---
 
 ## 📦 Building a Standalone Executable
 
-Do you need to deploy this to a separate Windows system that lacks an explicit Node.js runtime? Use the pre-configured `pkg` script to generate a single portable executable.
+Do you need to deploy this to a separate Windows system that lacks an explicit Node.js runtime? Use the `pkg` script in the engine package to generate a single portable executable.
 
 ```bash
-npm run build
+pnpm build:web
+pnpm --filter @sentinel/engine build
 ```
-The final standalone binary will be built to: `dist/chakhdi-proxy.exe`. You can directly launch this on any `x64` Windows architecture OS!
+The binary is written to `apps/engine/dist/sentinelproxy.exe`.
 
 ---
 
 ## 🛡️ External Firewall Configuration
 
+See also [docs/networking.md](docs/networking.md).
+
 ### For the Hosting Server:
 To allow other client PCs on your network to use this system as a DNS Resolver, you must manually open Port 53:
 *(Open Administrative Prompt)*
 ```powershell
-netsh advfirewall firewall add rule name="Chakhdi DNS UDP 53" dir=in action=allow protocol=UDP localport=53
-netsh advfirewall firewall add rule name="Chakhdi DNS TCP 53" dir=in action=allow protocol=TCP localport=53
-netsh advfirewall firewall delete rule name="Chakhdi DNS UDP 53"
-netsh advfirewall firewall delete rule name="Chakhdi DNS TCP 53"
+netsh advfirewall firewall add rule name="SentinelProxy DNS UDP 53" dir=in action=allow protocol=UDP localport=53
+netsh advfirewall firewall add rule name="SentinelProxy DNS TCP 53" dir=in action=allow protocol=TCP localport=53
+netsh advfirewall firewall delete rule name="SentinelProxy DNS UDP 53"
+netsh advfirewall firewall delete rule name="SentinelProxy DNS TCP 53"
 ```
 
 ### For Connected Client PCs:
 If routing Client Proxy Traffic to this system, bypass internal and LAN subnets to prevent routing loops. In your PC's Proxy Settings (Proxy Exceptions / Exclusions), insert the following array:
 ```text
-server.chakhdi.local;*.local;10.*;172.16.*;172.17.*;172.18.*;172.19.*;172.20.*;172.21.*;172.22.*;172.23.*;172.24.*;172.25.*;172.26.*;172.27.*;172.28.*;172.29.*;172.30.*;172.31.*;192.168.*
+sentinel.local;*.local;10.*;172.16.*;172.17.*;172.18.*;172.19.*;172.20.*;172.21.*;172.22.*;172.23.*;172.24.*;172.25.*;172.26.*;172.27.*;172.28.*;172.29.*;172.30.*;172.31.*;192.168.*
 ```
 
 ---
@@ -153,6 +208,9 @@ server.chakhdi.local;*.local;10.*;172.16.*;172.17.*;172.18.*;172.19.*;172.20.*;1
 
 **"DNS Error: Address in Use"**
 - Another application is likely using Port `53`. Ensure no other DNS processes or localized IIS servers are overlapping the binding connection.
+
+**"Vite frontend build assets are not compiled"**
+- The dashboard hasn't been built. Run `pnpm build:web` from the repo root.
 
 ---
 
