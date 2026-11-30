@@ -1,12 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import path from 'path'
 
 // https://vite.dev/config/
+// Builds to apps/web/dist; the engine serves the dashboard from there (PATHS.PUBLIC).
 export default defineConfig({
   plugins: [react()],
   build: {
-    outDir: path.resolve(__dirname, '../public'),
+    outDir: 'dist',
     emptyOutDir: true
   },
   server: {
