@@ -9,7 +9,9 @@
         "start": "node src/index.js",
         "dev": "nodemon src/index.js",
         "setup-admin": "node src/security/setup-admin.js",
-        "build": "pkg . --targets node18-win-x64 --output dist/sentinelproxy.exe"
+        "build": "pkg . --targets node18-win-x64 --output dist/sentinelproxy.exe",
+        "ca:generate": "node scripts/generate-ca.js",
+        "test": "node --test \"test/**/*.test.js\""
     },
     "pkg": {
         "assets": [

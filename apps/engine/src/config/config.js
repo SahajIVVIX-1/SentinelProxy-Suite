@@ -3,7 +3,7 @@ const path = require('path');
 
 // Repo root: apps/engine/src/config -> ../../../.. (independent of the current working directory)
 const ROOT_DIR = path.resolve(__dirname, '..', '..', '..', '..');
-require('dotenv').config({ path: path.join(ROOT_DIR, '.env') });
+require('dotenv').config({ path: path.join(ROOT_DIR, '.env'), quiet: true });
 
 // Runtime data lives in <repo>/data unless DATA_DIR overrides it (relative values resolve against the repo root).
 const DATA_DIR = path.resolve(ROOT_DIR, process.env.DATA_DIR || 'data');

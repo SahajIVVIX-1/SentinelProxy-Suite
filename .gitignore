@@ -21,7 +21,7 @@ data/*
 *.db-journal
 *.db-wal
 *.db-shm
-certs/
+**/data/**/certs/
 *.key
 *.pem
 *.pfx
