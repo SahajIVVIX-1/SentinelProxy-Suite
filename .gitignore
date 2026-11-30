@@ -1,5 +1,7 @@
 # Environment variables (contains secrets)
 .env
+.env.*
+!.env.example
 
 # Node modules
 node_modules/
@@ -8,3 +10,34 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---- Runtime data & secrets (never commit) ----
+# SQLite databases (+ WAL/journal side files)
+data/**/*.db
+data/**/*.db-journal
+data/**/*.db-wal
+data/**/*.db-shm
+
+# CA private key and certificates
+data/certs/**
+*.key
+*.pem
+*.pfx
+*.p12
+
+# DNS runtime state (config, policies, adaptive suggestions, logs)
+data/dns/*.json
+data/dns/*.json.tmp
+data/dns/*.json.bak
+data/dns/*.txt
+data/dns/logs/
+
+# Other runtime state written under data/
+data/health.json
+data/privacy-shield.json
+data/blocklist/
+data/proxy-logs/
+data/audit-logs/
+
+# Build output
+dist/
