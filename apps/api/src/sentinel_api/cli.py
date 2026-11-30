@@ -164,7 +164,8 @@ def export_openapi(
 
     app_ = create_app(_settings())
     spec = app_.openapi()
-    output.write_text(json.dumps(spec, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    # Always LF so the committed schema is byte-identical on every OS.
+    output.write_bytes((json.dumps(spec, indent=2, sort_keys=True) + "\n").encode("utf-8"))
     typer.echo(f"Wrote {output} ({len(spec.get('paths', {}))} paths)")
 
 
