@@ -41,7 +41,7 @@ function askHidden(query) {
                 resolve(value.trim());
                 return;
             }
-            if (char === '\u007f') {
+            if (char === '\u007f' || char === '\b') { // DEL (Unix terminals) or BS (Windows consoles)
                 value = value.slice(0, -1);
                 return;
             }
@@ -97,8 +97,12 @@ async function main() {
         console.error('Failed to create admin user:', err.message);
         process.exit(1);
     } finally {
-        db.close();
+        await new Promise((resolve) => db.close(() => resolve()));
     }
 }
 
-main();
+// security.js starts module-level cleanup timers, so exit explicitly once done.
+main().then(() => process.exit(0), (err) => {
+    console.error('setup-admin failed:', err && err.message ? err.message : err);
+    process.exit(1);
+});
