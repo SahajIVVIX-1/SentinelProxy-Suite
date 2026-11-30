@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 
 // Repo root: apps/engine/src/config -> ../../../.. (independent of the current working directory)
@@ -9,6 +10,51 @@ const DATA_DIR = path.resolve(ROOT_DIR, process.env.DATA_DIR || 'data');
 // Built dashboard (pnpm build:web) and engine-owned templates
 const WEB_DIST_DIR = path.join(ROOT_DIR, 'apps', 'web', 'dist');
 const ENGINE_SRC_DIR = path.resolve(__dirname, '..');
+
+// ---- Required secrets -------------------------------------------------------
+// Each must be set in <repo>/.env, be at least MIN_SECRET_LENGTH characters, and
+// not be a template placeholder. Generate them with `pnpm secrets:generate`.
+const REQUIRED_SECRETS = ['CA_PASSPHRASE', 'SESSION_SECRET', 'JWT_SECRET'];
+const MIN_SECRET_LENGTH = 32;
+
+// Placeholder values from .env.example (read from the file when present) plus legacy template defaults.
+function loadPlaceholders() {
+    const placeholders = new Set(['your-ca-passphrase-here', 'your-session-secret-here', 'your-jwt-secret-here',
+        'change-this-secret', 'change-this-jwt-secret']);
+    try {
+        const example = fs.readFileSync(path.join(ROOT_DIR, '.env.example'), 'utf8');
+        for (const line of example.split(/\r?\n/)) {
+            const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+            if (match && REQUIRED_SECRETS.includes(match[1]) && match[2]) placeholders.add(match[2].replace(/^['"]|['"]$/g, ''));
+        }
+    } catch (err) {
+        void err; // .env.example is optional at runtime
+    }
+    return placeholders;
+}
+
+function requireSecrets() {
+    const placeholders = loadPlaceholders();
+    const problems = [];
+    const values = {};
+    for (const name of REQUIRED_SECRETS) {
+        const value = process.env[name];
+        if (!value || !value.trim()) problems.push(`${name} is missing`);
+        else if (placeholders.has(value.trim())) problems.push(`${name} is still the placeholder from .env.example`);
+        else if (value.length < MIN_SECRET_LENGTH) problems.push(`${name} is too short (${value.length} chars, minimum ${MIN_SECRET_LENGTH})`);
+        values[name] = value;
+    }
+    if (problems.length) {
+        console.error('❌ [SentinelProxy] Refusing to start: insecure or missing secrets in .env');
+        problems.forEach((p) => console.error(`   - ${p}`));
+        console.error(`   .env location: ${path.join(ROOT_DIR, '.env')}`);
+        console.error('   Fix: run `pnpm secrets:generate` (new .env) or `pnpm secrets:generate --rotate` (replace these keys).');
+        process.exit(1);
+    }
+    return values;
+}
+
+const SECRETS = requireSecrets();
 
 // Dashboard hostname (served by the local DNS server and accepted as a dashboard Host header)
 const DASHBOARD_HOSTNAME = (process.env.DASHBOARD_HOSTNAME || 'sentinel.local').trim().toLowerCase();
@@ -61,42 +107,15 @@ module.exports = {
         AUDIT_LOGS_DIR: path.join(DATA_DIR, 'audit-logs'),
         CERTS_DIR: path.join(DATA_DIR, 'certs'),
         ROOT_CA_DIR: path.join(DATA_DIR, 'certs', 'root'),
+        ROOT_CA_CERT: path.join(DATA_DIR, 'certs', 'root', 'sentinel-root-ca.crt'),
+        ROOT_CA_KEY: path.join(DATA_DIR, 'certs', 'root', 'sentinel-root-ca.key'),
         USERS_FILE: path.join(DATA_DIR, 'users.json')
     },
 
-    // Security - Load from environment variables
-    CA_PASSPHRASE: (() => {
-        const pass = process.env.CA_PASSPHRASE;
-        if (!pass || pass.trim() === '' || pass === 'your-ca-passphrase-here') {
-            console.error('❌ CRITICAL SECURITY ERROR: CA_PASSPHRASE is not configured in .env or is set to the default placeholder.');
-            console.error('Please configure a unique, secure password for CA_PASSPHRASE in your .env file.');
-            process.exit(1);
-        }
-        if (pass === '***REMOVED***') {
-            console.warn('⚠️  SECURITY WARNING: Using the default compatibility CA_PASSPHRASE ("***REMOVED***").');
-            console.warn('   It is highly recommended to change this to a custom value in your .env file for production.');
-        }
-        return pass;
-    })(),
-    SESSION_SECRET: (() => {
-        const sec = process.env.SESSION_SECRET;
-        if (!sec || sec === 'your-session-secret-here' || sec === 'change-this-secret' || sec.includes('your-very-secure-random')) {
-            // Allow the configured default during testing but warn if it is the template default
-            if (sec === 'your-session-secret-here' || sec === 'change-this-secret') {
-                console.error('❌ CRITICAL SECURITY ERROR: SESSION_SECRET is not configured or is using an insecure template default.');
-                process.exit(1);
-            }
-        }
-        return sec || 'change-this-secret';
-    })(),
-    JWT_SECRET: (() => {
-        const sec = process.env.JWT_SECRET;
-        if (!sec || sec === 'your-jwt-secret-here' || sec === 'change-this-jwt-secret') {
-            console.error('❌ CRITICAL SECURITY ERROR: JWT_SECRET is not configured or is using an insecure template default.');
-            process.exit(1);
-        }
-        return sec;
-    })(),
+    // Security - secrets come only from the environment (.env); validated at load, see requireSecrets()
+    CA_PASSPHRASE: SECRETS.CA_PASSPHRASE,
+    SESSION_SECRET: SECRETS.SESSION_SECRET,
+    JWT_SECRET: SECRETS.JWT_SECRET,
     ADMIN_INITIAL_USERNAME: process.env.ADMIN_INITIAL_USERNAME || '',
     ADMIN_INITIAL_PASSWORD: process.env.ADMIN_INITIAL_PASSWORD || '',
     DASHBOARD_HTTPS: true,
