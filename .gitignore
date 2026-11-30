@@ -1,43 +1,54 @@
-# Environment variables (contains secrets)
+# ---- Secrets ----
 .env
 .env.*
 !.env.example
 
-# Node modules
+# ---- Dependencies ----
 node_modules/
 
-# OS files
-.DS_Store
-Thumbs.db
-desktop.ini
+# ---- Build output ----
+dist/
+dist-ssr/
+*.local
 
-# ---- Runtime data & secrets (never commit) ----
-# SQLite databases (+ WAL/journal side files)
-data/**/*.db
-data/**/*.db-journal
-data/**/*.db-wal
-data/**/*.db-shm
+# ---- Runtime data (repo-root data/ holds only README.md and .gitkeep in git) ----
+data/*
+!data/.gitkeep
+!data/README.md
 
-# CA private key and certificates
-data/certs/**
+# Anywhere else: databases, certificates/keys, logs
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+certs/
 *.key
 *.pem
 *.pfx
 *.p12
+*.crt
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# DNS runtime state (config, policies, adaptive suggestions, logs)
-data/dns/*.json
-data/dns/*.json.tmp
-data/dns/*.json.bak
-data/dns/*.txt
-data/dns/logs/
+# ---- Python (apps/api, apps/analyst) ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Other runtime state written under data/
-data/health.json
-data/privacy-shield.json
-data/blocklist/
-data/proxy-logs/
-data/audit-logs/
-
-# Build output
-dist/
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.sw?

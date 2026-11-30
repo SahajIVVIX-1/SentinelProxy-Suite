@@ -1,0 +1,7 @@
+packages:
+  - apps/engine
+  - apps/web
+
+# Native deps whose install scripts may run (sqlite3 downloads/builds its binding).
+allowBuilds:
+  sqlite3: true
