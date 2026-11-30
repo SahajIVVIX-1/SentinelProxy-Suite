@@ -98,7 +98,7 @@ SentinelProxy-Suite/
 │   │       ├── system/         firewall-manager.js (kill switch), network.js, health-monitor.js
 │   │       └── utils/          logger.js
 │   ├── web/                    @sentinel/web: React + Vite dashboard (builds to apps/web/dist)
-│   ├── api/                    placeholder: FastAPI control plane (Step 4)
+│   ├── api/                    sentinel-api: FastAPI control plane (auth, users, MAC allowlist, audit); see apps/api/README.md
 │   └── analyst/                placeholder: LangGraph AI analyst (later step)
 ├── data/                       runtime data only (SQLite DBs, CA, DNS state); gitignored
 ├── docs/                       AUDIT.md, networking.md, screenshots/
