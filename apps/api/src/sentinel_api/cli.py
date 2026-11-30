@@ -1,0 +1,172 @@
+"""`sentinel-api` command line: database migrations, admin bootstrap, legacy import, OpenAPI export."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Annotated
+
+import typer
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from sentinel_api.core import security
+from sentinel_api.core.clock import clock
+from sentinel_api.core.config import API_ROOT, Settings, load_settings
+from sentinel_api.core.errors import AppError
+from sentinel_api.db import migrate
+from sentinel_api.db.session import create_engine, create_sessionmaker
+from sentinel_api.models.audit_event import AuditResult
+from sentinel_api.models.user import Role, User
+from sentinel_api.services import audit_service, user_service
+from sentinel_api.services.context import CLI_CONTEXT
+from sentinel_api.services.legacy_import import import_legacy
+
+app = typer.Typer(no_args_is_help=True, add_completion=False, help="SentinelProxy API administration")
+db_app = typer.Typer(no_args_is_help=True, help="Database commands")
+app.add_typer(db_app, name="db")
+
+
+def _settings() -> Settings:
+    try:
+        return load_settings()
+    except ValidationError as exc:
+        for err in exc.errors():
+            loc = ".".join(str(p) for p in err.get("loc", ())) or "settings"
+            typer.secho(f"Config error ({loc}): {err.get('msg')}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(2) from exc
+
+
+def _db_path_for_display(settings: Settings) -> str:
+    return settings.resolved_database_url.split("///", 1)[-1]
+
+
+@db_app.command("upgrade")
+def db_upgrade() -> None:
+    """Apply all migrations (alembic upgrade head)."""
+    settings = _settings()
+    migrate.upgrade(settings.resolved_database_url)
+    typer.echo(f"Database at {_db_path_for_display(settings)} is at revision {migrate.current_head()}")
+
+
+@app.command("create-admin")
+def create_admin(
+    username: Annotated[str | None, typer.Option(help="Admin username (prompted if omitted)")] = None,
+    update: Annotated[
+        bool, typer.Option("--update", help="If the user exists, reset its password and make it admin")
+    ] = False,
+) -> None:
+    """Create an admin interactively (hidden password with confirmation; policy enforced)."""
+    settings = _settings()
+    name = username or typer.prompt("Admin username")
+    try:
+        security.validate_username(name)
+    except security.PolicyError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+
+    for _attempt in range(3):
+        password = typer.prompt("Password", hide_input=True, confirmation_prompt=True)
+        try:
+            security.validate_password(password, username=name)
+            break
+        except security.PolicyError as exc:
+            typer.secho(str(exc), fg=typer.colors.RED, err=True)
+    else:
+        raise typer.Exit(1)
+
+    async def run() -> str:
+        engine = create_engine(settings.resolved_database_url)
+        try:
+            async with create_sessionmaker(engine)() as db:
+                existing = await db.scalar(select(User).where(User.username == name))
+                if existing is None:
+                    await user_service.create_user(
+                        db, actor=None, username=name, password=password, role=Role.ADMIN, ctx=CLI_CONTEXT
+                    )
+                    return "created"
+                if not update:
+                    raise AppError(
+                        409, "username_taken", f"User '{name}' already exists (use --update to reset it)"
+                    )
+                existing.password_hash = security.hash_password(password)
+                existing.password_changed_at = clock.now()
+                existing.role = Role.ADMIN
+                existing.disabled = False
+                from sentinel_api.services.auth_service import revoke_user_sessions
+
+                await revoke_user_sessions(db, existing.id, reason="cli_admin_reset")
+                audit_service.record(
+                    db,
+                    action="user.admin_reset",
+                    result=AuditResult.SUCCESS,
+                    actor=None,
+                    ctx=CLI_CONTEXT,
+                    target_type="user",
+                    target_id=existing.id,
+                )
+                await db.commit()
+                return "updated"
+        finally:
+            await engine.dispose()
+
+    try:
+        outcome = asyncio.run(run())
+    except AppError as exc:
+        typer.secho(exc.message, fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"Admin '{name}' {outcome}.")
+
+
+@app.command("import-legacy")
+def import_legacy_cmd(
+    data_dir: Annotated[
+        Path, typer.Option("--data-dir", help="Folder with the v1 engine's users.db (opened read-only)")
+    ],
+) -> None:
+    """Import users (bcrypt hashes kept, rehashed to Argon2id on login) and the MAC allowlist from v1."""
+    settings = _settings()
+    folder = data_dir if data_dir.is_absolute() else (Path.cwd() / data_dir)
+
+    async def run() -> None:
+        engine = create_engine(settings.resolved_database_url)
+        try:
+            async with create_sessionmaker(engine)() as db:
+                report = await import_legacy(db, folder.resolve())
+        finally:
+            await engine.dispose()
+        typer.echo(f"Legacy users found:              {report.users_found}")
+        typer.echo(f"Users imported:                  {report.users_imported}")
+        typer.echo(f"Users already present (skipped): {report.users_already_present}")
+        typer.echo(f"Users without usable password:   {report.users_without_usable_password} (must be reset)")
+        for mapping, count in sorted(report.roles_mapped.items()):
+            typer.echo(f"Role mapped {mapping}: {count}")
+        typer.echo(f"MAC entries found:               {report.macs_found}")
+        typer.echo(f"MAC entries imported:            {report.macs_imported}")
+        typer.echo(f"MAC entries already present:     {report.macs_already_present}")
+        for reason in report.skipped:
+            typer.echo(f"Skipped: {reason}")
+
+    try:
+        asyncio.run(run())
+    except (FileNotFoundError, ValueError) as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+
+
+@app.command("export-openapi")
+def export_openapi(
+    output: Annotated[Path, typer.Option(help="Output file")] = API_ROOT / "openapi.json",
+) -> None:
+    """Write the OpenAPI schema (used to generate the web client)."""
+    from sentinel_api.main import create_app
+
+    app_ = create_app(_settings())
+    spec = app_.openapi()
+    output.write_text(json.dumps(spec, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    typer.echo(f"Wrote {output} ({len(spec.get('paths', {}))} paths)")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    app()
