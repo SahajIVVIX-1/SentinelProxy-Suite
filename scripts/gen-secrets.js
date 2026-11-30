@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 /**
- * Generate the engine's required secrets into <repo>/.env.
+ * Generate SentinelProxy's required secrets into <repo>/.env.
  *
- *   pnpm secrets:generate            # create .env from .env.example if it does not exist
- *   pnpm secrets:generate --rotate   # replace CA_PASSPHRASE, SESSION_SECRET, JWT_SECRET in an existing .env
+ *   pnpm secrets:generate                         # create .env from .env.example if missing; otherwise
+ *                                                 # fill ONLY keys that are missing, placeholders or too short
+ *   pnpm secrets:generate --rotate                # replace ALL managed secrets in an existing .env
+ *   pnpm secrets:generate --rotate=ENGINE_API_TOKEN,JWT_SECRET   # replace only the listed keys
  *
- * Each secret is crypto.randomBytes(48) encoded as base64url (64 chars). All other keys,
- * comments and line endings in .env are kept as they are. Secret values are never printed.
+ * Managed secrets: CA_PASSPHRASE, SESSION_SECRET, JWT_SECRET (engine) and ENGINE_API_TOKEN (API <-> engine).
+ * Each is crypto.randomBytes(48) encoded as base64url (64 chars). All other keys, comments and line
+ * endings in .env are kept as they are. Secret values are never printed.
  *
  * NOTE: rotating CA_PASSPHRASE makes the current encrypted CA key unreadable. Regenerate the CA
  * afterwards (`pnpm ca:generate --force`) and re-install it on clients.
+ * Rotating SESSION_SECRET invalidates CSRF tokens of active API sessions (users must log in again).
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -18,12 +22,47 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const ENV_PATH = path.join(ROOT, '.env');
 const EXAMPLE_PATH = path.join(ROOT, '.env.example');
-const KEYS = ['CA_PASSPHRASE', 'SESSION_SECRET', 'JWT_SECRET'];
+const KEYS = ['CA_PASSPHRASE', 'SESSION_SECRET', 'JWT_SECRET', 'ENGINE_API_TOKEN'];
+const MIN_LENGTH = 32;
 
-const rotate = process.argv.includes('--rotate');
+function parseArgs(argv) {
+    const arg = argv.find((a) => a === '--rotate' || a.startsWith('--rotate='));
+    if (!arg) return { mode: 'fill', keys: [] };
+    if (arg === '--rotate') return { mode: 'rotate', keys: KEYS };
+    const keys = arg.slice('--rotate='.length).split(',').map((k) => k.trim()).filter(Boolean);
+    const unknown = keys.filter((k) => !KEYS.includes(k));
+    if (unknown.length || !keys.length) {
+        console.error(`Unknown key(s) for --rotate: ${unknown.join(', ') || '(none)'}. Managed keys: ${KEYS.join(', ')}`);
+        process.exit(1);
+    }
+    return { mode: 'rotate', keys };
+}
 
 function newSecret() {
     return crypto.randomBytes(48).toString('base64url');
+}
+
+function readValues(text) {
+    const values = new Map();
+    for (const line of text.split(/\r?\n/)) {
+        const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+        if (m) values.set(m[1], m[2].replace(/^['"]|['"]$/g, ''));
+    }
+    return values;
+}
+
+function placeholdersFromExample() {
+    const set = new Set();
+    if (fs.existsSync(EXAMPLE_PATH)) {
+        for (const [key, value] of readValues(fs.readFileSync(EXAMPLE_PATH, 'utf8'))) {
+            if (KEYS.includes(key) && value) set.add(value);
+        }
+    }
+    return set;
+}
+
+function needsValue(value, placeholders) {
+    return !value || placeholders.has(value) || value.length < MIN_LENGTH;
 }
 
 function setKeys(text, keys) {
@@ -45,13 +84,10 @@ function setKeys(text, keys) {
 }
 
 function main() {
+    const { mode, keys: rotateKeys } = parseArgs(process.argv.slice(2));
+    const exists = fs.existsSync(ENV_PATH);
     let base;
-    if (fs.existsSync(ENV_PATH)) {
-        if (!rotate) {
-            console.log(`.env already exists at ${ENV_PATH}. Nothing changed.`);
-            console.log('Use `pnpm secrets:generate --rotate` to replace CA_PASSPHRASE, SESSION_SECRET and JWT_SECRET.');
-            return;
-        }
+    if (exists) {
         base = fs.readFileSync(ENV_PATH, 'utf8');
     } else {
         if (!fs.existsSync(EXAMPLE_PATH)) {
@@ -61,15 +97,33 @@ function main() {
         base = fs.readFileSync(EXAMPLE_PATH, 'utf8');
     }
 
-    const { text, written } = setKeys(base, KEYS);
+    let keys;
+    if (mode === 'rotate' && exists) {
+        keys = rotateKeys;
+    } else {
+        const current = readValues(base);
+        const placeholders = placeholdersFromExample();
+        keys = KEYS.filter((k) => needsValue(current.get(k), placeholders));
+    }
+
+    if (!keys.length) {
+        console.log(`.env at ${ENV_PATH} already has all secrets. Nothing changed.`);
+        console.log(`Use --rotate (all) or --rotate=KEY[,KEY] to replace secrets. Managed: ${KEYS.join(', ')}`);
+        return;
+    }
+
+    const { text, written } = setKeys(base, keys);
     // Write via a temp file so an interrupted run never leaves a half-written .env.
     const tmp = `${ENV_PATH}.tmp-${process.pid}`;
     fs.writeFileSync(tmp, text, { mode: 0o600 });
     fs.renameSync(tmp, ENV_PATH);
 
-    console.log(`${rotate ? 'Rotated' : 'Created'} ${ENV_PATH}`);
-    for (const [key, len] of written) console.log(`  ${key.padEnd(15)} set (${len} chars)`);
-    if (rotate) console.log('CA_PASSPHRASE changed: generate a new CA with `pnpm ca:generate` (add --force to replace an existing one) and re-install it on clients.');
+    const verb = !exists ? 'Created' : mode === 'rotate' ? 'Rotated secrets in' : 'Filled missing secrets in';
+    console.log(`${verb} ${ENV_PATH}`);
+    for (const [key, len] of written) console.log(`  ${key.padEnd(16)} set (${len} chars)`);
+    if (exists && written.has('CA_PASSPHRASE')) {
+        console.log('CA_PASSPHRASE changed: generate a new CA with `pnpm ca:generate --force` and re-install it on clients.');
+    }
 }
 
 main();
