@@ -8,8 +8,12 @@ from typing import Any
 import httpx
 import pytest
 from fastapi import FastAPI
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
+from pwdlib.hashers.bcrypt import BcryptHasher
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sentinel_api.core import security
 from sentinel_api.core.clock import clock
 from sentinel_api.core.config import Settings
 from sentinel_api.db.base import Base
@@ -17,6 +21,12 @@ from sentinel_api.main import create_app
 from sentinel_api.models.user import Role, User
 from sentinel_api.services import user_service
 from sentinel_api.services.context import RequestContext
+from sentinel_api.services.seed import seed_defaults
+
+# Tests only: cheap Argon2id parameters (production uses pwdlib's defaults, 64 MiB / t=3). Still real
+# Argon2id + bcrypt, so hashing, verification and legacy re-hash behaviour are exercised unchanged.
+security._hasher = PasswordHash((Argon2Hasher(time_cost=1, memory_cost=1024, parallelism=1), BcryptHasher()))
+security._DUMMY_HASH = security._hasher.hash("dummy-password-for-timing")
 
 TEST_SECRET = "test-session-secret-" + "x" * 32
 ADMIN_PW = "admin-password-123"
@@ -52,7 +62,10 @@ async def app(tmp_path: Path, settings_overrides: dict[str, Any]) -> AsyncIterat
     application = create_app(make_settings(tmp_path, **settings_overrides))
     async with application.state.engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    async with application.state.sessionmaker() as session:
+        await seed_defaults(session)  # what migration 0002 seeds (built-in profiles, rewrites, config_meta)
     yield application
+    await application.state.job_runner.wait_idle()
     await application.state.engine.dispose()
 
 

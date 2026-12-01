@@ -18,7 +18,11 @@ PUBLIC = {
     ("GET", "/api/v1/auth/csrf"),
 }
 ADMIN_PREFIXES = ("/api/v1/users", "/api/v1/mac-allowlist", "/api/v1/audit")
-_PARAM_VALUES = {"user_id": "1", "entry_id": "1", "session_id": "abc"}
+CONFIG_PREFIXES = tuple(
+    f"/api/v1/{p}"
+    for p in ("config", "dns", "safesearch", "proxy", "policies", "blocklists", "jobs", "adaptive", "system")
+)
+_PARAM_VALUES = {"user_id": "1", "entry_id": "1", "session_id": "abc", "profile_id": "1", "job_id": "nope"}
 _HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
 
 
@@ -37,7 +41,10 @@ def _all_routes() -> list[tuple[str, str]]:
 
 ALL_ROUTES = _all_routes()
 PROTECTED = [r for r in ALL_ROUTES if r not in PUBLIC]
-ADMIN_ROUTES = [r for r in ALL_ROUTES if r[1].startswith(ADMIN_PREFIXES)]
+CONFIG_READS = [r for r in ALL_ROUTES if r[1].startswith(CONFIG_PREFIXES) and r[0] == "GET"]
+CONFIG_WRITES = [r for r in ALL_ROUTES if r[1].startswith(CONFIG_PREFIXES) and r[0] != "GET"]
+# Admin-only: everything under users/mac-allowlist/audit, and every config mutation.
+ADMIN_ROUTES = [r for r in ALL_ROUTES if r[1].startswith(ADMIN_PREFIXES)] + CONFIG_WRITES
 
 
 def _concrete(path: str) -> str:
@@ -45,9 +52,13 @@ def _concrete(path: str) -> str:
 
 
 def test_route_table_is_what_we_expect() -> None:
-    assert len(ALL_ROUTES) == 21  # 2 health + 7 auth + 8 users + 3 mac + 1 audit
+    # 4a: 2 health + 7 auth + 8 users + 3 mac + 1 audit = 21; 4b: 45 config operations
+    assert len(ALL_ROUTES) == 66
     assert set(PUBLIC) <= set(ALL_ROUTES)
-    assert len(ADMIN_ROUTES) == 12
+    assert len(PROTECTED) == 62
+    assert len(CONFIG_READS) == 18
+    assert len(CONFIG_WRITES) == 27
+    assert len(ADMIN_ROUTES) == 39
 
 
 @pytest.mark.parametrize(("method", "path"), PROTECTED, ids=[f"{m} {p}" for m, p in PROTECTED])
@@ -62,6 +73,12 @@ async def test_viewer_gets_403_on_admin_routes(viewer_client: Any, method: str, 
     res = await viewer_client.request(method, _concrete(path), json={})
     assert res.status_code == 403, res.text
     assert res.json()["error"]["code"] == "forbidden"
+
+
+@pytest.mark.parametrize(("method", "path"), CONFIG_READS, ids=[f"{m} {p}" for m, p in CONFIG_READS])
+async def test_viewer_can_read_all_config(viewer_client: Any, method: str, path: str) -> None:
+    res = await viewer_client.request(method, _concrete(path))
+    assert res.status_code in (200, 404), res.text  # 404 only for ids that do not exist
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(PUBLIC))
