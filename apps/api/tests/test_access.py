@@ -74,23 +74,33 @@ CONFIG_READS = [
     for r in ALL_ROUTES
     if r[1].startswith(CONFIG_PREFIXES) and r[0] == "GET" and not r[1].startswith(ADMIN_PREFIXES)
 ]
-CONFIG_WRITES = [r for r in ALL_ROUTES if r[1].startswith(CONFIG_PREFIXES) and r[0] != "GET"]
+# POSTs that only compute something (no change): any logged-in user may call them.
+VIEWER_POSTS = {("POST", "/api/v1/adaptive/evaluate")}
+CONFIG_WRITES = [
+    r for r in ALL_ROUTES if r[1].startswith(CONFIG_PREFIXES) and r[0] != "GET" and r not in VIEWER_POSTS
+]
 # Admin-only: everything under users/mac-allowlist/audit, and every config mutation.
 ADMIN_ROUTES = [r for r in ALL_ROUTES if r[1].startswith(ADMIN_PREFIXES)] + CONFIG_WRITES
 
 
+_REQUIRED_QUERY = {"/api/v1/blocklists/check": "?domain=example.com"}
+
+
 def _concrete(path: str) -> str:
-    return re.sub(r"\{(\w+)\}", lambda m: _PARAM_VALUES.get(m.group(1), "1"), path)
+    concrete = re.sub(r"\{(\w+)\}", lambda m: _PARAM_VALUES.get(m.group(1), "1"), path)
+    return concrete + _REQUIRED_QUERY.get(path, "")
 
 
 def test_route_table_is_what_we_expect() -> None:
     # 4a: 21; 4b: +45 config; 4c: +5 engine contract, +1 engine status, +5 logs, +2 stats, +1 self-audit
-    assert len(ALL_ROUTES) == 81  # 5a: + GET /stats/clients
+    # 5a: + GET /stats/clients; 5b: + blocklists/check, adaptive/evaluate, upstreams reorder + test,
+    # system/ca-certificate, system/about, audit/events/export
+    assert len(ALL_ROUTES) == 88
     assert set(PUBLIC) <= set(ALL_ROUTES) and set(ALL_ROUTES) >= ENGINE_CONTRACT
-    assert len(PROTECTED) == 72
-    assert len(CONFIG_READS) == 18
-    assert len(CONFIG_WRITES) == 27
-    assert len(ADMIN_ROUTES) == 41
+    assert len(PROTECTED) == 79
+    assert len(CONFIG_READS) == 21
+    assert len(CONFIG_WRITES) == 29
+    assert len(ADMIN_ROUTES) == 44
     assert len(SESSION_READS) == 8
 
 
@@ -186,3 +196,8 @@ async def test_unknown_route_is_structured_404(client: Any) -> None:
     res = await client.get("/api/v1/nope")
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "not_found"
+
+
+async def test_viewer_may_call_compute_only_posts(viewer_client: Any) -> None:
+    res = await viewer_client.post("/api/v1/adaptive/evaluate", json={"domain": "example.com"})
+    assert res.status_code == 200, res.text

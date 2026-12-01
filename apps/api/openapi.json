@@ -1,6 +1,60 @@
 {
   "components": {
     "schemas": {
+      "AboutInfo": {
+        "properties": {
+          "api_version": {
+            "title": "Api Version",
+            "type": "string"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "integer"
+          },
+          "engine_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the last heartbeat; None if never seen",
+            "title": "Engine Version"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "python_version": {
+            "title": "Python Version",
+            "type": "string"
+          },
+          "schema_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alembic revision of the database",
+            "title": "Schema Revision"
+          }
+        },
+        "required": [
+          "api_version",
+          "python_version",
+          "environment",
+          "schema_revision",
+          "config_version",
+          "engine_version"
+        ],
+        "title": "AboutInfo",
+        "type": "object"
+      },
       "AdaptiveSettings": {
         "additionalProperties": false,
         "properties": {
@@ -476,6 +530,97 @@
         "title": "BlockResponse",
         "type": "string"
       },
+      "BlocklistCheck": {
+        "properties": {
+          "blocked_dns": {
+            "title": "Blocked Dns",
+            "type": "boolean"
+          },
+          "blocked_proxy": {
+            "title": "Blocked Proxy",
+            "type": "boolean"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/BlocklistMatch"
+            },
+            "title": "Matches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "domain",
+          "blocked_dns",
+          "blocked_proxy",
+          "matches"
+        ],
+        "title": "BlocklistCheck",
+        "type": "object"
+      },
+      "BlocklistMatch": {
+        "properties": {
+          "applies_to": {
+            "title": "Applies To",
+            "type": "string"
+          },
+          "domain": {
+            "description": "The entry that matched (the domain itself or a parent)",
+            "title": "Domain",
+            "type": "string"
+          },
+          "effective": {
+            "description": "Custom entries, or entries from an enabled source",
+            "title": "Effective",
+            "type": "boolean"
+          },
+          "entry_id": {
+            "title": "Entry Id",
+            "type": "integer"
+          },
+          "source_enabled": {
+            "title": "Source Enabled",
+            "type": "boolean"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None for custom entries",
+            "title": "Source Name"
+          }
+        },
+        "required": [
+          "entry_id",
+          "domain",
+          "applies_to",
+          "source_id",
+          "source_name",
+          "source_enabled",
+          "effective"
+        ],
+        "title": "BlocklistMatch",
+        "type": "object"
+      },
       "BlocklistStats": {
         "properties": {
           "by_applies_to": {
@@ -563,6 +708,110 @@
           "file"
         ],
         "title": "Body_import_source_file_api_v1_blocklists_sources__source_id__import_post",
+        "type": "object"
+      },
+      "CaCertificateInfo": {
+        "properties": {
+          "days_remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Remaining"
+          },
+          "fingerprint_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint Sha256"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "not_after": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not After"
+          },
+          "not_before": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Before"
+          },
+          "pem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pem"
+          },
+          "present": {
+            "description": "False until `pnpm ca:generate` has created the root CA",
+            "title": "Present",
+            "type": "boolean"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "present"
+        ],
+        "title": "CaCertificateInfo",
         "type": "object"
       },
       "CertEventOut": {
@@ -1859,6 +2108,67 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "EvaluateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Domain",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "title": "EvaluateRequest",
+        "type": "object"
+      },
+      "EvaluateResult": {
+        "properties": {
+          "already_blocked": {
+            "title": "Already Blocked",
+            "type": "boolean"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleResult"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "suggestion_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Status of an existing suggestion for this domain",
+            "title": "Suggestion Status"
+          },
+          "would_suggest": {
+            "description": "A static rule matches and the domain is not already blocked",
+            "title": "Would Suggest",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "domain",
+          "rules",
+          "would_suggest",
+          "already_blocked",
+          "suggestion_status"
+        ],
+        "title": "EvaluateResult",
+        "type": "object"
+      },
       "EventBatch": {
         "description": "Request body of POST /engine/events (documentation model; items are validated one by one).",
         "properties": {
@@ -2587,11 +2897,11 @@
         "title": "Page[SuggestionOut]",
         "type": "object"
       },
-      "Page_UserOut_": {
+      "Page_UserAdminOut_": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/UserOut"
+              "$ref": "#/components/schemas/UserAdminOut"
             },
             "title": "Items",
             "type": "array"
@@ -2615,7 +2925,7 @@
           "limit",
           "offset"
         ],
-        "title": "Page[UserOut]",
+        "title": "Page[UserAdminOut]",
         "type": "object"
       },
       "PasswordReset": {
@@ -3542,6 +3852,38 @@
         "title": "Role",
         "type": "string"
       },
+      "RuleResult": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "matched": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when the rule needs live traffic to decide",
+            "title": "Matched"
+          },
+          "rule": {
+            "description": "suspiciousTld | trackerPattern | nxdomainSpike",
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule",
+          "matched",
+          "detail"
+        ],
+        "title": "RuleResult",
+        "type": "object"
+      },
       "SafeSearchOut": {
         "properties": {
           "enabled": {
@@ -4405,6 +4747,26 @@
         "title": "UpstreamCreate",
         "type": "object"
       },
+      "UpstreamOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "description": "Every upstream id, in the new order",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "UpstreamOrder",
+        "type": "object"
+      },
       "UpstreamOut": {
         "properties": {
           "address": {
@@ -4460,6 +4822,97 @@
         ],
         "title": "UpstreamProtocol",
         "type": "string"
+      },
+      "UpstreamTestRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "qname": {
+            "default": "example.com",
+            "maxLength": 253,
+            "title": "Qname",
+            "type": "string"
+          },
+          "qtype": {
+            "default": "A",
+            "pattern": "^(A|AAAA|MX|TXT|NS|CNAME|HTTPS)$",
+            "title": "Qtype",
+            "type": "string"
+          }
+        },
+        "title": "UpstreamTestRequest",
+        "type": "object"
+      },
+      "UpstreamTestResult": {
+        "properties": {
+          "answers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "qname": {
+            "title": "Qname",
+            "type": "string"
+          },
+          "qtype": {
+            "title": "Qtype",
+            "type": "string"
+          },
+          "rcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rcode"
+          },
+          "upstream": {
+            "title": "Upstream",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "upstream",
+          "qname",
+          "qtype",
+          "latency_ms",
+          "rcode",
+          "answers",
+          "error"
+        ],
+        "title": "UpstreamTestResult",
+        "type": "object"
       },
       "UpstreamUpdate": {
         "additionalProperties": false,
@@ -4549,6 +5002,89 @@
           }
         },
         "title": "UpstreamUpdate",
+        "type": "object"
+      },
+      "UserAdminOut": {
+        "description": "Admin view: adds live session count and the legacy-hash warning (never the hash itself).",
+        "properties": {
+          "active_sessions": {
+            "default": 0,
+            "title": "Active Sessions",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "disabled": {
+            "title": "Disabled",
+            "type": "boolean"
+          },
+          "has_password": {
+            "description": "False when the account has no usable password and must be reset",
+            "title": "Has Password",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "legacy_bcrypt": {
+            "default": false,
+            "description": "True while the stored hash is a v1 bcrypt hash (re-hashed on next login)",
+            "title": "Legacy Bcrypt",
+            "type": "boolean"
+          },
+          "password_changed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password Changed At"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "role",
+          "disabled",
+          "created_at",
+          "updated_at",
+          "last_login_at",
+          "password_changed_at",
+          "has_password"
+        ],
+        "title": "UserAdminOut",
         "type": "object"
       },
       "UserCreate": {
@@ -4685,6 +5221,107 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/adaptive/evaluate": {
+      "post": {
+        "operationId": "evaluate_domain_api_v1_adaptive_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluateResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Explain the heuristics for a domain",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
     "/api/v1/adaptive/settings": {
       "get": {
         "operationId": "get_adaptive_settings_api_v1_adaptive_settings_get",
@@ -5254,6 +5891,7 @@
             }
           },
           {
+            "description": "Exact action, or a prefix ending in * (config.*)",
             "in": "query",
             "name": "action",
             "required": false,
@@ -5267,7 +5905,27 @@
                   "type": "null"
                 }
               ],
+              "description": "Exact action, or a prefix ending in * (config.*)",
               "title": "Action"
+            }
+          },
+          {
+            "description": "target_type or target_id; 'type:id' matches both",
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "target_type or target_id; 'type:id' matches both",
+              "title": "Target"
             }
           },
           {
@@ -5433,6 +6091,224 @@
           }
         },
         "summary": "Audit events, newest first",
+        "tags": [
+          "audit (admin)"
+        ]
+      }
+    },
+    "/api/v1/audit/events/export": {
+      "get": {
+        "operationId": "export_events_api_v1_audit_events_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "ndjson"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Actor username (exact)",
+            "in": "query",
+            "name": "actor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Actor username (exact)",
+              "title": "Actor"
+            }
+          },
+          {
+            "description": "Exact action, or a prefix ending in * (config.*)",
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact action, or a prefix ending in * (config.*)",
+              "title": "Action"
+            }
+          },
+          {
+            "description": "target_type or target_id; 'type:id' matches both",
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "target_type or target_id; 'type:id' matches both",
+              "title": "Target"
+            }
+          },
+          {
+            "description": "ISO 8601, inclusive",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601, inclusive",
+              "title": "From"
+            }
+          },
+          {
+            "description": "ISO 8601, inclusive",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601, inclusive",
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "result",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AuditResult"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Result"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/x-ndjson": {},
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Export the filtered audit events (CSV / NDJSON, newest first, max 100,000); audited",
         "tags": [
           "audit (admin)"
         ]
@@ -6109,6 +6985,110 @@
         "summary": "Revoke one of my sessions",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/blocklists/check": {
+      "get": {
+        "operationId": "check_domain_api_v1_blocklists_check_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "maxLength": 300,
+              "minLength": 1,
+              "title": "Domain",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlocklistCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Is a domain blocked, and by what",
+        "tags": [
+          "tools"
         ]
       }
     },
@@ -7963,6 +8943,111 @@
         ]
       }
     },
+    "/api/v1/dns/upstreams/reorder": {
+      "post": {
+        "operationId": "reorder_upstreams_api_v1_dns_upstreams_reorder_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpstreamOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UpstreamOut"
+                  },
+                  "title": "Response Reorder Upstreams Api V1 Dns Upstreams Reorder Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "(admin) Set the failover order: every upstream id, first = tried first",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
     "/api/v1/dns/upstreams/{upstream_id}": {
       "delete": {
         "operationId": "delete_upstream_api_v1_dns_upstreams__upstream_id__delete",
@@ -8165,6 +9250,125 @@
         "summary": "Update Upstream",
         "tags": [
           "dns"
+        ]
+      }
+    },
+    "/api/v1/dns/upstreams/{upstream_id}/test": {
+      "post": {
+        "operationId": "run_upstream_test_api_v1_dns_upstreams__upstream_id__test_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upstream_id",
+            "required": true,
+            "schema": {
+              "title": "Upstream Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/UpstreamTestRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamTestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "(admin) Send one DNS query to this upstream (2 s timeout; 10 tests/min per admin)",
+        "tags": [
+          "tools"
         ]
       }
     },
@@ -9903,6 +11107,129 @@
               "description": "ISO 8601 (UTC if no offset)",
               "title": "To"
             }
+          },
+          {
+            "in": "query",
+            "name": "client_ip",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Ip"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_mac",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Mac"
+            }
+          },
+          {
+            "in": "query",
+            "name": "domain",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 253,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "description": "DNS only",
+            "in": "query",
+            "name": "qtype",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "DNS only",
+              "title": "Qtype"
+            }
+          },
+          {
+            "description": "Proxy only",
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Proxy only",
+              "title": "Method"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
           }
         ],
         "responses": {
@@ -9987,7 +11314,7 @@
             "description": "Too Many Requests"
           }
         },
-        "summary": "(admin) Streamed CSV / NDJSON export, max 1,000,000 rows; audited",
+        "summary": "(admin) Streamed CSV / NDJSON export, same filters as /logs/dns|proxy; max 1M rows; audited",
         "tags": [
           "logs"
         ]
@@ -12517,6 +13844,207 @@
         ]
       }
     },
+    "/api/v1/system/about": {
+      "get": {
+        "operationId": "about_api_v1_system_about_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Versions of the API, schema and engine",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/v1/system/ca-certificate": {
+      "get": {
+        "operationId": "ca_certificate_api_v1_system_ca_certificate_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "pem",
+                "der"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaCertificateInfo"
+                }
+              },
+              "application/x-pem-file": {},
+              "application/x-x509-ca-cert": {}
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "The PUBLIC root CA certificate (format=json | pem | der). The private key is never served",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
     "/api/v1/system/self-audit": {
       "get": {
         "operationId": "self_audit_api_v1_system_self_audit_get",
@@ -12868,7 +14396,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_UserOut_"
+                  "$ref": "#/components/schemas/Page_UserAdminOut_"
                 }
               }
             },
@@ -13162,7 +14690,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserOut"
+                  "$ref": "#/components/schemas/UserAdminOut"
                 }
               }
             },

@@ -21,6 +21,7 @@ from sentinel_api.api.v1 import (
     health,
     mac_allowlist,
     ops_routes,
+    tools_routes,
     users,
     ws,
 )
@@ -105,6 +106,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     v1 = APIRouter(prefix=API_PREFIX, responses=_ERROR_RESPONSES)
     for module in (health, auth, users, mac_allowlist, audit):
         v1.include_router(module.router)
+    v1.include_router(tools_routes.router)  # before config routes: /dns/upstreams/reorder, /blocklists/check
     for router in config_routes.ROUTERS:
         v1.include_router(router)
     v1.include_router(engine_routes.router)
