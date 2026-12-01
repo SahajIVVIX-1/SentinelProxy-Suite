@@ -481,3 +481,25 @@ async def test_client_list_rewritten_and_active_clients(
     assert one["active_clients"] == 1 and one["dns_total"] == 3
     empty = (await viewer_client.get("/api/v1/stats/clients", params={"range": "30d"})).json()
     assert empty["total"] == 2
+
+
+async def test_fake_engine_backfill(app: FastAPI, db: AsyncSession) -> None:
+    transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 40001))
+    lines: list[str] = []
+    engine = FakeEngine(
+        "http://testserver",
+        ENGINE_TOKEN,
+        rate=1,
+        duration=0.1,
+        seed=5,
+        transport=transport,
+        out=lines.append,
+        backfill_hours=2,
+    )
+    try:
+        await engine.run()
+    finally:
+        await engine.close()
+    assert any(line.startswith("[backfill] 4000 events over the last 2 h") for line in lines)
+    oldest = await db.scalar(select(func.min(DnsQuery.ts)))
+    assert oldest is not None and clock.now() - oldest > timedelta(minutes=60)

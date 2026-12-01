@@ -167,3 +167,18 @@ def test_cli_guards(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert result.exit_code == 2 and "Refusing to run" in result.output
     result = runner.invoke(cli.app, ["demo-users"])
     assert result.exit_code == 2 and "Refusing" in result.output
+
+
+def test_demo_ca_is_certificate_only(tmp_path: Path) -> None:
+    from cryptography import x509
+
+    from sentinel_api.devtools.demo import ensure_demo_ca
+
+    demo = make_settings(tmp_path, data_dir=tmp_path / "demo", database_url=None)
+    assert ensure_demo_ca(demo) is True and ensure_demo_ca(demo) is False
+    files = list((tmp_path / "demo").rglob("*"))
+    data = (tmp_path / "demo" / "certs" / "root" / "sentinel-root-ca.crt").read_bytes()
+    assert b"PRIVATE KEY" not in data and [f.name for f in files if f.is_file()] == ["sentinel-root-ca.crt"]
+    assert "Demo" in x509.load_pem_x509_certificate(data).subject.rfc4514_string()
+    with pytest.raises(RuntimeError):
+        ensure_demo_ca(make_settings(tmp_path, data_dir=tmp_path / "real"))

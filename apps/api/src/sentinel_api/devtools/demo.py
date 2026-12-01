@@ -92,3 +92,47 @@ async def ensure_demo_users(settings: Settings, credentials_file: Path | None = 
     finally:
         await engine.dispose()
     return DemoUsersResult(credentials=credentials, generated=generated, created=created, reset=reset)
+
+
+def ensure_demo_ca(settings: Settings) -> bool:
+    """Write a throwaway, self-signed *demo* root CA certificate so the console's CA card has data.
+
+    Demo DATA_DIR only. The private key is generated in memory and discarded: this certificate can
+    never sign anything, so it is useless for interception and harmless to show. Returns True if created.
+    """
+    from datetime import UTC, datetime, timedelta
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    from sentinel_api.services.self_audit_service import CA_CERT_RELATIVE
+
+    if demo_guard_error(settings, force=False):
+        raise RuntimeError("Refusing to write a demo CA outside a demo DATA_DIR.")
+    path = settings.data_dir / CA_CERT_RELATIVE
+    if path.exists():
+        return False
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name(
+        [
+            x509.NameAttribute(NameOID.COMMON_NAME, "SentinelProxy Demo Root CA (demo only)"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "SentinelProxy demo"),
+        ]
+    )
+    now = datetime.now(UTC)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(days=1))
+        .not_valid_after(now + timedelta(days=5 * 365))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+        .sign(key, hashes.SHA256())
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    return True

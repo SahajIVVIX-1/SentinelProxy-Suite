@@ -260,10 +260,12 @@ class FakeEngine:
         seed: int | None,
         transport: httpx.AsyncBaseTransport | None = None,
         out: Callable[[str], None] = print,
+        backfill_hours: float = 0,
     ) -> None:
         self.rng = random.Random(seed)  # noqa: S311 - simulation data, not security
         self.rate = rate
         self.duration = duration
+        self.backfill_hours = backfill_hours
         self.world = World()
         self.out = out
         self.started = time.monotonic()
@@ -345,18 +347,35 @@ class FakeEngine:
                     if event == "config_changed":
                         self.out(f"[stream] config_changed -> v{data['version']}")
                         await self.pull_config()
+                        await self.heartbeat()  # report the applied version right away (no drift window)
                     elif event == "blocklist_changed":
                         self.out(f"[stream] blocklist_changed {data['applies_to']} -> v{data['version']}")
                         await self.pull_blocklist(data["applies_to"])
+                        await self.heartbeat()
                     elif event == "hello":
                         self.out(f"[stream] connected: {data}")
+
+    async def backfill(self, hours: float, events_per_hour: int = 2000, batch: int = 2000) -> int:
+        """Send `hours` of history (timestamps spread over the past) so charts have data right away."""
+        total = int(hours * events_per_hour)
+        spread = timedelta(hours=hours)
+        sent = 0
+        while sent < total:
+            n = min(batch, total - sent)
+            await self.send_batch(generate_events(self.rng, n, self.world, spread=spread))
+            sent += n
+        self.out(f"[backfill] {sent} events over the last {hours:g} h")
+        return sent
 
     async def run(self) -> dict[str, int]:
         await self.pull_config()
         await self.pull_blocklist("dns")
         await self.pull_blocklist("proxy")
         await self.heartbeat()
+        # Listen first: config changes made during a long backfill are applied (and reported) at once.
         listener = asyncio.create_task(self._listen_forever())
+        if self.backfill_hours > 0:
+            await self.backfill(self.backfill_hours)
         last_beat = last_poll = time.monotonic()
         carry = 0.0
         try:
@@ -421,9 +440,17 @@ def demo_guard_error(settings: Settings, *, force: bool) -> str | None:
 
 
 async def run_fake_engine(
-    base_url: str, token: str, *, rate: float, duration: float | None, seed: int | None
+    base_url: str,
+    token: str,
+    *,
+    rate: float,
+    duration: float | None,
+    seed: int | None,
+    backfill_hours: float = 0,
 ) -> dict[str, int]:
-    engine = FakeEngine(base_url, token, rate=rate, duration=duration, seed=seed)
+    engine = FakeEngine(
+        base_url, token, rate=rate, duration=duration, seed=seed, backfill_hours=backfill_hours
+    )
     try:
         return await engine.run()
     finally:

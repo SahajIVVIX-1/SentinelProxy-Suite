@@ -190,6 +190,9 @@ def fake_engine(
     rate: Annotated[float, typer.Option(help="Events per second")] = 20.0,
     duration: Annotated[float | None, typer.Option(help="Seconds to run (default: until Ctrl+C)")] = None,
     seed: Annotated[int | None, typer.Option(help="Random seed for reproducible data")] = None,
+    backfill_hours: Annotated[
+        float, typer.Option(help="First send this many hours of history (spread timestamps)", min=0, max=720)
+    ] = 0,
     i_know_this_is_real: Annotated[
         bool, typer.Option("--i-know-this-is-real", help="Allow a DATA_DIR that is not a folder named 'demo'")
     ] = False,
@@ -210,7 +213,12 @@ def fake_engine(
         raise typer.Exit(2)
     asyncio.run(
         run_fake_engine(
-            url, settings.engine_api_token.get_secret_value(), rate=rate, duration=duration, seed=seed
+            url,
+            settings.engine_api_token.get_secret_value(),
+            rate=rate,
+            duration=duration,
+            seed=seed,
+            backfill_hours=backfill_hours,
         )
     )
 
@@ -223,11 +231,13 @@ def demo_users(
     ] = None,
 ) -> None:
     """Create the demo accounts (demo-admin, demo-viewer). Only when DATA_DIR is a folder named 'demo'."""
-    from sentinel_api.devtools.demo import ensure_demo_users
+    from sentinel_api.devtools.demo import ensure_demo_ca, ensure_demo_users
 
     settings = _settings()
     try:
         result = asyncio.run(ensure_demo_users(settings, credentials_file))
+        if ensure_demo_ca(settings):
+            typer.echo("Created a demo root CA certificate (no private key kept; demo only)")
     except RuntimeError as exc:
         typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc

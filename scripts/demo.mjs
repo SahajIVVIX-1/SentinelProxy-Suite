@@ -40,6 +40,8 @@ if (path.basename(dataDir).toLowerCase() !== "demo") {
   process.exit(2);
 }
 if (args.fresh && existsSync(dataDir)) rmSync(dataDir, { recursive: true, force: true });
+// A brand-new demo database gets a day of simulated history so the charts are not empty.
+const freshDb = !existsSync(path.join(dataDir, "sentinel.db"));
 mkdirSync(dataDir, { recursive: true });
 
 // Throwaway secrets for the demo only (never the real .env values).
@@ -104,7 +106,7 @@ if (!args["no-engine"]) {
   commands.push({
     name: "engine",
     command: `node scripts/wait-for.mjs ${apiUrl}/api/v1/health/ready && ${uv(
-      `sentinel-api fake-engine --url ${apiUrl} --rate ${args.rate}${seed}`,
+      `sentinel-api fake-engine --url ${apiUrl} --rate ${args.rate}${seed}${freshDb ? " --backfill-hours 24" : ""}`,
     )}`,
     prefixColor: "magenta",
     env,
