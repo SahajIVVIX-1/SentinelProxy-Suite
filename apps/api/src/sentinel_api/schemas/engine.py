@@ -286,6 +286,7 @@ class SeriesPoint(BaseModel):
     bucket: datetime
     dns_total: int
     dns_blocked: int
+    dns_rewritten: int = 0
     proxy_total: int
     proxy_blocked: int
 
@@ -306,6 +307,8 @@ class StatsOverview(BaseModel):
     proxy_total: int
     proxy_blocked: int
     proxy_blocked_pct: float
+    dns_rewritten: int = 0
+    active_clients: int = Field(0, description="Distinct DNS client IPs in the range")
     series: list[SeriesPoint]
     top_domains: list[CountItem]
     top_blocked_domains: list[CountItem]
@@ -314,6 +317,24 @@ class StatsOverview(BaseModel):
     upstream_latency_ms: dict[str, float | None] = Field(description="p50 / p95 of DNS upstream latency")
 
     model_config = ConfigDict(populate_by_name=True)
+
+
+class ClientStat(BaseModel):
+    client_ip: str
+    client_mac: str | None = Field(description="Most recently seen MAC for this IP")
+    label: str | None = Field(description="Device assignment label (matched by IP, then MAC)")
+    profile_id: int | None
+    queries: int
+    blocked: int
+    blocked_pct: float
+    last_seen: datetime
+
+
+class ClientList(BaseModel):
+    range: str
+    items: list[ClientStat]
+    total: int = Field(description="Distinct clients in the range (items is capped at `limit`)")
+    limit: int
 
 
 # ------------------------------------------------------------------ self-audit

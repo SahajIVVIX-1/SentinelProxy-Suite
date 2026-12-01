@@ -16,6 +16,7 @@ from sentinel_api.models.audit_event import AuditResult
 from sentinel_api.models.events import CertEvent, DnsQuery, EngineLog, ProxyRequest
 from sentinel_api.schemas.engine import (
     CertEventOut,
+    ClientList,
     DnsQueryOut,
     EngineLogOut,
     LogPage,
@@ -217,6 +218,13 @@ stats_router = APIRouter(prefix="/stats", tags=["stats"])
 @stats_router.get("/overview", response_model=StatsOverview, response_model_by_alias=True)
 async def stats_overview(_: UserDep, db: DbDep, range_: RangeParam = "24h") -> StatsOverview:
     return await stats_service.overview(db, range_)
+
+
+@stats_router.get("/clients", response_model=ClientList, summary="Per-client DNS activity in the range")
+async def stats_clients(
+    _: UserDep, db: DbDep, range_: RangeParam = "24h", limit: Annotated[int, Query(ge=1, le=500)] = 500
+) -> ClientList:
+    return await stats_service.clients(db, range_, limit=limit)
 
 
 @stats_router.get("/clients/{client_ip}", response_model=StatsOverview, response_model_by_alias=True)

@@ -85,13 +85,13 @@ def _concrete(path: str) -> str:
 
 def test_route_table_is_what_we_expect() -> None:
     # 4a: 21; 4b: +45 config; 4c: +5 engine contract, +1 engine status, +5 logs, +2 stats, +1 self-audit
-    assert len(ALL_ROUTES) == 80
+    assert len(ALL_ROUTES) == 81  # 5a: + GET /stats/clients
     assert set(PUBLIC) <= set(ALL_ROUTES) and set(ALL_ROUTES) >= ENGINE_CONTRACT
-    assert len(PROTECTED) == 71
+    assert len(PROTECTED) == 72
     assert len(CONFIG_READS) == 18
     assert len(CONFIG_WRITES) == 27
     assert len(ADMIN_ROUTES) == 41
-    assert len(SESSION_READS) == 7
+    assert len(SESSION_READS) == 8
 
 
 @pytest.mark.parametrize(("method", "path"), PROTECTED, ids=[f"{m} {p}" for m, p in PROTECTED])

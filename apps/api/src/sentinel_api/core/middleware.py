@@ -33,6 +33,14 @@ _BASE_HEADERS: tuple[tuple[bytes, bytes], ...] = (
 )
 _API_CSP = (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'")
 _NO_STORE = (b"cache-control", b"no-store")
+# The built dashboard (served at / outside /api): own scripts/styles only. Inline *styles* are allowed
+# because Radix/Recharts position elements with style attributes; inline *scripts* are not.
+_WEB_CSP = (
+    b"content-security-policy",
+    b"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    b"font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; "
+    b"frame-ancestors 'none'",
+)
 _HSTS = (b"strict-transport-security", b"max-age=31536000; includeSubDomains")
 
 
@@ -126,7 +134,9 @@ class SecurityMiddleware:
     def _security_headers(self, path: str, request_id: str) -> Iterable[tuple[bytes, bytes]]:
         yield from _BASE_HEADERS
         yield (b"x-request-id", request_id.encode("ascii"))
-        if not path.startswith(_DOCS_PATHS):  # Swagger/ReDoc pages need scripts and styles
+        if not path.startswith("/api"):
+            yield _WEB_CSP  # web assets set their own Cache-Control (see sentinel_api.web)
+        elif not path.startswith(_DOCS_PATHS):  # Swagger/ReDoc pages need scripts and styles
             yield _API_CSP
             yield _NO_STORE
         if self.hsts:

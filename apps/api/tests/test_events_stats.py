@@ -443,3 +443,41 @@ async def test_long_ranges_use_rollups(engine_client: Any, viewer_client: Any, d
     assert 10 <= day["upstream_latency_ms"]["p50"] <= 30
     hour = (await viewer_client.get("/api/v1/stats/overview", params={"range": "1h"})).json()
     assert hour["dns_total"] == 0  # events are 90+ minutes old
+
+
+async def test_client_list_rewritten_and_active_clients(
+    engine_client: Any, viewer_client: Any, admin_client: Any
+) -> None:
+    profile = (await admin_client.get("/api/v1/policies/profiles")).json()[0]["id"]
+    await admin_client.post(
+        "/api/v1/policies/assignments",
+        json={"mac": "02:00:00:00:00:07", "label": "Kid tablet", "profile_id": profile},
+    )
+    await _send(
+        engine_client,
+        [
+            dns_event(client_ip="192.168.1.7", client_mac="02:00:00:00:00:07", ts=_ts(3)),
+            dns_event(client_ip="192.168.1.7", client_mac="02:00:00:00:00:07", action="blocked", ts=_ts(2)),
+            dns_event(
+                client_ip="192.168.1.7", client_mac=None, action="rewritten", reason="safesearch", ts=_ts(1)
+            ),
+            dns_event(client_ip="192.168.1.8", client_mac=None, ts=_ts(1)),
+        ],
+    )
+    listing = (await viewer_client.get("/api/v1/stats/clients", params={"range": "1h"})).json()
+    assert listing["total"] == 2 and listing["range"] == "1h"
+    first, second = listing["items"]
+    assert first["client_ip"] == "192.168.1.7" and first["queries"] == 3 and first["blocked"] == 1
+    assert first["blocked_pct"] == 33.33 and first["client_mac"] == "02:00:00:00:00:07"
+    assert first["label"] == "Kid tablet" and first["profile_id"] == profile
+    assert second == {**second, "client_ip": "192.168.1.8", "client_mac": None, "label": None, "queries": 1}
+    limited = (await viewer_client.get("/api/v1/stats/clients", params={"range": "1h", "limit": 1})).json()
+    assert len(limited["items"]) == 1 and limited["total"] == 2
+
+    ov = (await viewer_client.get("/api/v1/stats/overview", params={"range": "1h"})).json()
+    assert ov["active_clients"] == 2 and ov["dns_rewritten"] == 1
+    assert sum(p["dns_rewritten"] for p in ov["series"]) == 1
+    one = (await viewer_client.get("/api/v1/stats/clients/192.168.1.7", params={"range": "1h"})).json()
+    assert one["active_clients"] == 1 and one["dns_total"] == 3
+    empty = (await viewer_client.get("/api/v1/stats/clients", params={"range": "30d"})).json()
+    assert empty["total"] == 2

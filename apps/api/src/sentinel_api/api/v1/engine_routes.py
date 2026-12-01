@@ -235,6 +235,27 @@ async def _read_events_body(request: Request) -> list[Any]:
     return events
 
 
+_EVENT_BATCH_SCHEMA = EventBatch.model_json_schema(ref_template="#/components/schemas/{model}")
+# Nested models ($defs) are published under components.schemas by install_openapi_components() so every
+# $ref resolves (openapi-typescript and other strict tools reject dangling refs).
+EVENT_SCHEMA_COMPONENTS: dict[str, Any] = _EVENT_BATCH_SCHEMA.pop("$defs", {})
+
+
+def install_openapi_components(app: Any) -> None:
+    original = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        if app.openapi_schema is None:
+            schema = original()
+            schemas = schema.setdefault("components", {}).setdefault("schemas", {})
+            for name, definition in EVENT_SCHEMA_COMPONENTS.items():
+                schemas.setdefault(name, definition)
+            schemas.setdefault("EventBatch", _EVENT_BATCH_SCHEMA)
+        return dict(app.openapi_schema)
+
+    app.openapi = openapi
+
+
 @router.post(
     "/events",
     response_model=IngestResult,
@@ -242,11 +263,7 @@ async def _read_events_body(request: Request) -> list[Any]:
     openapi_extra={
         "requestBody": {
             "required": True,
-            "content": {
-                "application/json": {
-                    "schema": EventBatch.model_json_schema(ref_template="#/components/schemas/{model}")
-                }
-            },
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EventBatch"}}},
         }
     },
 )

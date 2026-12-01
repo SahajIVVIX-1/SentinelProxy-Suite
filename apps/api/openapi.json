@@ -605,6 +605,59 @@
         "title": "CertEventOut",
         "type": "object"
       },
+      "CertIssuedEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "cache_hit": {
+            "const": false,
+            "default": false,
+            "title": "Cache Hit",
+            "type": "boolean"
+          },
+          "host": {
+            "maxLength": 253,
+            "minLength": 1,
+            "title": "Host",
+            "type": "string"
+          },
+          "not_after": {
+            "format": "date-time",
+            "title": "Not After",
+            "type": "string"
+          },
+          "serial": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Serial",
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "cert_issued",
+            "title": "Type",
+            "type": "string"
+          },
+          "uuid": {
+            "format": "uuid",
+            "title": "Uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "ts",
+          "type",
+          "host",
+          "serial",
+          "not_after"
+        ],
+        "title": "CertIssuedEvent",
+        "type": "object"
+      },
       "ChangePasswordRequest": {
         "properties": {
           "current_password": {
@@ -635,6 +688,110 @@
         ],
         "title": "CheckStatus",
         "type": "string"
+      },
+      "ClientList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClientStat"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "total": {
+            "description": "Distinct clients in the range (items is capped at `limit`)",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "range",
+          "items",
+          "total",
+          "limit"
+        ],
+        "title": "ClientList",
+        "type": "object"
+      },
+      "ClientStat": {
+        "properties": {
+          "blocked": {
+            "title": "Blocked",
+            "type": "integer"
+          },
+          "blocked_pct": {
+            "title": "Blocked Pct",
+            "type": "number"
+          },
+          "client_ip": {
+            "title": "Client Ip",
+            "type": "string"
+          },
+          "client_mac": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most recently seen MAC for this IP",
+            "title": "Client Mac"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Device assignment label (matched by IP, then MAC)",
+            "title": "Label"
+          },
+          "last_seen": {
+            "format": "date-time",
+            "title": "Last Seen",
+            "type": "string"
+          },
+          "profile_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Id"
+          },
+          "queries": {
+            "title": "Queries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client_ip",
+          "client_mac",
+          "label",
+          "profile_id",
+          "queries",
+          "blocked",
+          "blocked_pct",
+          "last_seen"
+        ],
+        "title": "ClientStat",
+        "type": "object"
       },
       "ConfigSnapshot": {
         "additionalProperties": false,
@@ -762,6 +919,159 @@
           "blocklist_versions"
         ],
         "title": "DesiredState",
+        "type": "object"
+      },
+      "DnsAction": {
+        "enum": [
+          "allowed",
+          "blocked",
+          "rewritten",
+          "error"
+        ],
+        "title": "DnsAction",
+        "type": "string"
+      },
+      "DnsQueryEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/DnsAction"
+          },
+          "client_ip": {
+            "maxLength": 45,
+            "title": "Client Ip",
+            "type": "string"
+          },
+          "client_mac": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Client Mac"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "maximum": 600000,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Latency Ms"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "qname": {
+            "maxLength": 253,
+            "minLength": 1,
+            "title": "Qname",
+            "type": "string"
+          },
+          "qtype": {
+            "maxLength": 10,
+            "minLength": 1,
+            "title": "Qtype",
+            "type": "string"
+          },
+          "rcode": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Rcode"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "maxLength": 253,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Rule"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "dns_query",
+            "title": "Type",
+            "type": "string"
+          },
+          "upstream": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Upstream"
+          },
+          "uuid": {
+            "format": "uuid",
+            "title": "Uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "ts",
+          "type",
+          "client_ip",
+          "qname",
+          "qtype",
+          "action"
+        ],
+        "title": "DnsQueryEvent",
         "type": "object"
       },
       "DnsQueryOut": {
@@ -1126,6 +1436,56 @@
           }
         },
         "title": "EngineComponents",
+        "type": "object"
+      },
+      "EngineLogEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "component": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Component",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "warn",
+              "error"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "engine_log",
+            "title": "Type",
+            "type": "string"
+          },
+          "uuid": {
+            "format": "uuid",
+            "title": "Uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "ts",
+          "type",
+          "level",
+          "component",
+          "message"
+        ],
+        "title": "EngineLogEvent",
         "type": "object"
       },
       "EngineLogOut": {
@@ -1497,6 +1857,46 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EventBatch": {
+        "description": "Request body of POST /engine/events (documentation model; items are validated one by one).",
+        "properties": {
+          "events": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "cert_issued": "#/components/schemas/CertIssuedEvent",
+                  "dns_query": "#/components/schemas/DnsQueryEvent",
+                  "engine_log": "#/components/schemas/EngineLogEvent",
+                  "proxy_request": "#/components/schemas/ProxyRequestEvent"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DnsQueryEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ProxyRequestEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/CertIssuedEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/EngineLogEvent"
+                }
+              ]
+            },
+            "maxItems": 5000,
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "EventBatch",
         "type": "object"
       },
       "Heartbeat": {
@@ -2543,6 +2943,15 @@
         "title": "ProfileUpdate",
         "type": "object"
       },
+      "ProxyAction": {
+        "enum": [
+          "allowed",
+          "blocked",
+          "error"
+        ],
+        "title": "ProxyAction",
+        "type": "string"
+      },
       "ProxyLogMode": {
         "enum": [
           "host_only",
@@ -2550,6 +2959,148 @@
         ],
         "title": "ProxyLogMode",
         "type": "string"
+      },
+      "ProxyRequestEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ProxyAction"
+          },
+          "bytes_in": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Bytes In",
+            "type": "integer"
+          },
+          "bytes_out": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Bytes Out",
+            "type": "integer"
+          },
+          "client_ip": {
+            "maxLength": 45,
+            "title": "Client Ip",
+            "type": "string"
+          },
+          "client_mac": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Client Mac"
+          },
+          "host": {
+            "maxLength": 253,
+            "minLength": 1,
+            "title": "Host",
+            "type": "string"
+          },
+          "intercepted": {
+            "default": false,
+            "title": "Intercepted",
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "maximum": 600000,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Latency Ms"
+          },
+          "method": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Method",
+            "type": "string"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Path"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 1,
+            "title": "Port",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "maximum": 999,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "proxy_request",
+            "title": "Type",
+            "type": "string"
+          },
+          "uuid": {
+            "format": "uuid",
+            "title": "Uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "ts",
+          "type",
+          "client_ip",
+          "method",
+          "host",
+          "port",
+          "action"
+        ],
+        "title": "ProxyRequestEvent",
+        "type": "object"
       },
       "ProxyRequestOut": {
         "properties": {
@@ -3077,6 +3628,11 @@
             "title": "Dns Blocked",
             "type": "integer"
           },
+          "dns_rewritten": {
+            "default": 0,
+            "title": "Dns Rewritten",
+            "type": "integer"
+          },
           "dns_total": {
             "title": "Dns Total",
             "type": "integer"
@@ -3397,6 +3953,12 @@
       },
       "StatsOverview": {
         "properties": {
+          "active_clients": {
+            "default": 0,
+            "description": "Distinct DNS client IPs in the range",
+            "title": "Active Clients",
+            "type": "integer"
+          },
           "block_reasons": {
             "items": {
               "$ref": "#/components/schemas/CountItem"
@@ -3415,6 +3977,11 @@
           "dns_blocked_pct": {
             "title": "Dns Blocked Pct",
             "type": "number"
+          },
+          "dns_rewritten": {
+            "default": 0,
+            "title": "Dns Rewritten",
+            "type": "integer"
           },
           "dns_total": {
             "title": "Dns Total",
@@ -7810,441 +8377,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$defs": {
-                  "CertIssuedEvent": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "cache_hit": {
-                        "const": false,
-                        "default": false,
-                        "title": "Cache Hit",
-                        "type": "boolean"
-                      },
-                      "host": {
-                        "maxLength": 253,
-                        "minLength": 1,
-                        "title": "Host",
-                        "type": "string"
-                      },
-                      "not_after": {
-                        "format": "date-time",
-                        "title": "Not After",
-                        "type": "string"
-                      },
-                      "serial": {
-                        "maxLength": 64,
-                        "minLength": 1,
-                        "title": "Serial",
-                        "type": "string"
-                      },
-                      "ts": {
-                        "format": "date-time",
-                        "title": "Ts",
-                        "type": "string"
-                      },
-                      "type": {
-                        "const": "cert_issued",
-                        "title": "Type",
-                        "type": "string"
-                      },
-                      "uuid": {
-                        "format": "uuid",
-                        "title": "Uuid",
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "uuid",
-                      "ts",
-                      "type",
-                      "host",
-                      "serial",
-                      "not_after"
-                    ],
-                    "title": "CertIssuedEvent",
-                    "type": "object"
-                  },
-                  "DnsAction": {
-                    "enum": [
-                      "allowed",
-                      "blocked",
-                      "rewritten",
-                      "error"
-                    ],
-                    "title": "DnsAction",
-                    "type": "string"
-                  },
-                  "DnsQueryEvent": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "action": {
-                        "$ref": "#/components/schemas/DnsAction"
-                      },
-                      "client_ip": {
-                        "maxLength": 45,
-                        "title": "Client Ip",
-                        "type": "string"
-                      },
-                      "client_mac": {
-                        "anyOf": [
-                          {
-                            "maxLength": 32,
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Client Mac"
-                      },
-                      "latency_ms": {
-                        "anyOf": [
-                          {
-                            "maximum": 600000.0,
-                            "minimum": 0.0,
-                            "type": "number"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Latency Ms"
-                      },
-                      "profile": {
-                        "anyOf": [
-                          {
-                            "maxLength": 32,
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Profile"
-                      },
-                      "qname": {
-                        "maxLength": 253,
-                        "minLength": 1,
-                        "title": "Qname",
-                        "type": "string"
-                      },
-                      "qtype": {
-                        "maxLength": 10,
-                        "minLength": 1,
-                        "title": "Qtype",
-                        "type": "string"
-                      },
-                      "rcode": {
-                        "anyOf": [
-                          {
-                            "maxLength": 16,
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Rcode"
-                      },
-                      "reason": {
-                        "anyOf": [
-                          {
-                            "maxLength": 64,
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Reason"
-                      },
-                      "rule": {
-                        "anyOf": [
-                          {
-                            "maxLength": 253,
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Rule"
-                      },
-                      "ts": {
-                        "format": "date-time",
-                        "title": "Ts",
-                        "type": "string"
-                      },
-                      "type": {
-                        "const": "dns_query",
-                        "title": "Type",
-                        "type": "string"
-                      },
-                      "upstream": {
-                        "anyOf": [
-                          {
-                            "maxLength": 64,
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Upstream"
-                      },
-                      "uuid": {
-                        "format": "uuid",
-                        "title": "Uuid",
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "uuid",
-                      "ts",
-                      "type",
-                      "client_ip",
-                      "qname",
-                      "qtype",
-                      "action"
-                    ],
-                    "title": "DnsQueryEvent",
-                    "type": "object"
-                  },
-                  "EngineLogEvent": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "component": {
-                        "maxLength": 32,
-                        "minLength": 1,
-                        "title": "Component",
-                        "type": "string"
-                      },
-                      "level": {
-                        "enum": [
-                          "warn",
-                          "error"
-                        ],
-                        "title": "Level",
-                        "type": "string"
-                      },
-                      "message": {
-                        "maxLength": 2000,
-                        "minLength": 1,
-                        "title": "Message",
-                        "type": "string"
-                      },
-                      "ts": {
-                        "format": "date-time",
-                        "title": "Ts",
-                        "type": "string"
-                      },
-                      "type": {
-                        "const": "engine_log",
-                        "title": "Type",
-                        "type": "string"
-                      },
-                      "uuid": {
-                        "format": "uuid",
-                        "title": "Uuid",
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "uuid",
-                      "ts",
-                      "type",
-                      "level",
-                      "component",
-                      "message"
-                    ],
-                    "title": "EngineLogEvent",
-                    "type": "object"
-                  },
-                  "ProxyAction": {
-                    "enum": [
-                      "allowed",
-                      "blocked",
-                      "error"
-                    ],
-                    "title": "ProxyAction",
-                    "type": "string"
-                  },
-                  "ProxyRequestEvent": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "action": {
-                        "$ref": "#/components/schemas/ProxyAction"
-                      },
-                      "bytes_in": {
-                        "default": 0,
-                        "minimum": 0.0,
-                        "title": "Bytes In",
-                        "type": "integer"
-                      },
-                      "bytes_out": {
-                        "default": 0,
-                        "minimum": 0.0,
-                        "title": "Bytes Out",
-                        "type": "integer"
-                      },
-                      "client_ip": {
-                        "maxLength": 45,
-                        "title": "Client Ip",
-                        "type": "string"
-                      },
-                      "client_mac": {
-                        "anyOf": [
-                          {
-                            "maxLength": 32,
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Client Mac"
-                      },
-                      "host": {
-                        "maxLength": 253,
-                        "minLength": 1,
-                        "title": "Host",
-                        "type": "string"
-                      },
-                      "intercepted": {
-                        "default": false,
-                        "title": "Intercepted",
-                        "type": "boolean"
-                      },
-                      "latency_ms": {
-                        "anyOf": [
-                          {
-                            "maximum": 600000.0,
-                            "minimum": 0.0,
-                            "type": "number"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Latency Ms"
-                      },
-                      "method": {
-                        "maxLength": 16,
-                        "minLength": 1,
-                        "title": "Method",
-                        "type": "string"
-                      },
-                      "path": {
-                        "anyOf": [
-                          {
-                            "maxLength": 2048,
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Path"
-                      },
-                      "port": {
-                        "maximum": 65535.0,
-                        "minimum": 1.0,
-                        "title": "Port",
-                        "type": "integer"
-                      },
-                      "reason": {
-                        "anyOf": [
-                          {
-                            "maxLength": 64,
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Reason"
-                      },
-                      "status": {
-                        "anyOf": [
-                          {
-                            "maximum": 999.0,
-                            "minimum": 0.0,
-                            "type": "integer"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "title": "Status"
-                      },
-                      "ts": {
-                        "format": "date-time",
-                        "title": "Ts",
-                        "type": "string"
-                      },
-                      "type": {
-                        "const": "proxy_request",
-                        "title": "Type",
-                        "type": "string"
-                      },
-                      "uuid": {
-                        "format": "uuid",
-                        "title": "Uuid",
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "uuid",
-                      "ts",
-                      "type",
-                      "client_ip",
-                      "method",
-                      "host",
-                      "port",
-                      "action"
-                    ],
-                    "title": "ProxyRequestEvent",
-                    "type": "object"
-                  }
-                },
-                "description": "Request body of POST /engine/events (documentation model; items are validated one by one).",
-                "properties": {
-                  "events": {
-                    "items": {
-                      "discriminator": {
-                        "mapping": {
-                          "cert_issued": "#/components/schemas/CertIssuedEvent",
-                          "dns_query": "#/components/schemas/DnsQueryEvent",
-                          "engine_log": "#/components/schemas/EngineLogEvent",
-                          "proxy_request": "#/components/schemas/ProxyRequestEvent"
-                        },
-                        "propertyName": "type"
-                      },
-                      "oneOf": [
-                        {
-                          "$ref": "#/components/schemas/DnsQueryEvent"
-                        },
-                        {
-                          "$ref": "#/components/schemas/ProxyRequestEvent"
-                        },
-                        {
-                          "$ref": "#/components/schemas/CertIssuedEvent"
-                        },
-                        {
-                          "$ref": "#/components/schemas/EngineLogEvent"
-                        }
-                      ]
-                    },
-                    "maxItems": 5000,
-                    "title": "Events",
-                    "type": "array"
-                  }
-                },
-                "required": [
-                  "events"
-                ],
-                "title": "EventBatch",
-                "type": "object"
+                "$ref": "#/components/schemas/EventBatch"
               }
             }
           },
@@ -12033,6 +12166,127 @@
         "summary": "Update Rewrite",
         "tags": [
           "safesearch"
+        ]
+      }
+    },
+    "/api/v1/stats/clients": {
+      "get": {
+        "operationId": "stats_clients_api_v1_stats_clients_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "range",
+            "required": false,
+            "schema": {
+              "default": "24h",
+              "enum": [
+                "1h",
+                "24h",
+                "7d",
+                "30d"
+              ],
+              "title": "Range",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Per-client DNS activity in the range",
+        "tags": [
+          "stats"
         ]
       }
     },

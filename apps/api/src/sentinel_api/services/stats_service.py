@@ -18,8 +18,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_api.core.clock import clock
 from sentinel_api.core.errors import AppError
+from sentinel_api.models.config import DeviceAssignment
 from sentinel_api.models.events import DnsQuery, LatencyHourly, ProxyRequest, StatsHourly
-from sentinel_api.schemas.engine import CountItem, SeriesPoint, StatsOverview
+from sentinel_api.schemas.engine import ClientList, ClientStat, CountItem, SeriesPoint, StatsOverview
 from sentinel_api.services.latency import percentile
 
 # range -> (duration, bucket size in seconds)
@@ -131,10 +132,63 @@ async def _histogram_percentiles(db: AsyncSession, start: datetime) -> dict[str,
     }
 
 
-async def overview(db: AsyncSession, range_: str, *, client_ip: str | None = None) -> StatsOverview:
+def _range(range_: str) -> tuple[timedelta, int]:
     if range_ not in RANGES:
         raise AppError(422, "validation_error", f"range must be one of {', '.join(RANGES)}")
-    duration, bucket = RANGES[range_]
+    return RANGES[range_]
+
+
+async def clients(db: AsyncSession, range_: str, *, limit: int = 500) -> ClientList:
+    """Per-client DNS activity in the range, busiest first, with the device assignment label."""
+    duration, _ = _range(range_)
+    start = clock.now() - duration
+    blocked = func.sum(cast(DnsQuery.action == "blocked", Integer))
+    rows = (
+        await db.execute(
+            select(DnsQuery.client_ip, func.count(), blocked, func.max(DnsQuery.ts))
+            .where(DnsQuery.ts >= start)
+            .group_by(DnsQuery.client_ip)
+            .order_by(func.count().desc(), DnsQuery.client_ip)
+            .limit(limit)
+        )
+    ).all()
+    total = (
+        await db.scalar(select(func.count(func.distinct(DnsQuery.client_ip))).where(DnsQuery.ts >= start))
+        or 0
+    )
+    ips = [r[0] for r in rows]
+    macs: dict[str, str] = {}
+    if ips:
+        latest = (
+            select(DnsQuery.client_ip, DnsQuery.client_mac, func.max(DnsQuery.ts))
+            .where(DnsQuery.ts >= start, DnsQuery.client_ip.in_(ips), DnsQuery.client_mac.is_not(None))
+            .group_by(DnsQuery.client_ip)
+        )
+        macs = {ip: mac for ip, mac, _ in (await db.execute(latest)).all() if mac}
+    assignments = (await db.scalars(select(DeviceAssignment))).all()
+    by_ip = {a.ip: a for a in assignments if a.ip}
+    by_mac = {a.mac: a for a in assignments if a.mac}
+    items = []
+    for ip, n, b, last in rows:
+        mac = macs.get(ip)
+        assignment = by_ip.get(ip) or (by_mac.get(mac) if mac else None)
+        items.append(
+            ClientStat(
+                client_ip=ip,
+                client_mac=mac,
+                label=assignment.label if assignment else None,
+                profile_id=assignment.profile_id if assignment else None,
+                queries=int(n),
+                blocked=int(b or 0),
+                blocked_pct=round(100.0 * int(b or 0) / int(n), 2) if n else 0.0,
+                last_seen=last,
+            )
+        )
+    return ClientList(range=range_, items=items, total=int(total), limit=limit)
+
+
+async def overview(db: AsyncSession, range_: str, *, client_ip: str | None = None) -> StatsOverview:
+    duration, bucket = _range(range_)
     now = clock.now()
     start = now - duration
 
@@ -148,19 +202,21 @@ async def overview(db: AsyncSession, range_: str, *, client_ip: str | None = Non
     first = int(_bucket_start(start, bucket).timestamp())
     last = int(_bucket_start(now, bucket).timestamp())
     series: list[SeriesPoint] = []
-    totals = {"dns": 0, "dns_blocked": 0, "proxy": 0, "proxy_blocked": 0}
+    totals = {"dns": 0, "dns_blocked": 0, "dns_rewritten": 0, "proxy": 0, "proxy_blocked": 0}
     for b in range(first, last + 1, bucket):
         d, p = dns_series.get(b, {}), proxy_series.get(b, {})
         point = SeriesPoint(
             bucket=datetime.fromtimestamp(b, tz=UTC),
             dns_total=sum(d.values()),
             dns_blocked=d.get("blocked", 0),
+            dns_rewritten=d.get("rewritten", 0),
             proxy_total=sum(p.values()),
             proxy_blocked=p.get("blocked", 0),
         )
         series.append(point)
         totals["dns"] += point.dns_total
         totals["dns_blocked"] += point.dns_blocked
+        totals["dns_rewritten"] += point.dns_rewritten
         totals["proxy"] += point.proxy_total
         totals["proxy_blocked"] += point.proxy_blocked
 
@@ -186,6 +242,17 @@ async def overview(db: AsyncSession, range_: str, *, client_ip: str | None = Non
         proxy_total=totals["proxy"],
         proxy_blocked=totals["proxy_blocked"],
         proxy_blocked_pct=pct(totals["proxy_blocked"], totals["proxy"]),
+        dns_rewritten=totals["dns_rewritten"],
+        active_clients=(
+            (1 if totals["dns"] else 0)
+            if client_ip
+            else int(
+                await db.scalar(
+                    select(func.count(func.distinct(DnsQuery.client_ip))).where(DnsQuery.ts >= start)
+                )
+                or 0
+            )
+        ),
         series=series,
         top_domains=await _top(db, DnsQuery.qname, DnsQuery, start, client_ip=client_ip),
         top_blocked_domains=await _top(

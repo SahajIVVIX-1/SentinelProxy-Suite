@@ -39,6 +39,7 @@ def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
         "session_secret": TEST_SECRET,
         "engine_api_token": ENGINE_TOKEN,
         "scheduler_enabled": False,  # tests drive scheduler tasks explicitly
+        "web_dist_dir": tmp_path / "no-web-build",  # the dashboard is mounted only in test_web.py
         "database_url": f"sqlite+aiosqlite:///{(tmp_path / 'test.db').as_posix()}",
         "data_dir": tmp_path,
         "environment": "test",

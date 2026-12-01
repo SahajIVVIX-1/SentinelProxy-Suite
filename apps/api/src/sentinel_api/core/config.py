@@ -72,7 +72,13 @@ class Settings(BaseSettings):
     # Engine <-> API: peers allowed to call /api/v1/engine/* (plus the bearer ENGINE_API_TOKEN).
     engine_allowed_ips: str = "127.0.0.1,::1"
     # Origins allowed to open the UI WebSocket (/api/v1/ws). Comma-separated, exact match.
-    allowed_origins: str = "https://sentinel.local,http://localhost:5173,http://127.0.0.1:5173"
+    # Vite dev server (5173), the API serving the built UI (8000), and the planned HTTPS hostname.
+    allowed_origins: str = (
+        "https://sentinel.local,http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:8000,http://127.0.0.1:8000"
+    )
+    # Built dashboard served at / when it contains index.html (pnpm build:web). Relative to the repo root.
+    web_dist_dir: Path = Field(default=Path("apps/web/dist"))
 
     # Engine liveness and streams
     engine_online_seconds: int = Field(default=30, ge=5, le=3600)
@@ -92,7 +98,7 @@ class Settings(BaseSettings):
     # Database migrations on startup (otherwise: `sentinel-api db upgrade`)
     auto_migrate: bool = False
 
-    @field_validator("data_dir")
+    @field_validator("data_dir", "web_dist_dir")
     @classmethod
     def _resolve_data_dir(cls, value: Path) -> Path:
         return value if value.is_absolute() else (REPO_ROOT / value).resolve()

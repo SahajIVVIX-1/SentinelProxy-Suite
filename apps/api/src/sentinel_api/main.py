@@ -35,6 +35,7 @@ from sentinel_api.services.adaptive_analyzer import AdaptiveAnalyzer
 from sentinel_api.services.hub import Hub
 from sentinel_api.services.jobs import JobRunner, mark_interrupted
 from sentinel_api.services.scheduler import Scheduler
+from sentinel_api.web import mount_web
 
 API_PREFIX = "/api/v1"
 # Upload routes allowed above the global body limit (50 MB file + multipart overhead).
@@ -112,4 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         v1.include_router(router)
     v1.include_router(ws.router)
     app.include_router(v1)
+    engine_routes.install_openapi_components(app)
+    # Last: the dashboard catch-all must never shadow an API route.
+    app.state.web_mounted = mount_web(app, settings.web_dist_dir)
     return app
