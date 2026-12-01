@@ -180,7 +180,7 @@ describe("small components", () => {
 
     it("ActionBadge and JsonViewer render text safely", () => {
         render(<ActionBadge action="blocked" />);
-        expect(screen.getByText("blocked")).toHaveClass("capitalize");
+        expect(screen.getByText("Blocked")).toBeInTheDocument(); // sentence case, not CSS capitalize
         render(<JsonViewer value={{ html: "<img src=x onerror=alert(1)>", n: 1, ok: true, list: [null] }} />);
         expect(document.querySelector("img")).toBeNull();
         expect(screen.getByText('"<img src=x onerror=alert(1)>"')).toBeInTheDocument();
