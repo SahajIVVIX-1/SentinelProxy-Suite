@@ -68,6 +68,33 @@ The text-strength tokens (`text-blocked` etc.) are tuned for ≥ 4.5:1 on `card`
 
 Primitives (`components/ui/*`) are shadcn/ui (Radix) in the new-york style, with `cn` from `@/lib/utils`.
 
+### Management components (Step 5b)
+
+| Component                                  | File                                     | Notes                                                                                                                                                                                                                     |
+| ------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FormField`                                | `components/data/form.tsx`               | Label, control, description and error wired with ids (`aria-describedby`, `aria-invalid`); a render prop receives the ids                                                                                                 |
+| `SwitchRow`                                | `form.tsx`                               | A labelled switch with an explanation and an optional warning line                                                                                                                                                        |
+| `SectionCard`                              | `form.tsx`                               | A card with title, description and right-aligned actions; every settings block uses it                                                                                                                                    |
+| `SaveBar`                                  | `form.tsx`                               | Sticky "unsaved changes" bar with Discard / Save; shows the form's root (server) error                                                                                                                                    |
+| `ReadOnlyBanner`                           | `form.tsx`                               | "Read-only — viewer" note on management pages; inputs are disabled via `<fieldset disabled>` and mutation buttons are hidden                                                                                              |
+| `UnsavedChangesDialog` + `useUnsavedGuard` | `form.tsx`, `hooks/use-unsaved-guard.ts` | Router blocker for dirty forms plus the browser's beforeunload prompt                                                                                                                                                     |
+| `InfoTip`                                  | `form.tsx`                               | Explains why a control is unavailable: a real, focusable button with a tooltip (never `tabIndex` on a span)                                                                                                               |
+| `TagInput`                                 | `tag-input.tsx`                          | Editable token list (TLDs, keywords, hosts, ports): Enter/comma/paste to add, Backspace to remove, per-item validation                                                                                                    |
+| `ScheduleEditor`                           | `schedule-editor.tsx`                    | Weekly allowed-time editor: a 7 × 48 grid with click-drag painting (pointer events; touch works) **and** an equivalent list/keyboard view; overlap and format problems are listed under it. Phones start in the list view |
+| `SortableList`                             | `sortable-list.tsx`                      | Drag-and-drop reordering with up/down buttons as the keyboard alternative                                                                                                                                                 |
+| `FileDrop`                                 | `file-drop.tsx`                          | Drag-and-drop file picker built on a real file input, with a size limit                                                                                                                                                   |
+| `JobsIndicator`                            | `components/app/jobs-indicator.tsx`      | Topbar popover of running and recent blocklist jobs with progress (polls only while a job runs)                                                                                                                           |
+| `MacAllowlistSection`                      | `components/app/mac-allowlist.tsx`       | Login device binding (v1 MAC allowlist) on the Users page                                                                                                                                                                 |
+
+Form conventions:
+
+- Every form uses react-hook-form with a zod schema that mirrors the API constraints.
+- API 422 details are mapped onto fields with `applyApiErrors` (`lib/form-errors.ts`); anything unmatched goes to the form's root error.
+- Submit buttons are disabled while pending. Success shows a toast; errors stay next to the field.
+- Settings forms follow live changes (`values` + `keepDirtyValues`), so an edit made elsewhere updates untouched fields without overwriting the user's own edits.
+
+Dangerous actions use `ConfirmDialog`. The riskiest ones require typing a word: `INTERCEPT` for TLS interception, `FULL` for the kill switch, the username to delete a user, and the source name to delete a source that has entries.
+
 ## Layout
 
 - **Shell:** a collapsible sidebar (240 px, or 64 px icons-only with tooltips; the preference is remembered). Groups are Monitor / Protect / Network / Admin, then AI Analyst (disabled, "Soon") and Account. Below `md`, the sidebar becomes a sheet opened from the topbar.

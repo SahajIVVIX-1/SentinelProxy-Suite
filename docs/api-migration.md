@@ -75,5 +75,26 @@ Counting each `{p}` row twice: mapped = 14 + 31 = **45**, dropped = **10** (#13,
 
 | v1 | v2 |
 |---|---|
-| Static files and SPA fallback from the engine | `apps/web` (served separately; a later step) |
+| Static files and SPA fallback from the engine | the API serves `apps/web/dist` at `/` with an SPA fallback (Step 5a) |
 | Forward proxy and CONNECT/MITM | stays in the engine (data plane) |
+
+## New in v2 (no v1 route)
+
+Routes the v2 console needs that have no v1 equivalent (Steps 5a–5b). All are under `/api/v1`.
+
+| Route | Access | Purpose |
+|---|---|---|
+| GET `/stats/clients?range=` | viewer+ | per-client DNS activity with the device-assignment label (Clients page) |
+| GET `/blocklists/check?domain=` | viewer+ | is a domain blocked, and by which entry/source (Blocklists → Check a domain) |
+| POST `/adaptive/evaluate` `{domain}` | viewer+ | which heuristic rules match a domain and why (computes only, no change) |
+| POST `/dns/upstreams/reorder` `{ids}` | admin | set the failover order in one change (one audit event, one version bump) |
+| POST `/dns/upstreams/{id}/test` | admin | one real DNS query to the upstream (dnspython, 2 s timeout, 10 tests/min per admin) |
+| GET `/system/ca-certificate?format=json\|pem\|der` | viewer+ | the **public** root CA certificate, fingerprint and validity; `present: false` until generated. The key is never served |
+| GET `/system/about` | viewer+ | API, schema and engine versions |
+| GET `/audit/events/export?format=csv\|ndjson` | admin | the filtered audit view as a file (max 100,000 events; the export is audited) |
+
+Extended in 5b:
+- GET `/logs/export` accepts the same filters as `/logs/dns` and `/logs/proxy` (`client_ip`, `client_mac`, `domain`, `action`, `qtype`/`method`, `reason`);
+- GET `/audit/events` adds `target` (`type`, `id` or `type:id`) and prefix actions (`config.*`);
+- GET `/users` returns `active_sessions` and `legacy_bcrypt` per user;
+- the `config` WebSocket event carries `actor`, `action` and `target_type`.

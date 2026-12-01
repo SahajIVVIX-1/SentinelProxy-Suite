@@ -18,13 +18,13 @@ Built with a high-performance architecture, it features dynamic ad-blocking, mal
 
 ## ✨ Key Features
 
-- **Advanced HTTPS Proxy:** Intercepts, routes, and bumps traffic accurately on port `5309`.
-- **Integrated DNS Server:** Listens on port `53` to resolve DNS queries and discard connections to known malicious domains before a connection is even negotiated.
-- **Dynamic Blocklists:** Loads millions of domains directly into a fast, in-memory SQLite3 database for zero-latency blocking.
-- **Live Monitoring Dashboard:** Real-time Web UI served over HTTPS, using WebSockets (`socket.io`), to let you monitor inbound and outbound queries visually.
-- **Auto-Configuring System Hooks:** Modifies the OS network adapters on-the-fly to set the DNS and Proxy to `127.0.0.1` and manages Windows Firewall block rules. Restores configuration automatically on shut down.
-- **Certificate Authority Engine:** Uses `node-forge` for automatic Certificate generation, SSL interception, decryption, and secure key loading.
-- **Network Kill Switch:** Instantly enforces Windows Firewall configurations to drop all outgoing internet traffic if the proxy goes offline or is illegally bypassed.
+- **Filtering DNS server** (port `53`): blocklists, SafeSearch rewrites, per-device policy profiles with weekly schedules, adaptive suggestions from live traffic.
+- **HTTPS forward proxy** (port `5309`): host filtering for tunnels, optional TLS inspection with a local root CA, never-intercept list for banking and health sites, private-destination guard.
+- **Control-plane API** (`apps/api`, FastAPI): the single source of truth for configuration, with an audit trail of every change, users and roles, session security, event storage, statistics and a security self-audit.
+- **v2 console** (`apps/web`, React + TypeScript): live DNS/proxy streams, shareable log views, per-client statistics, blocklist and policy management, DNS/proxy/system settings, users and audit, viewer read-only mode; dark and light themes, keyboard and screen-reader friendly.
+- **Blocklists:** URL sources synced on a schedule (SSRF-guarded) or imported files (hosts, domain lists, adblock), custom entries, "check a domain" explains exactly which entry blocks it.
+- **Host reconciliation:** the engine applies the desired system DNS/proxy settings and reports drift; an optional kill switch blocks all outbound traffic when protection stops.
+- **Safe to try:** `pnpm demo` runs everything with a simulated engine and isolated demo data; it never touches your network settings.
 
 ---
 
@@ -42,12 +42,17 @@ This project implements smart heuristics and robust local filtering to keep your
 The new TypeScript console (`apps/web`) runs on the v2 control-plane API (`apps/api`): live DNS and proxy streams over an authenticated WebSocket, shareable log views, per-client statistics and engine health with drift detection. It is dark-first, with a light theme. Design notes: [apps/web/DESIGN.md](apps/web/DESIGN.md).
 
 <div align="center">
-  <img src="docs/screenshots/v2/overview-dark-1440.png" alt="Overview (dark)" width="48%" />
-  <img src="docs/screenshots/v2/live-dark-1440.png" alt="Live stream (dark)" width="48%" />
+  <img src="docs/screenshots/v2/overview-dark-1440.png" alt="Overview: queries over time, top domains and clients (dark)" width="48%" />
+  <img src="docs/screenshots/v2/live-dark-1440.png" alt="Live DNS stream (dark)" width="48%" />
   <br/>
-  <img src="docs/screenshots/v2/logs-dns-light-1440.png" alt="DNS logs (light)" width="48%" />
-  <img src="docs/screenshots/v2/client-detail-light-1440.png" alt="Client detail (light)" width="48%" />
+  <img src="docs/screenshots/v2/policies-dark-1440.png" alt="Policy profile with a weekly schedule (dark)" width="48%" />
+  <img src="docs/screenshots/v2/blocklists-light-1440.png" alt="Blocklists: sources, check a domain (light)" width="48%" />
+  <br/>
+  <img src="docs/screenshots/v2/proxy-light-1440.png" alt="Proxy settings and the root CA card (light)" width="48%" />
+  <img src="docs/screenshots/v2/system-dark-1440.png" alt="System: engine health, kill switch and security self-audit (dark)" width="48%" />
 </div>
+
+More in [docs/screenshots/v2](docs/screenshots/v2) (every page in dark and light, plus phone layouts).
 
 **Try it without touching your network:**
 
@@ -56,30 +61,6 @@ pnpm demo   # isolated data/demo, simulated engine at 15 events/s, API on :8000,
 ```
 
 The first run creates `demo-admin` / `demo-viewer` and prints their generated passwords once; they are also saved in `data/demo/credentials.txt` (gitignored). The simulator refuses to write to a non-demo data directory.
-
-## 📸 v1 Dashboard Previews
-
-The original v1 dashboard (kept in git history):
-
-<div align="center">
-  <img src="docs/screenshots/dashboard-01.png" alt="Dashboard View 1" width="48%" />
-  <img src="docs/screenshots/dashboard-02.png" alt="Dashboard View 2" width="48%" />
-  <br/>
-  <img src="docs/screenshots/dashboard-03.png" alt="Dashboard View 3" width="48%" />
-  <img src="docs/screenshots/dashboard-04.png" alt="Dashboard View 4" width="48%" />
-  <br/>
-  <img src="docs/screenshots/dashboard-05.png" alt="Dashboard View 5" width="48%" />
-  <img src="docs/screenshots/dashboard-06.png" alt="Dashboard View 6" width="48%" />
-  <br/>
-  <img src="docs/screenshots/dashboard-07.png" alt="Dashboard View 7" width="48%" />
-  <img src="docs/screenshots/dashboard-08.png" alt="Dashboard View 8" width="48%" />
-  <br/>
-  <img src="docs/screenshots/dashboard-09.png" alt="Dashboard View 9" width="48%" />
-  <img src="docs/screenshots/dashboard-10.png" alt="Dashboard View 10" width="48%" />
-  <br/>
-  <img src="docs/screenshots/dashboard-11.png" alt="Dashboard View 11" width="48%" />
-  <img src="docs/screenshots/dashboard-12.png" alt="Dashboard View 12" width="48%" />
-</div>
 
 ---
 

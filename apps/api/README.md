@@ -65,6 +65,10 @@ Interactive docs: <http://127.0.0.1:8000/api/docs> (disable with `DOCS_ENABLED=f
 | GET | `/stats/overview?range=1h\|24h\|7d\|30d` · `/stats/clients/{client_ip}` | viewer+ |
 | GET | `/engine/status` (online, drift) | viewer+ |
 | GET | `/system/self-audit` | admin |
+| GET | `/stats/clients` · `/blocklists/check?domain=` · `/system/ca-certificate` (json/pem/der, public cert only) · `/system/about` | viewer+ |
+| POST | `/adaptive/evaluate` (computes only) | viewer+ |
+| POST | `/dns/upstreams/reorder` · `/dns/upstreams/{id}/test` (2 s timeout, rate-limited) | admin |
+| GET | `/audit/events/export?format=csv\|ndjson` (filters as `/audit/events`) | admin |
 | WS | `/ws` (channels `live.dns`, `live.proxy`, `engine.status`, `jobs`, `config`, `adaptive`) | session + allowed `Origin` |
 | GET/POST | `/engine/config` · `/engine/blocklist/export` · `/engine/stream` (SSE) · `/engine/events` · `/engine/heartbeat` | **engine only**: bearer `ENGINE_API_TOKEN` + peer IP in `ENGINE_ALLOWED_IPS` |
 

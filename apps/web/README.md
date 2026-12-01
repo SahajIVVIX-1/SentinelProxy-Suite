@@ -36,17 +36,26 @@ always revalidated, and a strict CSP applies (no inline scripts).
     - stops reconnecting on 1008/4401 (not authorized);
     - a bounded ring buffer (2000 events), with pause/resume and dropped-event counters.
 
-## Pages (Step 5a)
+## Pages
 
-| Route                                                                                    | Page                                                                                                               |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `/login`                                                                                 | Sign in (generic error, 429 countdown from `Retry-After`, `?next=` same-app only)                                  |
-| `/`                                                                                      | Overview: KPIs, queries over time, top domains / blocked / clients, block reasons, latency p50/p95, adaptive count |
-| `/live`                                                                                  | DNS / Proxy streams (virtualized), pause, client/action/text filters, dropped indicator, detail panel              |
-| `/logs/:kind`                                                                            | DNS / Proxy / Certificates / Engine; all filters in the URL; cursor paging; CSV/NDJSON export (admin)              |
-| `/clients`, `/clients/:ip`                                                               | Clients by activity, with assignment labels; per-client charts, top lists and recent queries                       |
-| `/account`                                                                               | Profile, change password (policy hints), sessions with revoke                                                      |
-| `/blocklists`, `/adaptive`, `/policies`, `/dns`, `/proxy`, `/users`, `/audit`, `/system` | Placeholders ("Built in Step 5b"); admin-only ones say so to viewers                                               |
+| Route                      | Page                                                                                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/login`                   | Sign in (generic error, 429 countdown from `Retry-After`, `?next=` same-app only)                                                                                                        |
+| `/`                        | Overview: KPIs, queries over time, top domains / blocked / clients, block reasons, latency p50/p95, adaptive count                                                                       |
+| `/live`                    | DNS / Proxy streams (virtualized), pause, client/action/text filters, dropped indicator, detail panel                                                                                    |
+| `/logs/:kind`              | DNS / Proxy / Certificates / Engine; all filters in the URL; cursor paging; CSV/NDJSON export (admin)                                                                                    |
+| `/clients`, `/clients/:ip` | Clients by activity, with assignment labels; per-client charts, top lists and recent queries                                                                                             |
+| `/account`                 | Profile, change password (policy hints), sessions with revoke                                                                                                                            |
+| `/blocklists`              | Stats, check a domain, sources (add/edit/delete, enable, sync, drag-and-drop import with live job progress), entries (search/filters, bulk add with parsed preview, multi-select remove) |
+| `/adaptive`                | Suggestions (filters, bulk accept/dismiss, live "new" highlight), detection settings (tag inputs), test a domain                                                                         |
+| `/policies`                | Profiles with a weekly schedule editor (grid drag or list), assignments with a recent-clients picker and privacy shield                                                                  |
+| `/dns`                     | Server settings, upstreams (drag or arrow reordering, enable, live test), SafeSearch rewrites by provider                                                                                |
+| `/proxy`                   | Settings (TLS interception with typed confirmation, never-intercept hosts with suggestions, logging mode), root CA card with install steps                                               |
+| `/users` (admin)           | Create, role/disable, reset password, sessions, typed-confirmation delete, legacy-hash warning, login device binding                                                                     |
+| `/audit` (admin)           | Filters in the URL, details panel, CSV/NDJSON export of the filtered view                                                                                                                |
+| `/system` (admin)          | Engine status and drift, host settings (kill switch with typed confirmation), self-audit with re-run, config version + snapshot, versions                                                |
+
+Management pages are read-only for viewers (a banner, disabled inputs, no mutation buttons); admin pages show "Admins only". Changes made elsewhere (another admin, the CLI, a job) refresh the page live, with a short "updated by" toast.
 
 ## Quality
 
