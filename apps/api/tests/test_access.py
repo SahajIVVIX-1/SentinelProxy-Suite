@@ -11,7 +11,12 @@ import pytest
 from sentinel_api.main import create_app
 from tests.conftest import make_settings
 
-PUBLIC = {("GET", "/api/v1/health"), ("POST", "/api/v1/auth/login"), ("GET", "/api/v1/auth/csrf")}
+PUBLIC = {
+    ("GET", "/api/v1/health"),
+    ("GET", "/api/v1/health/ready"),
+    ("POST", "/api/v1/auth/login"),
+    ("GET", "/api/v1/auth/csrf"),
+}
 ADMIN_PREFIXES = ("/api/v1/users", "/api/v1/mac-allowlist", "/api/v1/audit")
 _PARAM_VALUES = {"user_id": "1", "entry_id": "1", "session_id": "abc"}
 _HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
@@ -115,9 +120,9 @@ async def test_malformed_json_is_422_not_500(client: Any) -> None:
     assert res.status_code == 422
 
 
-async def test_ready_requires_session_and_checks_db(client: Any, admin_client: Any) -> None:
-    assert (await client.get("/api/v1/health/ready")).status_code == 401
-    res = await admin_client.get("/api/v1/health/ready")
+async def test_ready_is_public_and_checks_db(client: Any) -> None:
+    res = await client.get("/api/v1/health/ready")
+    assert res.status_code == 200
     assert res.json() == {"status": "ready", "database": "ok"}
 
 
