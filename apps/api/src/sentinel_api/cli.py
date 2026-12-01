@@ -184,6 +184,29 @@ def import_legacy_cmd(
         raise typer.Exit(1) from exc
 
 
+@app.command("fake-engine")
+def fake_engine(
+    url: Annotated[str, typer.Option(help="API base URL")] = "http://127.0.0.1:8000",
+    rate: Annotated[float, typer.Option(help="Events per second")] = 20.0,
+    duration: Annotated[float | None, typer.Option(help="Seconds to run (default: until Ctrl+C)")] = None,
+    seed: Annotated[int | None, typer.Option(help="Random seed for reproducible data")] = None,
+) -> None:
+    """Dev/demo data source speaking the engine contract (never touches the host)."""
+    from sentinel_api.devtools.fake_engine import run_fake_engine
+
+    settings = _settings()
+    if settings.engine_api_token is None:
+        typer.secho(
+            "ENGINE_API_TOKEN is not set in .env (run `pnpm secrets:generate`)", fg=typer.colors.RED, err=True
+        )
+        raise typer.Exit(2)
+    asyncio.run(
+        run_fake_engine(
+            url, settings.engine_api_token.get_secret_value(), rate=rate, duration=duration, seed=seed
+        )
+    )
+
+
 @app.command("export-openapi")
 def export_openapi(
     output: Annotated[Path, typer.Option(help="Output file")] = API_ROOT / "openapi.json",
