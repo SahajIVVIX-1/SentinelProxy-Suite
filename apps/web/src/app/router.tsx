@@ -7,12 +7,11 @@ const page = (load: () => Promise<{ default: React.ComponentType }>) => async ()
     Component: (await load()).default,
 });
 
-const placeholder = (title: string, adminOnly = false) => ({
-    lazy: async () => {
-        const { Placeholder } = await import("@/pages/placeholder");
-        return { Component: () => <Placeholder title={title} adminOnly={adminOnly} /> };
-    },
-});
+/** Admin-only pages: viewers get an explanation instead (the API enforces it regardless). */
+const admin = (load: () => Promise<{ default: React.ComponentType }>) => async () => {
+    const [{ default: Page }, { AdminOnly }] = await Promise.all([load(), import("@/pages/admin-only")]);
+    return { Component: () => <AdminOnly>{<Page />}</AdminOnly> };
+};
 
 export const routes: RouteObject[] = [
     { path: "/login", lazy: page(() => import("@/pages/login")), errorElement: <RouteError /> },
@@ -28,14 +27,14 @@ export const routes: RouteObject[] = [
             { path: "clients", lazy: page(() => import("@/pages/clients")) },
             { path: "clients/:ip", lazy: page(() => import("@/pages/client-detail")) },
             { path: "account", lazy: page(() => import("@/pages/account")) },
-            { path: "blocklists", ...placeholder("Blocklists") },
-            { path: "adaptive", ...placeholder("Adaptive") },
-            { path: "policies", ...placeholder("Policies") },
-            { path: "dns", ...placeholder("DNS") },
-            { path: "proxy", ...placeholder("Proxy") },
-            { path: "users", ...placeholder("Users", true) },
-            { path: "audit", ...placeholder("Audit", true) },
-            { path: "system", ...placeholder("System", true) },
+            { path: "blocklists", lazy: page(() => import("@/pages/blocklists")) },
+            { path: "adaptive", lazy: page(() => import("@/pages/adaptive")) },
+            { path: "policies", lazy: page(() => import("@/pages/policies")) },
+            { path: "dns", lazy: page(() => import("@/pages/dns")) },
+            { path: "proxy", lazy: page(() => import("@/pages/proxy")) },
+            { path: "users", lazy: admin(() => import("@/pages/users")) },
+            { path: "audit", lazy: admin(() => import("@/pages/audit")) },
+            { path: "system", lazy: admin(() => import("@/pages/system")) },
             { path: "*", lazy: page(() => import("@/pages/not-found")) },
         ],
     },
