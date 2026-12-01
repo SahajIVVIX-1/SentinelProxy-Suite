@@ -37,9 +37,29 @@ This project implements smart heuristics and robust local filtering to keep your
 
 ---
 
-## 📸 Dashboard Previews
+## 🖥️ The v2 console
 
-Experience the comprehensive monitoring and control panel for this network setup.
+The new TypeScript console (`apps/web`) runs on the v2 control-plane API (`apps/api`): live DNS and proxy streams over an authenticated WebSocket, shareable log views, per-client statistics and engine health with drift detection. It is dark-first, with a light theme. Design notes: [apps/web/DESIGN.md](apps/web/DESIGN.md).
+
+<div align="center">
+  <img src="docs/screenshots/v2/overview-dark-1440.png" alt="Overview (dark)" width="48%" />
+  <img src="docs/screenshots/v2/live-dark-1440.png" alt="Live stream (dark)" width="48%" />
+  <br/>
+  <img src="docs/screenshots/v2/logs-dns-light-1440.png" alt="DNS logs (light)" width="48%" />
+  <img src="docs/screenshots/v2/client-detail-light-1440.png" alt="Client detail (light)" width="48%" />
+</div>
+
+**Try it without touching your network:**
+
+```bash
+pnpm demo   # isolated data/demo, simulated engine at 15 events/s, API on :8000, console on http://127.0.0.1:5173
+```
+
+The first run creates `demo-admin` / `demo-viewer` and prints their generated passwords once; they are also saved in `data/demo/credentials.txt` (gitignored). The simulator refuses to write to a non-demo data directory.
+
+## 📸 v1 Dashboard Previews
+
+The original v1 dashboard (kept in git history):
 
 <div align="center">
   <img src="docs/screenshots/dashboard-01.png" alt="Dashboard View 1" width="48%" />
@@ -71,7 +91,8 @@ Experience the comprehensive monitoring and control panel for this network setup
 - **[socket.io](https://socket.io/)**: Real-time bidirectional event-based communication for pushing live metrics directly to the Web Interface.
 - **[SQLite3](https://www.sqlite.org/index.html)**: Lightning-fast, unbloated data indexing for instant DNS filtering.
 - **[node-forge](https://github.com/digitalbazaar/forge)**: Certificate and cryptography management toolkit for establishing secure local channels natively.
-- **[React](https://react.dev/) + [Vite](https://vite.dev/)**: The dashboard single-page app.
+- **[FastAPI](https://fastapi.tiangolo.com/) + SQLAlchemy** (`apps/api`): the v2 control plane, which is the source of truth for configuration and the store for events.
+- **[React](https://react.dev/) 19 + TypeScript + [Vite](https://vite.dev/)** (`apps/web`): the v2 console, built with Tailwind v4, shadcn/ui, TanStack Query/Table/Virtual and Recharts.
 
 ---
 
@@ -146,10 +167,11 @@ Run the engine's tests (they don't start the engine):
 pnpm test:engine
 ```
 
-### 3. Build the dashboard
+### 3. Build the console
 ```bash
-pnpm build:web          # outputs apps/web/dist, which the engine serves
+pnpm build:web          # outputs apps/web/dist, which the API serves at / (with an SPA fallback)
 ```
+Web scripts: `pnpm dev:web` (Vite, proxies `/api` and the WebSocket to the API on :8000), `pnpm test:web` (Vitest), `pnpm e2e:web` (Playwright + axe against a throwaway demo stack), `pnpm lint:web` (oxlint, tsc, prettier, stale-API-types check).
 
 ### 4. Run
 
@@ -161,7 +183,8 @@ pnpm start:engine       # node apps/engine/src/index.js
 For active development:
 ```bash
 pnpm --filter @sentinel/engine dev   # engine with nodemon
-pnpm dev:web                         # Vite dev server; proxies /api and /socket.io to localhost:5309
+pnpm dev:api                         # v2 API on 127.0.0.1:8000
+pnpm dev:web                         # v2 console; Vite proxies /api (and the WebSocket) to the API
 ```
 Static checks (these don't start the engine):
 ```bash
