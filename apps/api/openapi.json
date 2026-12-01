@@ -300,6 +300,39 @@
         "title": "AssignmentUpdate",
         "type": "object"
       },
+      "AuditCheck": {
+        "properties": {
+          "fix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fix"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "message"
+        ],
+        "title": "AuditCheck",
+        "type": "object"
+      },
       "AuditEventOut": {
         "properties": {
           "action": {
@@ -478,6 +511,25 @@
         "title": "BlocklistStats",
         "type": "object"
       },
+      "BlocklistVersions": {
+        "additionalProperties": false,
+        "properties": {
+          "dns": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Dns",
+            "type": "integer"
+          },
+          "proxy": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Proxy",
+            "type": "integer"
+          }
+        },
+        "title": "BlocklistVersions",
+        "type": "object"
+      },
       "BlocklistsSnapshot": {
         "properties": {
           "sources": {
@@ -513,6 +565,46 @@
         "title": "Body_import_source_file_api_v1_blocklists_sources__source_id__import_post",
         "type": "object"
       },
+      "CertEventOut": {
+        "properties": {
+          "event_uuid": {
+            "title": "Event Uuid",
+            "type": "string"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "not_after": {
+            "format": "date-time",
+            "title": "Not After",
+            "type": "string"
+          },
+          "serial": {
+            "title": "Serial",
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "event_uuid",
+          "ts",
+          "host",
+          "serial",
+          "not_after"
+        ],
+        "title": "CertEventOut",
+        "type": "object"
+      },
       "ChangePasswordRequest": {
         "properties": {
           "current_password": {
@@ -534,6 +626,15 @@
         ],
         "title": "ChangePasswordRequest",
         "type": "object"
+      },
+      "CheckStatus": {
+        "enum": [
+          "ok",
+          "warn",
+          "fail"
+        ],
+        "title": "CheckStatus",
+        "type": "string"
       },
       "ConfigSnapshot": {
         "additionalProperties": false,
@@ -603,6 +704,24 @@
         "title": "ConfigVersion",
         "type": "object"
       },
+      "CountItem": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "CountItem",
+        "type": "object"
+      },
       "CsrfResponse": {
         "properties": {
           "authenticated": {
@@ -626,6 +745,151 @@
           "csrf_token"
         ],
         "title": "CsrfResponse",
+        "type": "object"
+      },
+      "DesiredState": {
+        "properties": {
+          "blocklist_versions": {
+            "$ref": "#/components/schemas/BlocklistVersions"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "config_version",
+          "blocklist_versions"
+        ],
+        "title": "DesiredState",
+        "type": "object"
+      },
+      "DnsQueryOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "client_ip": {
+            "title": "Client Ip",
+            "type": "string"
+          },
+          "client_mac": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Mac"
+          },
+          "event_uuid": {
+            "title": "Event Uuid",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "qname": {
+            "title": "Qname",
+            "type": "string"
+          },
+          "qtype": {
+            "title": "Qtype",
+            "type": "string"
+          },
+          "rcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rcode"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "upstream": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream"
+          }
+        },
+        "required": [
+          "id",
+          "event_uuid",
+          "ts",
+          "client_ip",
+          "client_mac",
+          "qname",
+          "qtype",
+          "action",
+          "reason",
+          "rule",
+          "upstream",
+          "rcode",
+          "latency_ms",
+          "profile"
+        ],
+        "title": "DnsQueryOut",
         "type": "object"
       },
       "DnsSettings": {
@@ -804,6 +1068,219 @@
           "upstreams"
         ],
         "title": "DnsSnapshot",
+        "type": "object"
+      },
+      "DriftItem": {
+        "properties": {
+          "actual": {
+            "title": "Actual"
+          },
+          "desired": {
+            "title": "Desired"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "desired",
+          "actual",
+          "message"
+        ],
+        "title": "DriftItem",
+        "type": "object"
+      },
+      "EngineComponents": {
+        "additionalProperties": false,
+        "properties": {
+          "dns_listening": {
+            "default": false,
+            "title": "Dns Listening",
+            "type": "boolean"
+          },
+          "kill_switch_active": {
+            "default": false,
+            "title": "Kill Switch Active",
+            "type": "boolean"
+          },
+          "proxy_listening": {
+            "default": false,
+            "title": "Proxy Listening",
+            "type": "boolean"
+          },
+          "system_dns_applied": {
+            "default": false,
+            "title": "System Dns Applied",
+            "type": "boolean"
+          },
+          "system_proxy_applied": {
+            "default": false,
+            "title": "System Proxy Applied",
+            "type": "boolean"
+          }
+        },
+        "title": "EngineComponents",
+        "type": "object"
+      },
+      "EngineLogOut": {
+        "properties": {
+          "component": {
+            "title": "Component",
+            "type": "string"
+          },
+          "event_uuid": {
+            "title": "Event Uuid",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "event_uuid",
+          "ts",
+          "level",
+          "component",
+          "message"
+        ],
+        "title": "EngineLogOut",
+        "type": "object"
+      },
+      "EngineStatusOut": {
+        "properties": {
+          "applied_blocklist_versions": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Applied Blocklist Versions",
+            "type": "object"
+          },
+          "applied_config_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Config Version"
+          },
+          "components": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Components",
+            "type": "object"
+          },
+          "counters": {
+            "additionalProperties": true,
+            "title": "Counters",
+            "type": "object"
+          },
+          "desired": {
+            "$ref": "#/components/schemas/DesiredState"
+          },
+          "drift": {
+            "items": {
+              "$ref": "#/components/schemas/DriftItem"
+            },
+            "title": "Drift",
+            "type": "array"
+          },
+          "engine_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Version"
+          },
+          "last_errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Last Errors",
+            "type": "array"
+          },
+          "last_heartbeat_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Heartbeat At"
+          },
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "seconds_since_heartbeat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds Since Heartbeat"
+          },
+          "uptime_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uptime Seconds"
+          }
+        },
+        "required": [
+          "online",
+          "last_heartbeat_at",
+          "seconds_since_heartbeat",
+          "engine_version",
+          "uptime_seconds",
+          "components",
+          "counters",
+          "last_errors",
+          "applied_config_version",
+          "applied_blocklist_versions",
+          "desired",
+          "drift"
+        ],
+        "title": "EngineStatusOut",
         "type": "object"
       },
       "EntriesAdd": {
@@ -1022,6 +1499,115 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "Heartbeat": {
+        "additionalProperties": false,
+        "properties": {
+          "applied_blocklist_versions": {
+            "$ref": "#/components/schemas/BlocklistVersions"
+          },
+          "applied_config_version": {
+            "minimum": 0.0,
+            "title": "Applied Config Version",
+            "type": "integer"
+          },
+          "components": {
+            "$ref": "#/components/schemas/EngineComponents"
+          },
+          "counters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "maxProperties": 100,
+            "propertyNames": {
+              "maxLength": 64
+            },
+            "title": "Counters",
+            "type": "object"
+          },
+          "engine_version": {
+            "maxLength": 32,
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "last_errors": {
+            "items": {
+              "maxLength": 500,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Last Errors",
+            "type": "array"
+          },
+          "uptime_seconds": {
+            "minimum": 0.0,
+            "title": "Uptime Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "engine_version",
+          "applied_config_version",
+          "uptime_seconds"
+        ],
+        "title": "Heartbeat",
+        "type": "object"
+      },
+      "HeartbeatAck": {
+        "properties": {
+          "desired": {
+            "$ref": "#/components/schemas/DesiredState"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "received_at",
+          "desired"
+        ],
+        "title": "HeartbeatAck",
+        "type": "object"
+      },
+      "IngestResult": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "duplicate": {
+            "title": "Duplicate",
+            "type": "integer"
+          },
+          "errors": {
+            "description": "Per-item validation errors (max 100)",
+            "items": {
+              "$ref": "#/components/schemas/RejectedEvent"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accepted",
+          "duplicate",
+          "rejected"
+        ],
+        "title": "IngestResult",
+        "type": "object"
+      },
       "JobOut": {
         "properties": {
           "counts": {
@@ -1139,6 +1725,142 @@
         ],
         "title": "ListFormat",
         "type": "string"
+      },
+      "LogPage_CertEventOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CertEventOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as ?cursor= to get the next (older) page",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "limit"
+        ],
+        "title": "LogPage[CertEventOut]",
+        "type": "object"
+      },
+      "LogPage_DnsQueryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DnsQueryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as ?cursor= to get the next (older) page",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "limit"
+        ],
+        "title": "LogPage[DnsQueryOut]",
+        "type": "object"
+      },
+      "LogPage_EngineLogOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EngineLogOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as ?cursor= to get the next (older) page",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "limit"
+        ],
+        "title": "LogPage[EngineLogOut]",
+        "type": "object"
+      },
+      "LogPage_ProxyRequestOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProxyRequestOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as ?cursor= to get the next (older) page",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "limit"
+        ],
+        "title": "LogPage[ProxyRequestOut]",
+        "type": "object"
       },
       "LoginRequest": {
         "properties": {
@@ -1829,6 +2551,130 @@
         "title": "ProxyLogMode",
         "type": "string"
       },
+      "ProxyRequestOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "bytes_in": {
+            "title": "Bytes In",
+            "type": "integer"
+          },
+          "bytes_out": {
+            "title": "Bytes Out",
+            "type": "integer"
+          },
+          "client_ip": {
+            "title": "Client Ip",
+            "type": "string"
+          },
+          "client_mac": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Mac"
+          },
+          "event_uuid": {
+            "title": "Event Uuid",
+            "type": "string"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "intercepted": {
+            "title": "Intercepted",
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "port": {
+            "title": "Port",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "event_uuid",
+          "ts",
+          "client_ip",
+          "client_mac",
+          "method",
+          "host",
+          "port",
+          "path",
+          "status",
+          "bytes_in",
+          "bytes_out",
+          "intercepted",
+          "action",
+          "reason",
+          "latency_ms"
+        ],
+        "title": "ProxyRequestOut",
+        "type": "object"
+      },
       "ProxySettings": {
         "additionalProperties": false,
         "properties": {
@@ -1989,6 +2835,40 @@
           }
         },
         "title": "ProxySettingsPatch",
+        "type": "object"
+      },
+      "RejectedEvent": {
+        "properties": {
+          "errors": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "uuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uuid"
+          }
+        },
+        "required": [
+          "index",
+          "uuid",
+          "errors"
+        ],
+        "title": "RejectedEvent",
         "type": "object"
       },
       "RewriteCreate": {
@@ -2157,6 +3037,68 @@
         ],
         "title": "ScheduleAction",
         "type": "string"
+      },
+      "SelfAuditReport": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/AuditCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "title": "Summary",
+            "type": "object"
+          }
+        },
+        "required": [
+          "generated_at",
+          "summary",
+          "checks"
+        ],
+        "title": "SelfAuditReport",
+        "type": "object"
+      },
+      "SeriesPoint": {
+        "properties": {
+          "bucket": {
+            "format": "date-time",
+            "title": "Bucket",
+            "type": "string"
+          },
+          "dns_blocked": {
+            "title": "Dns Blocked",
+            "type": "integer"
+          },
+          "dns_total": {
+            "title": "Dns Total",
+            "type": "integer"
+          },
+          "proxy_blocked": {
+            "title": "Proxy Blocked",
+            "type": "integer"
+          },
+          "proxy_total": {
+            "title": "Proxy Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bucket",
+          "dns_total",
+          "dns_blocked",
+          "proxy_total",
+          "proxy_blocked"
+        ],
+        "title": "SeriesPoint",
+        "type": "object"
       },
       "SessionOut": {
         "properties": {
@@ -2451,6 +3393,122 @@
           }
         },
         "title": "SourceUpdate",
+        "type": "object"
+      },
+      "StatsOverview": {
+        "properties": {
+          "block_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "title": "Block Reasons",
+            "type": "array"
+          },
+          "bucket_seconds": {
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "dns_blocked": {
+            "title": "Dns Blocked",
+            "type": "integer"
+          },
+          "dns_blocked_pct": {
+            "title": "Dns Blocked Pct",
+            "type": "number"
+          },
+          "dns_total": {
+            "title": "Dns Total",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date-time",
+            "title": "From",
+            "type": "string"
+          },
+          "proxy_blocked": {
+            "title": "Proxy Blocked",
+            "type": "integer"
+          },
+          "proxy_blocked_pct": {
+            "title": "Proxy Blocked Pct",
+            "type": "number"
+          },
+          "proxy_total": {
+            "title": "Proxy Total",
+            "type": "integer"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "to": {
+            "format": "date-time",
+            "title": "To",
+            "type": "string"
+          },
+          "top_blocked_domains": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "title": "Top Blocked Domains",
+            "type": "array"
+          },
+          "top_clients": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "title": "Top Clients",
+            "type": "array"
+          },
+          "top_domains": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "title": "Top Domains",
+            "type": "array"
+          },
+          "upstream_latency_ms": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "p50 / p95 of DNS upstream latency",
+            "title": "Upstream Latency Ms",
+            "type": "object"
+          }
+        },
+        "required": [
+          "range",
+          "from",
+          "to",
+          "bucket_seconds",
+          "dns_total",
+          "dns_blocked",
+          "dns_blocked_pct",
+          "proxy_total",
+          "proxy_blocked",
+          "proxy_blocked_pct",
+          "series",
+          "top_domains",
+          "top_blocked_domains",
+          "top_clients",
+          "block_reasons",
+          "upstream_latency_ms"
+        ],
+        "title": "StatsOverview",
         "type": "object"
       },
       "SuggestionAccept": {
@@ -3054,7 +4112,7 @@
     }
   },
   "info": {
-    "summary": "Control plane for SentinelProxy: auth, users, MAC allowlist, audit",
+    "summary": "Control plane for SentinelProxy: configuration, engine contract, events, users, audit",
     "title": "SentinelProxy API",
     "version": "0.1.0"
   },
@@ -6543,6 +7601,1025 @@
         ]
       }
     },
+    "/api/v1/engine/blocklist/export": {
+      "get": {
+        "operationId": "blocklist_export_api_v1_engine_blocklist_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "applies_to",
+            "required": true,
+            "schema": {
+              "enum": [
+                "dns",
+                "proxy"
+              ],
+              "title": "Applies To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/plain": {}
+            },
+            "description": "gzip-encoded domain list"
+          },
+          "304": {
+            "description": "Unchanged"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "gzip-streamed newline-delimited domains (each blocks itself and its subdomains)",
+        "tags": [
+          "engine"
+        ]
+      }
+    },
+    "/api/v1/engine/config": {
+      "get": {
+        "operationId": "engine_config_api_v1_engine_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigSnapshot"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "304": {
+            "description": "Unchanged"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Full config snapshot. ETag = config_version; send If-None-Match to get 304 when unchanged",
+        "tags": [
+          "engine"
+        ]
+      }
+    },
+    "/api/v1/engine/events": {
+      "post": {
+        "operationId": "engine_events_api_v1_engine_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$defs": {
+                  "CertIssuedEvent": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "cache_hit": {
+                        "const": false,
+                        "default": false,
+                        "title": "Cache Hit",
+                        "type": "boolean"
+                      },
+                      "host": {
+                        "maxLength": 253,
+                        "minLength": 1,
+                        "title": "Host",
+                        "type": "string"
+                      },
+                      "not_after": {
+                        "format": "date-time",
+                        "title": "Not After",
+                        "type": "string"
+                      },
+                      "serial": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "title": "Serial",
+                        "type": "string"
+                      },
+                      "ts": {
+                        "format": "date-time",
+                        "title": "Ts",
+                        "type": "string"
+                      },
+                      "type": {
+                        "const": "cert_issued",
+                        "title": "Type",
+                        "type": "string"
+                      },
+                      "uuid": {
+                        "format": "uuid",
+                        "title": "Uuid",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "uuid",
+                      "ts",
+                      "type",
+                      "host",
+                      "serial",
+                      "not_after"
+                    ],
+                    "title": "CertIssuedEvent",
+                    "type": "object"
+                  },
+                  "DnsAction": {
+                    "enum": [
+                      "allowed",
+                      "blocked",
+                      "rewritten",
+                      "error"
+                    ],
+                    "title": "DnsAction",
+                    "type": "string"
+                  },
+                  "DnsQueryEvent": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "action": {
+                        "$ref": "#/components/schemas/DnsAction"
+                      },
+                      "client_ip": {
+                        "maxLength": 45,
+                        "title": "Client Ip",
+                        "type": "string"
+                      },
+                      "client_mac": {
+                        "anyOf": [
+                          {
+                            "maxLength": 32,
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Client Mac"
+                      },
+                      "latency_ms": {
+                        "anyOf": [
+                          {
+                            "maximum": 600000.0,
+                            "minimum": 0.0,
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Latency Ms"
+                      },
+                      "profile": {
+                        "anyOf": [
+                          {
+                            "maxLength": 32,
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Profile"
+                      },
+                      "qname": {
+                        "maxLength": 253,
+                        "minLength": 1,
+                        "title": "Qname",
+                        "type": "string"
+                      },
+                      "qtype": {
+                        "maxLength": 10,
+                        "minLength": 1,
+                        "title": "Qtype",
+                        "type": "string"
+                      },
+                      "rcode": {
+                        "anyOf": [
+                          {
+                            "maxLength": 16,
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Rcode"
+                      },
+                      "reason": {
+                        "anyOf": [
+                          {
+                            "maxLength": 64,
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Reason"
+                      },
+                      "rule": {
+                        "anyOf": [
+                          {
+                            "maxLength": 253,
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Rule"
+                      },
+                      "ts": {
+                        "format": "date-time",
+                        "title": "Ts",
+                        "type": "string"
+                      },
+                      "type": {
+                        "const": "dns_query",
+                        "title": "Type",
+                        "type": "string"
+                      },
+                      "upstream": {
+                        "anyOf": [
+                          {
+                            "maxLength": 64,
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Upstream"
+                      },
+                      "uuid": {
+                        "format": "uuid",
+                        "title": "Uuid",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "uuid",
+                      "ts",
+                      "type",
+                      "client_ip",
+                      "qname",
+                      "qtype",
+                      "action"
+                    ],
+                    "title": "DnsQueryEvent",
+                    "type": "object"
+                  },
+                  "EngineLogEvent": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "component": {
+                        "maxLength": 32,
+                        "minLength": 1,
+                        "title": "Component",
+                        "type": "string"
+                      },
+                      "level": {
+                        "enum": [
+                          "warn",
+                          "error"
+                        ],
+                        "title": "Level",
+                        "type": "string"
+                      },
+                      "message": {
+                        "maxLength": 2000,
+                        "minLength": 1,
+                        "title": "Message",
+                        "type": "string"
+                      },
+                      "ts": {
+                        "format": "date-time",
+                        "title": "Ts",
+                        "type": "string"
+                      },
+                      "type": {
+                        "const": "engine_log",
+                        "title": "Type",
+                        "type": "string"
+                      },
+                      "uuid": {
+                        "format": "uuid",
+                        "title": "Uuid",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "uuid",
+                      "ts",
+                      "type",
+                      "level",
+                      "component",
+                      "message"
+                    ],
+                    "title": "EngineLogEvent",
+                    "type": "object"
+                  },
+                  "ProxyAction": {
+                    "enum": [
+                      "allowed",
+                      "blocked",
+                      "error"
+                    ],
+                    "title": "ProxyAction",
+                    "type": "string"
+                  },
+                  "ProxyRequestEvent": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "action": {
+                        "$ref": "#/components/schemas/ProxyAction"
+                      },
+                      "bytes_in": {
+                        "default": 0,
+                        "minimum": 0.0,
+                        "title": "Bytes In",
+                        "type": "integer"
+                      },
+                      "bytes_out": {
+                        "default": 0,
+                        "minimum": 0.0,
+                        "title": "Bytes Out",
+                        "type": "integer"
+                      },
+                      "client_ip": {
+                        "maxLength": 45,
+                        "title": "Client Ip",
+                        "type": "string"
+                      },
+                      "client_mac": {
+                        "anyOf": [
+                          {
+                            "maxLength": 32,
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Client Mac"
+                      },
+                      "host": {
+                        "maxLength": 253,
+                        "minLength": 1,
+                        "title": "Host",
+                        "type": "string"
+                      },
+                      "intercepted": {
+                        "default": false,
+                        "title": "Intercepted",
+                        "type": "boolean"
+                      },
+                      "latency_ms": {
+                        "anyOf": [
+                          {
+                            "maximum": 600000.0,
+                            "minimum": 0.0,
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Latency Ms"
+                      },
+                      "method": {
+                        "maxLength": 16,
+                        "minLength": 1,
+                        "title": "Method",
+                        "type": "string"
+                      },
+                      "path": {
+                        "anyOf": [
+                          {
+                            "maxLength": 2048,
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Path"
+                      },
+                      "port": {
+                        "maximum": 65535.0,
+                        "minimum": 1.0,
+                        "title": "Port",
+                        "type": "integer"
+                      },
+                      "reason": {
+                        "anyOf": [
+                          {
+                            "maxLength": 64,
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Reason"
+                      },
+                      "status": {
+                        "anyOf": [
+                          {
+                            "maximum": 999.0,
+                            "minimum": 0.0,
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Status"
+                      },
+                      "ts": {
+                        "format": "date-time",
+                        "title": "Ts",
+                        "type": "string"
+                      },
+                      "type": {
+                        "const": "proxy_request",
+                        "title": "Type",
+                        "type": "string"
+                      },
+                      "uuid": {
+                        "format": "uuid",
+                        "title": "Uuid",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "uuid",
+                      "ts",
+                      "type",
+                      "client_ip",
+                      "method",
+                      "host",
+                      "port",
+                      "action"
+                    ],
+                    "title": "ProxyRequestEvent",
+                    "type": "object"
+                  }
+                },
+                "description": "Request body of POST /engine/events (documentation model; items are validated one by one).",
+                "properties": {
+                  "events": {
+                    "items": {
+                      "discriminator": {
+                        "mapping": {
+                          "cert_issued": "#/components/schemas/CertIssuedEvent",
+                          "dns_query": "#/components/schemas/DnsQueryEvent",
+                          "engine_log": "#/components/schemas/EngineLogEvent",
+                          "proxy_request": "#/components/schemas/ProxyRequestEvent"
+                        },
+                        "propertyName": "type"
+                      },
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/DnsQueryEvent"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ProxyRequestEvent"
+                        },
+                        {
+                          "$ref": "#/components/schemas/CertIssuedEvent"
+                        },
+                        {
+                          "$ref": "#/components/schemas/EngineLogEvent"
+                        }
+                      ]
+                    },
+                    "maxItems": 5000,
+                    "title": "Events",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "events"
+                ],
+                "title": "EventBatch",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Ingest a batch of events (max 5000; gzip allowed; 5 MB decompressed). Idempotent by uuid",
+        "tags": [
+          "engine"
+        ]
+      }
+    },
+    "/api/v1/engine/heartbeat": {
+      "post": {
+        "operationId": "engine_heartbeat_api_v1_engine_heartbeat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Heartbeat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeartbeatAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Engine liveness + applied state",
+        "tags": [
+          "engine"
+        ]
+      }
+    },
+    "/api/v1/engine/status": {
+      "get": {
+        "operationId": "engine_status_api_v1_engine_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "(UI, viewer session) last heartbeat, online flag and desired-vs-actual drift",
+        "tags": [
+          "engine"
+        ]
+      }
+    },
+    "/api/v1/engine/stream": {
+      "get": {
+        "operationId": "engine_stream_api_v1_engine_stream_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/event-stream": {}
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Server-Sent Events: config_changed, blocklist_changed, keepalive (15 s)",
+        "tags": [
+          "engine"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -6967,6 +9044,1082 @@
         "summary": "Get Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/logs/certs": {
+      "get": {
+        "operationId": "cert_logs_api_v1_logs_certs_get",
+        "parameters": [
+          {
+            "description": "ISO 8601 (UTC if no offset)",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601 (UTC if no offset)",
+              "title": "From"
+            }
+          },
+          {
+            "description": "ISO 8601 (UTC if no offset)",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601 (UTC if no offset)",
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "domain",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 253,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Page size, capped at 500",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Page size, capped at 500",
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogPage_CertEventOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Leaf certificates issued by the engine",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
+    "/api/v1/logs/dns": {
+      "get": {
+        "operationId": "dns_logs_api_v1_logs_dns_get",
+        "parameters": [
+          {
+            "description": "ISO 8601 (UTC if no offset)",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601 (UTC if no offset)",
+              "title": "From"
+            }
+          },
+          {
+            "description": "ISO 8601 (UTC if no offset)",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601 (UTC if no offset)",
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_ip",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Ip"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_mac",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Mac"
+            }
+          },
+          {
+            "in": "query",
+            "name": "domain",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 253,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "qtype",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Qtype"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Page size, capped at 500",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Page size, capped at 500",
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogPage_DnsQueryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "DNS queries, newest first (cursor paging)",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
+    "/api/v1/logs/engine": {
+      "get": {
+        "operationId": "engine_logs_api_v1_logs_engine_get",
+        "parameters": [
+          {
+            "description": "ISO 8601 (UTC if no offset)",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601 (UTC if no offset)",
+              "title": "From"
+            }
+          },
+          {
+            "description": "ISO 8601 (UTC if no offset)",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601 (UTC if no offset)",
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "component",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Component"
+            }
+          },
+          {
+            "description": "Message contains",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Message contains",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Page size, capped at 500",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Page size, capped at 500",
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogPage_EngineLogOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Engine warnings/errors",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
+    "/api/v1/logs/export": {
+      "get": {
+        "operationId": "export_logs_api_v1_logs_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "dns",
+                "proxy"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "ndjson"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ISO 8601 (UTC if no offset)",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601 (UTC if no offset)",
+              "title": "From"
+            }
+          },
+          {
+            "description": "ISO 8601 (UTC if no offset)",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601 (UTC if no offset)",
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/x-ndjson": {},
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "(admin) Streamed CSV / NDJSON export, max 1,000,000 rows; audited",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
+    "/api/v1/logs/proxy": {
+      "get": {
+        "operationId": "proxy_logs_api_v1_logs_proxy_get",
+        "parameters": [
+          {
+            "description": "ISO 8601 (UTC if no offset)",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601 (UTC if no offset)",
+              "title": "From"
+            }
+          },
+          {
+            "description": "ISO 8601 (UTC if no offset)",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 8601 (UTC if no offset)",
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_ip",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Ip"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_mac",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Mac"
+            }
+          },
+          {
+            "in": "query",
+            "name": "domain",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 253,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Page size, capped at 500",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Page size, capped at 500",
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogPage_ProxyRequestOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Proxy Logs",
+        "tags": [
+          "logs"
         ]
       }
     },
@@ -8880,6 +12033,324 @@
         "summary": "Update Rewrite",
         "tags": [
           "safesearch"
+        ]
+      }
+    },
+    "/api/v1/stats/clients/{client_ip}": {
+      "get": {
+        "operationId": "stats_client_api_v1_stats_clients__client_ip__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_ip",
+            "required": true,
+            "schema": {
+              "title": "Client Ip",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "range",
+            "required": false,
+            "schema": {
+              "default": "24h",
+              "enum": [
+                "1h",
+                "24h",
+                "7d",
+                "30d"
+              ],
+              "title": "Range",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Stats Client",
+        "tags": [
+          "stats"
+        ]
+      }
+    },
+    "/api/v1/stats/overview": {
+      "get": {
+        "operationId": "stats_overview_api_v1_stats_overview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "range",
+            "required": false,
+            "schema": {
+              "default": "24h",
+              "enum": [
+                "1h",
+                "24h",
+                "7d",
+                "30d"
+              ],
+              "title": "Range",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Stats Overview",
+        "tags": [
+          "stats"
+        ]
+      }
+    },
+    "/api/v1/system/self-audit": {
+      "get": {
+        "operationId": "self_audit_api_v1_system_self_audit_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfAuditReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "(admin) Security + health checks",
+        "tags": [
+          "system"
         ]
       }
     },

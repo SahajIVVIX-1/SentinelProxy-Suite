@@ -3,9 +3,10 @@
 Every route and socket event from [AUDIT.md](AUDIT.md) §2–§3, and where it lives in v2 (`/api/v1/...`, served by `apps/api`). Auth in v2 is a session cookie plus `X-CSRF-Token` on unsafe methods. "Viewer" means any logged-in user; "admin" means role `admin`.
 
 **Summary:** all 55 v1 routes and 2 socket events are accounted for.
-- **36** routes map to v2 endpoints that exist now;
-- **13** routes and **2** socket events are **planned in 4c**: traffic events, stats and logs need the engine → API event pipeline;
-- **6** routes are **dropped**, each with a reason below. So is the never-implemented `/api/audit/log-direct`.
+- **45** routes map to v2 endpoints (Steps 4a–4c), and both socket events map to the authenticated WebSocket `/ws`;
+- **10** routes are **dropped**, each with a reason below. So is the never-implemented `/api/audit/log-direct`.
+
+The engine side of the event pipeline (ingest, heartbeat, config pull) is specified in [engine-contract.md](engine-contract.md).
 
 `{p}` stands for each of the two v1 blocklist prefixes, `/api/proxy/blocklist` and `/api/dns/blocklist`. In v2 these become one blocklist with `applies_to = proxy | dns | both`. Each `{p}` row counts twice.
 
@@ -17,8 +18,8 @@ Every route and socket event from [AUDIT.md](AUDIT.md) §2–§3, and where it l
 | 4 | any `{p}/files` (×2) | GET `/blocklists/sources`, GET `/blocklists/stats` | |
 | 5 | DELETE `{p}/files/:source` (×2) | DELETE `/blocklists/sources/{id}` | entries cascade |
 | 6 | POST `{p}/import` (×2) | POST `/blocklists/sources/{id}/import` (multipart, ≤ 50 MB) | background job; poll GET `/jobs/{id}`; one active job per source |
-| 7 | POST `{p}/reload` (×2) | **planned in 4c** | the engine reloads when `config_version` changes |
-| 8 | any `/api/dns/stats` | **planned in 4c** | engine-reported counters |
+| 7 | POST `{p}/reload` (×2) | GET `/engine/config` (ETag), GET `/engine/blocklist/export`, SSE `/engine/stream` | no reload call: the engine pulls when the API pushes `config_changed`/`blocklist_changed`, or after a 30 s poll (engine token) |
+| 8 | any `/api/dns/stats` | GET `/stats/overview?range=1h\|24h\|7d\|30d`, GET `/stats/clients/{ip}` | viewer+; computed from ingested events; live counters in GET `/engine/status` |
 | 9 | any `/api/dns/toggle` | PATCH `/dns/settings` `{enabled}` | no longer a state-changing GET (#14) |
 | 10 | GET `/api/dns/safesearch` | GET `/safesearch` | includes the rewrite table |
 | 11 | POST `/api/dns/safesearch` | PATCH `/safesearch` `{enabled}` | the rewrite table is now real (#29); `/safesearch/rewrites` CRUD |
@@ -32,14 +33,14 @@ Every route and socket event from [AUDIT.md](AUDIT.md) §2–§3, and where it l
 | 19 | GET `/api/dns/adaptive/suggestions` | GET `/adaptive/suggestions?status=…`, GET `/adaptive/settings` | |
 | 20 | POST `/api/dns/adaptive/accept` | POST `/adaptive/suggestions/{id}/accept` `{applies_to}` | creates a custom blocklist entry |
 | 21 | POST `/api/dns/adaptive/dismiss` | POST `/adaptive/suggestions/{id}/dismiss` | ignored list is in the snapshot |
-| 22 | any `/api/stats` (proxy) | **planned in 4c** | engine-reported counters |
-| 23 | any `/api/health` | GET `/health`, GET `/health/ready` (public) | engine health planned in 4c |
-| 24 | any `/api/self-audit` | **planned in 4c** | needs traffic events; the audit part is GET `/audit/events` already |
+| 22 | any `/api/stats` (proxy) | GET `/stats/overview` (proxy totals, top lists) | viewer+ |
+| 23 | any `/api/health` | GET `/health`, GET `/health/ready` (public) | engine health: GET `/engine/status` (viewer+: online, drift) |
+| 24 | any `/api/self-audit` | GET `/system/self-audit` | admin; v1 summary plus checks with `id`, `status` (ok/warn/fail), `message`, `fix` |
 | 25 | POST `/api/login` | POST `/auth/login` | rate-limited; generic error |
 | 26 | POST `/api/logout` | POST `/auth/logout` | needs a session + CSRF; no longer triggers the kill switch (#10) |
-| 27 | GET `/api/client-info` | **dropped** | exposed the caller's IP and MAC without auth (#21). Device identity belongs to the engine (4c) |
+| 27 | GET `/api/client-info` | **dropped** | exposed the caller's IP and MAC without auth (#21). Device identity comes from engine events (`client_ip`, `client_mac`) |
 | 28 | POST `/api/session/close` | **dropped** | unauthenticated session destruction and kill-switch trigger (#10). Use POST `/auth/logout`; idle sessions expire server-side |
-| 29 | POST `/api/session/heartbeat` | **dropped** | API sessions use server-side idle/absolute timeouts. Network allowlisting of the client IP moves into the engine (4c) |
+| 29 | POST `/api/session/heartbeat` | **dropped** | API sessions use server-side idle/absolute timeouts. Network allowlisting of the client IP belongs to the engine |
 | 30 | GET `/api/mac-allowlist` | GET `/mac-allowlist` | |
 | 31 | POST `/api/mac-allowlist/add` | POST `/mac-allowlist` | |
 | 32 | POST `/api/mac-allowlist/remove` | DELETE `/mac-allowlist/{id}` | |
@@ -47,28 +48,28 @@ Every route and socket event from [AUDIT.md](AUDIT.md) §2–§3, and where it l
 | 34 | POST `/api/users` | POST `/users` | role is `admin`/`viewer`; 12+ char passwords |
 | 35 | DELETE `/api/users/:username` | DELETE `/users/{id}` | self/last-admin protected (#18) |
 | 36 | PUT `/api/users/:username` | PATCH `/users/{id}`, POST `/users/{id}/reset-password`, POST `/auth/change-password` | admin reset no longer needs the target's old password |
-| 37 | GET `/api/proxy/logs` | **planned in 4c** | |
-| 38 | DELETE `/api/proxy/logs` | **planned in 4c** | retention comes from `/system/settings` |
-| 39 | GET `/api/dns/logs` | **planned in 4c** | |
-| 40 | DELETE `/api/dns/logs` | **planned in 4c** | |
-| 41 | GET `/api/traffic/logs` | **planned in 4c** | |
-| 42 | DELETE `/api/traffic/logs` | **planned in 4c** | |
+| 37 | GET `/api/proxy/logs` | GET `/logs/proxy` | viewer+; filters, `(ts,id)` cursor, limit ≤ 500; `path` only with `log_mode=full_url` |
+| 38 | DELETE `/api/proxy/logs` | **dropped** | traffic logs are trimmed by retention (`log_retention_days`, `max_log_rows` in `/system/settings`); admins export with GET `/logs/export` |
+| 39 | GET `/api/dns/logs` | GET `/logs/dns` | viewer+; filters `from,to,client_ip,domain,action,reason,qtype` |
+| 40 | DELETE `/api/dns/logs` | **dropped** | same as #38 |
+| 41 | GET `/api/traffic/logs` | GET `/logs/proxy` + GET `/logs/dns`; GET `/logs/engine` for engine warnings/errors | v1 mixed both kinds in one file |
+| 42 | DELETE `/api/traffic/logs` | **dropped** | same as #38 |
 | 43 | GET `/api/audit/logs` | GET `/audit/events?actor=&action=&from=&to=&result=` | admin only; v1 leaked these without a session (#9) |
 | 44 | GET `/api/audit/sessions` | GET `/auth/sessions` (mine), GET `/users/{id}/sessions` (admin) | |
 | 45 | DELETE `/api/audit/logs` | **dropped** | an audit trail you can delete isn't an audit trail. Time-based retention will be a setting |
 | 46 | POST `/api/audit/page-view` | **dropped** | page views are client-claimed and not security events; it was a spoofable crash vector (#28) |
-| 47 | GET `/api/cert/logs` | **planned in 4c** | |
-| 48 | DELETE `/api/cert/logs` | **planned in 4c** | |
+| 47 | GET `/api/cert/logs` | GET `/logs/certs` | only newly issued certificates (#43) |
+| 48 | DELETE `/api/cert/logs` | **dropped** | same as #38 |
 | – | POST `/api/audit/log-direct` (called by the v1 Settings page, never implemented) | **dropped** | didn't exist |
 
-Counting each `{p}` row twice: mapped = 12 + 24 = **36**, planned = 2 + 11 = **13**, dropped = **6** (#13, #27, #28, #29, #45, #46). Total **55**.
+Counting each `{p}` row twice: mapped = 14 + 31 = **45**, dropped = **10** (#13, #27, #28, #29, #38, #40, #42, #45, #46, #48). Total **55**.
 
 ## Socket events
 
 | v1 event | v2 | Notes |
 |---|---|---|
-| `logs` (proxy, broadcast to everyone, no auth, CORS `*`) | **planned in 4c** | engine → API event ingest, then an authenticated stream to viewers (#6) |
-| `dns_query` (same) | **planned in 4c** | same pipeline |
+| `logs` (proxy, broadcast to everyone, no auth, CORS `*`) | WS `/ws`, channel `live.proxy` | session cookie + `Origin` in `ALLOWED_ORIGINS` (#6); 500 ms batches of ≤ 200 events (sampled, with a `dropped` count) |
+| `dns_query` (same) | WS `/ws`, channel `live.dns` | same. Also `engine.status`, `jobs`, `config`, `adaptive` |
 
 ## Non-API v1 handlers
 

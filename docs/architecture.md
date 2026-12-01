@@ -15,9 +15,11 @@ flowchart LR
     subgraph api[Control plane: apps/api · FastAPI]
         auth[Auth · sessions · CSRF · RBAC]
         cfg[(Config store<br/>sentinel.db)]
-        ver[config_version<br/>monotonic]
+        ver[config_version +<br/>blocklist versions]
         audit[(Audit events)]
-        events[(Traffic / DNS / cert events<br/>Step 4c)]
+        events[(dns_queries · proxy_requests<br/>cert_events · engine_logs<br/>+ hourly rollups)]
+        hub{{In-process hub}}
+        sched[Scheduler]
     end
     subgraph engine[Data plane: apps/engine · Node]
         dns[DNS server :53]
@@ -29,20 +31,28 @@ flowchart LR
     auth --> cfg
     cfg --> ver
     auth --> audit
-    engine -- "poll GET /config/version<br/>then GET /config/snapshot (4c)" --> ver
-    engine -- "report events (4c)" --> events
+    engine -- "GET /engine/config · /engine/blocklist/export<br/>(ETag, 304)" --> ver
+    hub -- "SSE /engine/stream<br/>config_changed · blocklist_changed" --> engine
+    engine -- "POST /engine/events (gzip, ≤5000)<br/>POST /engine/heartbeat" --> events
+    events --> hub
+    sched --> hub
+    hub -- "WS /ws: live.dns · live.proxy · engine.status<br/>jobs · config · adaptive" --> web
     host -. applies desired state from<br/>/system/settings .-> engine
 ```
 
 ASCII version:
 
 ```
-  web / CLI ──(session, CSRF, RBAC)──▶  API  ──▶ sentinel.db  (config + config_version + audit + events)
-                                         ▲  │
-                     report events (4c)  │  │  GET /config/version  ->  if changed: GET /config/snapshot (4c)
+  web / CLI ──(session, CSRF, RBAC)──▶  API  ──▶ sentinel.db  (config + versions + audit + events)
+     ▲                                   ▲  │
+     │ WS /ws (live.*, engine.status,…)  │  │  GET /engine/config, /engine/blocklist/export (ETag/304)
+     └─────────── hub ◀── ingest ────────┘  │  SSE /engine/stream (config_changed, blocklist_changed)
+                                  POST /engine/events, /heartbeat
                                          │  ▼
                                        ENGINE  (DNS :53, proxy :5309, reconciles host DNS/proxy/firewall)
 ```
+
+The wire contract is in [engine-contract.md](engine-contract.md).
 
 ## Every configuration change
 
@@ -74,7 +84,7 @@ Access: **viewers can read every configuration endpoint; only admins can change 
 
 Singleton settings are pydantic-validated JSON documents in one `settings` table, so a new field doesn't need a migration. The pydantic model is the schema, and missing documents read as model defaults. Collections with identity are real tables.
 
-### Semantics the engine must follow (Step 4c)
+### Semantics the engine must follow
 
 - **Blocklist entries** block the domain **and every subdomain**: `example.com` blocks `example.com`, `a.example.com` and `a.b.example.com`, but not `badexample.com`. Domains are stored lower-case, in IDN/punycode form (`bücher.example` becomes `xn--bcher-kva.example`), and validated strictly (#36). A leading `*.` is accepted and means the same thing. `applies_to` is `dns`, `proxy` or `both`. Custom entries have `source_id = null`.
 - **Tracker keywords** match whole tokens: a domain's labels, further split on `-`. `ads` matches `ads.example.com` and `my-ads.example.com`, never `downloads.example.com` (#42). Rules: `sentinel_api.core.heuristics`.
@@ -101,3 +111,33 @@ Jobs left running by a previous process are marked failed at startup.
 ## Legacy import
 
 `sentinel-api import-legacy --data-dir data` reads the v1 files **read-only** and is idempotent and additive: v2 edits are never overwritten. See `services/legacy_import.py` and `services/legacy_config_import.py`. Invalid items are written to `data/import-reports/legacy-import-*.txt` instead of failing the run.
+
+## Event pipeline (Step 4c)
+
+```
+engine ──POST /engine/events──▶ validate per item ─▶ dedupe by uuid ─▶ INSERT (one transaction per batch)
+                                                                        ├─ stats_hourly / latency_hourly upserts
+                                                                        └─ adaptive analysis → adaptive_suggestions
+                                after commit ─▶ hub.publish(live.dns | live.proxy | adaptive) ─▶ WS /ws ─▶ UI
+```
+
+- **Storage:** append-only tables, each with a unique `event_uuid` (so retries are idempotent), an index on `ts`, and composite `(action|qname|host|client_ip, ts)` indexes. `ts` is the engine's event time (UTC); `received_at` is when the API stored it.
+- **Rollups:** `stats_hourly` (counts per hour, kind and action) and `latency_hourly` (a DNS upstream latency histogram) are updated incrementally on ingest. The scheduler rebuilds the last 3 hours from raw rows every hour, so a counter can never drift for long. `/stats/overview` serves 24h/7d/30d series and latency percentiles from the rollups; top lists and block reasons come from raw rows through covering indexes. Benchmark at 200k events: p95 119 ms.
+- **Adaptive analysis** runs in O(batch) with in-memory windows. NXDOMAIN bursts are counted per name in a bounded LRU of 50k names. Dismissed suggestions and already-blocklisted domains are skipped.
+- **Hub:** an in-process pub/sub. Publishing never blocks. Each subscriber has a bounded queue; when it overflows the subscriber is marked, and the WS layer disconnects that slow client (close code 1013) instead of stalling ingest.
+- **WebSocket `/api/v1/ws`:**
+  - Requires a session cookie and an `Origin` in `ALLOWED_ORIGINS` (AUDIT #6), otherwise it closes with 1008.
+  - Clients send `{"action":"subscribe","channels":[…]}`. The server sends `{"type":"batch","events":[…],"dropped":n}` every 500 ms, with at most 200 events per batch, evenly sampled.
+  - The session is re-checked every 30 s; revocation closes the socket with 4401.
+
+## Scheduler
+
+These run in the API process (disable with `SCHEDULER_ENABLED=false`; tests drive the tasks directly):
+
+| Task | Every | What |
+|---|---|---|
+| version watcher | 1 s | publishes `config_changed` / `blocklist_changed` to SSE and the `config` WS channel. This also covers changes made through the CLI |
+| engine offline | 10 s | online → offline transition: audit `engine.offline` and publish on `engine.status` |
+| source refresh | 5 min | syncs URL sources whose `refresh_interval_hours` has elapsed (one active job per source) |
+| retention | 1 h | deletes events older than `log_retention_days`, then trims each table to `max_log_rows`, in batches of 5000; keeps rollups 400 days |
+| rollups | 1 h | rebuilds `stats_hourly` and `latency_hourly` for the last 3 hours |

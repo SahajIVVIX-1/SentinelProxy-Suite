@@ -1,6 +1,6 @@
 # sentinel-api: SentinelProxy control plane
 
-FastAPI control plane: the **single source of truth for configuration** (DNS, SafeSearch, proxy, policies, blocklists, adaptive blocking, system settings) plus authentication, users, the MAC allowlist and the audit trail. See [docs/architecture.md](../../docs/architecture.md) for the control-plane/data-plane rule, and [docs/api-migration.md](../../docs/api-migration.md) for the v1 → v2 route map. It's separate from the engine (`apps/engine`). It never touches system DNS, proxy or firewall settings, so it's always safe to run.
+FastAPI control plane: the **single source of truth for configuration** (DNS, SafeSearch, proxy, policies, blocklists, adaptive blocking, system settings) plus authentication, users, the MAC allowlist and the audit trail, and the **store for engine events** (DNS queries, proxy requests, issued certificates, engine warnings), with logs, stats, a live WebSocket feed and a self-audit. See [docs/architecture.md](../../docs/architecture.md) for the control-plane/data-plane rule, and [docs/api-migration.md](../../docs/api-migration.md) for the v1 → v2 route map, and [docs/engine-contract.md](../../docs/engine-contract.md) for the engine ↔ API wire contract. It's separate from the engine (`apps/engine`). It never touches system DNS, proxy or firewall settings, so it's always safe to run.
 
 - Python 3.12, managed with [uv](https://docs.astral.sh/uv/)
 - FastAPI + SQLAlchemy 2 (async) + aiosqlite, Alembic migrations
@@ -38,6 +38,7 @@ Interactive docs: <http://127.0.0.1:8000/api/docs> (disable with `DOCS_ENABLED=f
 | `db upgrade` | `alembic upgrade head` on the configured database |
 | `create-admin [--username U] [--update]` | Create an admin (policy enforced). `--update` resets an existing user's password, makes it an admin and revokes its sessions |
 | `import-legacy --data-dir <path>` | Import from the v1 engine, opening every old file **read-only**. Idempotent and additive: v2 edits are never overwritten. **Users and MACs** from `users.db`: bcrypt hashes kept (re-hashed to Argon2id on login); plaintext passwords become "must reset"; roles `admin`→`admin`, anything else→`viewer`. **DNS** from `dns/config.json` and `custom-upstreams.txt` (v1's default upstreams if missing). **Policies** from `dns/policies.json` (schedules converted). **Adaptive** settings and suggestions from `dns/adaptive-suggestions.json`. **Blocklist** entries from `blocklist.db`, streamed in chunks. Invalid items are listed in `data/import-reports/legacy-import-*.txt`. The whole import bumps `config_version` once. Hashes are never printed |
+| `fake-engine [--url U] [--rate N] [--duration S] [--seed N]` | Simulated engine for development: pulls config/blocklists, follows SSE (30 s polling fallback), sends heartbeats and realistic gzip event batches. Uses `ENGINE_API_TOKEN`; never touches the host. Also `uv run python tools/fake_engine.py` |
 | `export-openapi [--output F]` | Write the OpenAPI schema (default `apps/api/openapi.json`, which the web client will be generated from) |
 
 ## Endpoints (`/api/v1`)
@@ -59,8 +60,15 @@ Interactive docs: <http://127.0.0.1:8000/api/docs> (disable with `DOCS_ENABLED=f
 | GET / POST | `/blocklists/entries` · POST `/blocklists/entries/remove` · DELETE `/blocklists/entries/{id}` · GET `/blocklists/stats` | GET: viewer+, writes: admin |
 | GET | `/jobs` · `/jobs/{id}` | viewer+ |
 | GET / POST | `/adaptive/suggestions` · POST `/adaptive/suggestions/{id}/accept` and `/dismiss` | GET: viewer+, POST: admin |
+| GET | `/logs/dns` · `/logs/proxy` · `/logs/certs` · `/logs/engine` (filters, `cursor`, `limit` ≤ 500) | viewer+ |
+| GET | `/logs/export?kind=&format=csv\|ndjson` (streamed, ≤ 1M rows, audited) | admin |
+| GET | `/stats/overview?range=1h\|24h\|7d\|30d` · `/stats/clients/{client_ip}` | viewer+ |
+| GET | `/engine/status` (online, drift) | viewer+ |
+| GET | `/system/self-audit` | admin |
+| WS | `/ws` (channels `live.dns`, `live.proxy`, `engine.status`, `jobs`, `config`, `adaptive`) | session + allowed `Origin` |
+| GET/POST | `/engine/config` · `/engine/blocklist/export` · `/engine/stream` (SSE) · `/engine/events` · `/engine/heartbeat` | **engine only**: bearer `ENGINE_API_TOKEN` + peer IP in `ENGINE_ALLOWED_IPS` |
 
-List endpoints take `limit` (default 50, silently capped at 500) and `offset`, and return `{items, total, limit, offset}`.
+Log endpoints page with an opaque `(ts, id)` cursor (`next_cursor`, newest first). Other list endpoints take `limit` (default 50, silently capped at 500) and `offset`, and return `{items, total, limit, offset}`.
 Every error has the shape `{"error": {"code": str, "message": str, "details": any}}`.
 
 ## Environment variables
@@ -70,7 +78,12 @@ Read from the process environment and the repo-root `.env`.
 | Variable | Default | Notes |
 |---|---|---|
 | `SESSION_SECRET` | **required** | ≥ 32 chars, not a placeholder. Keys the CSRF HMAC; rotating it invalidates CSRF tokens |
-| `ENGINE_API_TOKEN` | optional | ≥ 32 chars if set; for engine↔API calls (later step) |
+| `ENGINE_API_TOKEN` | optional | ≥ 32 chars if set; required for the `/engine/*` contract (503 without it) |
+| `ENGINE_ALLOWED_IPS` | `127.0.0.1,::1` | IPs/CIDRs allowed to call `/engine/*` (TCP peer, never XFF) |
+| `ENGINE_ONLINE_SECONDS` | `30` | the engine counts as online while its last heartbeat is younger than this |
+| `ENGINE_SSE_KEEPALIVE_SECONDS` | `15` | SSE keepalive interval |
+| `ALLOWED_ORIGINS` | `https://sentinel.local,http://localhost:5173,http://127.0.0.1:5173` | `Origin` values accepted on the WebSocket |
+| `SCHEDULER_ENABLED` | `true` | background tasks: version watcher, offline detection, source refresh, retention, rollups |
 | `DATA_DIR` | `data` (repo root) | relative paths resolve against the repo root |
 | `DATABASE_URL` | `sqlite+aiosqlite:///<DATA_DIR>/sentinel.db` | |
 | `COOKIE_SECURE` | `false` | set `true` whenever served over HTTPS (also enables HSTS) |
@@ -94,6 +107,8 @@ Read from the process environment and the repo-root `.env`.
 - **HTTP hardening:** security headers (CSP `default-src 'none'`, `nosniff`, `X-Frame-Options: DENY`, `no-referrer`, `Cache-Control: no-store`, HSTS when Secure), a 1 MB body limit (declared and streamed), an `X-Request-ID` on every response, and a structured access log (path only, no query strings or bodies). Validation errors never echo request values, so passwords can't leak back.
 - **Database:** SQLite in WAL mode with `foreign_keys=ON` and `busy_timeout=5000`; sessions and MAC entries cascade when a user is deleted.
 - **Configuration changes:** every change is validated by a strict pydantic model (unknown fields rejected), writes an audit event (actor from the session), and bumps the global `config_version` exactly once in the same transaction. No-op changes do neither. Viewers can read all configuration; only admins can change it.
+- **Engine channel:** the engine authenticates with a bearer token (constant-time compare) **and** an allowed peer IP. Engine routes ignore session cookies, and normal routes ignore the engine token. Ingested `proxy_request.path` is discarded unless `log_mode=full_url`; event bodies are capped at 5000 events and 5 MB after gzip.
+- **WebSocket:** a session cookie plus an `Origin` allowlist (cross-site WebSocket hijacking, AUDIT #6). Slow consumers are disconnected rather than slowing ingest.
 - **Blocklist URL sync (SSRF guard):** http/https only, every resolved IP must be public, the connection is pinned to the vetted IP, redirects are re-checked (max 3), 30 s timeout and a 50 MB cap. Imports and syncs run as background jobs, at most one active per source.
 
 ## Development
@@ -102,5 +117,7 @@ Read from the process environment and the repo-root `.env`.
 pnpm test:api     # pytest + coverage
 pnpm lint:api     # ruff check, ruff format --check, mypy (strict on core/ and services/)
 ```
+
+Benchmark (temp DB, never `DATA_DIR`): `uv run python -m sentinel_api.devtools.perf --events 200000 --batch 2000`.
 
 Tests use a temporary SQLite file per test and never read your real `.env`. A controllable clock (`sentinel_api.core.clock`) drives the session-expiry and rate-limit tests.

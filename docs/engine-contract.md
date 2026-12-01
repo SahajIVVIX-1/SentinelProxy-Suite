@@ -1,0 +1,181 @@
+# Engine ↔ API contract (v1)
+
+The engine (`apps/engine`) is a data plane. It **pulls** its configuration and blocklists from the API, **pushes** events and heartbeats to it, and listens on an SSE stream so it learns about changes quickly. Everything lives under `/api/v1/engine/*` and is implemented in `apps/api/src/sentinel_api/api/v1/engine_routes.py`. A working reference client is `apps/api/src/sentinel_api/devtools/fake_engine.py` (`uv run sentinel-api fake-engine`).
+
+## Authentication
+
+Every engine route (except `GET /engine/status`, below) needs **both** of these:
+
+1. `Authorization: Bearer <ENGINE_API_TOKEN>`, compared in constant time.
+2. A TCP peer IP inside `ENGINE_ALLOWED_IPS` (default `127.0.0.1,::1`; IPs or CIDRs). `X-Forwarded-For` is never consulted here.
+
+| Situation | Response |
+|---|---|
+| `ENGINE_API_TOKEN` not configured | `503 engine_not_configured` |
+| peer IP not allowed (checked first) | `403 engine_ip_forbidden` |
+| token missing, wrong, or not `Bearer` | `401 engine_unauthenticated` |
+
+Session cookies are **ignored** on engine routes, and the engine token is **not accepted** on any other route: a call to `/auth/me` with the token gets `401 unauthenticated`.
+
+`GET /api/v1/engine/status` is the one exception. It is for the dashboard, so it uses a normal session (viewer or above) and rejects the engine token.
+
+## Versions
+
+| Version | Bumped when | Read via |
+|---|---|---|
+| `config_version` | any configuration change (`record_change`), including blocklist changes | `ETag` / `X-Config-Version` on `GET /engine/config` |
+| `blocklist_version_dns` | entries or sources affecting the DNS list change: add/remove custom entries, source sync/import with changes, source `enabled`/`applies_to` change, source delete, accepted adaptive suggestion | `X-Blocklist-Version` on the export, `X-Blocklist-Versions` on `/engine/config` |
+| `blocklist_version_proxy` | the same, for the proxy list | the same |
+
+Entries with `applies_to = both` bump both lists. Versions only increase.
+
+## a. `GET /engine/config`
+
+Returns the full configuration snapshot (the same model as `GET /config/snapshot`).
+
+```
+GET /api/v1/engine/config
+Authorization: Bearer …
+If-None-Match: "41"
+
+HTTP/1.1 304 Not Modified          ← unchanged
+ETag: "41"
+```
+
+```
+HTTP/1.1 200 OK
+ETag: "42"
+X-Config-Version: 42
+X-Blocklist-Versions: dns=7,proxy=5
+
+{"version": 42, "generated_at": "2026-12-01T10:00:00Z",
+ "dns": {...}, "safesearch": {...}, "proxy": {...}, "policies": {...},
+ "blocklists": {"sources": [...], "stats": {...}}, "adaptive": {...}, "system": {...}}
+```
+
+Blocklist **entries** are not in the snapshot. Fetch them with the export.
+
+## b. `GET /engine/blocklist/export?applies_to=dns|proxy`
+
+Streams the effective domain list for one target: custom entries plus entries from **enabled** sources, deduplicated and sorted, one domain per line (newline-delimited text), gzip-compressed.
+
+```
+GET /api/v1/engine/blocklist/export?applies_to=dns
+If-None-Match: "bl-dns-6"
+
+HTTP/1.1 200 OK
+Content-Type: text/plain; charset=utf-8
+Content-Encoding: gzip
+ETag: "bl-dns-7"
+X-Blocklist-Version: 7
+X-Blocklist-Target: dns
+
+ads.example
+doubleclick.net
+tracker.example
+```
+
+Matching rule: an entry blocks the domain **and every subdomain** (see [architecture.md](architecture.md)). `applies_to=both` is rejected with 422; ask for each list separately. The version is read before streaming starts, so if a change lands mid-download the engine sees the newer version on its next poll and fetches again.
+
+## c. `GET /engine/stream` (Server-Sent Events)
+
+```
+event: hello
+data: {"config_version":42,"blocklist_versions":{"dns":7,"proxy":5}}
+
+event: config_changed
+data: {"version":43}
+
+event: blocklist_changed
+data: {"applies_to":"dns","version":8}
+
+event: keepalive
+data: {}
+```
+
+- `keepalive` is sent every 15 s (`ENGINE_SSE_KEEPALIVE_SECONDS`).
+- The scheduler's version watcher emits the change events about once a second, so changes made through the CLI are picked up too.
+- When it gets an event, the engine re-fetches with `If-None-Match`.
+- **Fallback:** if the stream cannot be opened, or drops, the engine polls `/engine/config` and both exports every **30 s** (all cheap 304s while nothing changes) and retries the stream with backoff. Also compare the versions in `hello` with your own, because events sent while you were disconnected are not replayed.
+
+## d. `POST /engine/events`
+
+A batch of at most **5000** events. The body may be gzip-compressed (`Content-Encoding: gzip`), and is capped at **5 MB after decompression** (413 if larger). Each event carries an engine-generated `uuid`, which is the idempotency key, and an ISO-8601 `ts` **with a timezone**.
+
+```json
+{"events": [
+  {"type": "dns_query", "uuid": "7b0c…", "ts": "2026-12-01T10:00:00.123Z",
+   "client_ip": "192.168.1.20", "client_mac": "aa:bb:cc:dd:ee:01",
+   "qname": "ads.example", "qtype": "A", "action": "blocked", "reason": "blocklist",
+   "rule": "ads.example", "upstream": null, "rcode": "NXDOMAIN", "latency_ms": null, "profile": "kids"},
+  {"type": "proxy_request", "uuid": "c41e…", "ts": "2026-12-01T10:00:01Z",
+   "client_ip": "192.168.1.20", "method": "GET", "host": "example.org", "port": 443,
+   "path": "/a?b=c", "status": 200, "bytes_in": 512, "bytes_out": 20480,
+   "intercepted": true, "action": "allowed", "latency_ms": 84.2},
+  {"type": "cert_issued", "uuid": "0f9d…", "ts": "2026-12-01T10:00:01Z",
+   "host": "example.org", "serial": "3a7f…", "not_after": "2027-01-01T00:00:00Z"},
+  {"type": "engine_log", "uuid": "e2aa…", "ts": "2026-12-01T10:00:02Z",
+   "level": "warn", "component": "dns", "message": "upstream 1.1.1.1 timed out"}
+]}
+```
+
+| Type | Rules |
+|---|---|
+| `dns_query` | `action` ∈ `allowed, blocked, rewritten, error`. `qname` is normalised (lower-case, IDN, trailing dot removed); `qtype`/`rcode` are upper-cased. `latency_ms` counts towards upstream stats only when `upstream` is set |
+| `proxy_request` | `action` ∈ `allowed, blocked, error`. **`path` is discarded** unless proxy `log_mode = full_url` (AUDIT #26) |
+| `cert_issued` | report **only newly generated** leaf certificates. `cache_hit: true` is rejected (AUDIT #43) |
+| `engine_log` | `level` ∈ `warn, error` only; debug/info stays local |
+
+Unknown fields and naive timestamps are rejected **per item**. The rest of the batch is still stored, in one transaction.
+
+```json
+{"accepted": 3, "duplicate": 1, "rejected": 1,
+ "errors": [{"index": 4, "uuid": "9e1…", "errors": [{"loc": ["dns_query", "client_ip"], "msg": "…", "type": "value_error"}]}]}
+```
+
+`duplicate` counts UUIDs already stored or repeated within the batch, so **retrying a whole batch after a timeout is always safe**. At most 100 errors are listed. Status codes: 200 (even with rejects); 400 for a bad gzip stream; 413 for over 5 MB or over 5000 events; 422 for a body that is not JSON or not `{"events": [...]}`.
+
+During ingest the API also:
+- updates the hourly rollups;
+- runs adaptive analysis (suspicious TLDs, tracker keywords on label boundaries, NXDOMAIN bursts), creating or updating suggestions but never for dismissed domains or domains already blocklisted;
+- publishes the batch to the UI WebSocket channels `live.dns`, `live.proxy` and `adaptive`.
+
+Recommended engine behaviour: buffer in memory, flush every 1 s or every 2000 events, gzip, retry with backoff, and drop the oldest events if the buffer passes a bound so it never blocks traffic.
+
+## e. `POST /engine/heartbeat`
+
+Send this every 10 s. The engine counts as **online** while the last heartbeat is under 30 s old (`ENGINE_ONLINE_SECONDS`).
+
+```json
+{"engine_version": "5.0.0", "applied_config_version": 42,
+ "applied_blocklist_versions": {"dns": 7, "proxy": 5}, "uptime_seconds": 3600,
+ "components": {"dns_listening": true, "proxy_listening": true, "system_dns_applied": true,
+                "system_proxy_applied": true, "kill_switch_active": false},
+ "counters": {"dns_queries": 10234, "proxy_requests": 5120}, "last_errors": []}
+```
+
+Response: what the API wants the engine to run.
+
+```json
+{"received_at": "2026-12-01T10:00:05Z", "desired": {"config_version": 43, "blocklist_versions": {"dns": 8, "proxy": 5}}}
+```
+
+If `desired` is newer than what is applied, re-fetch. Coming back online is recorded in the audit log as `engine.online`. The scheduler records `engine.offline` once when heartbeats stop, and publishes both transitions on the WS `engine.status` channel.
+
+## f. `GET /engine/status` (dashboard; session, viewer+)
+
+```json
+{"online": true, "last_heartbeat_at": "2026-12-01T10:00:05Z", "seconds_since_heartbeat": 2.1,
+ "engine_version": "5.0.0", "uptime_seconds": 3600, "components": {...}, "counters": {...},
+ "last_errors": [], "applied_config_version": 42, "applied_blocklist_versions": {"dns": 7, "proxy": 5},
+ "desired": {"config_version": 43, "blocklist_versions": {"dns": 8, "proxy": 5}},
+ "drift": [{"field": "config_version", "desired": 43, "actual": 42, "message": "engine has not applied the latest configuration"}]}
+```
+
+Drift checks:
+- applied config and blocklist versions;
+- `system_dns_applied` / `system_proxy_applied` against `/system/settings`;
+- the DNS / proxy listeners against their `enabled` flags;
+- `kill_switch_active` while `kill_switch_mode = off`.
+
+An engine that has never been seen, or is offline, shows a single `engine` drift item.
