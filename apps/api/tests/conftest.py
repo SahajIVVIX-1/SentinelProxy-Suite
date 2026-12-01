@@ -29,6 +29,7 @@ security._hasher = PasswordHash((Argon2Hasher(time_cost=1, memory_cost=1024, par
 security._DUMMY_HASH = security._hasher.hash("dummy-password-for-timing")
 
 TEST_SECRET = "test-session-secret-" + "x" * 32
+ENGINE_TOKEN = "test-engine-token-" + "e" * 32
 ADMIN_PW = "admin-password-123"
 VIEWER_PW = "viewer-password-123"
 
@@ -36,6 +37,8 @@ VIEWER_PW = "viewer-password-123"
 def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
     values: dict[str, Any] = {
         "session_secret": TEST_SECRET,
+        "engine_api_token": ENGINE_TOKEN,
+        "scheduler_enabled": False,  # tests drive scheduler tasks explicitly
         "database_url": f"sqlite+aiosqlite:///{(tmp_path / 'test.db').as_posix()}",
         "data_dir": tmp_path,
         "environment": "test",
@@ -141,4 +144,12 @@ async def admin_client(make_client: ClientFactory, accounts: Accounts) -> httpx.
 async def viewer_client(make_client: ClientFactory, accounts: Accounts) -> httpx.AsyncClient:
     c = make_client("10.0.0.2")
     await do_login(c, "viewer", VIEWER_PW)
+    return c
+
+
+@pytest.fixture
+async def engine_client(make_client: ClientFactory) -> httpx.AsyncClient:
+    """The engine: calls from 127.0.0.1 with the bearer token (no cookies)."""
+    c = make_client("127.0.0.1")
+    c.headers["Authorization"] = f"Bearer {ENGINE_TOKEN}"
     return c

@@ -17,12 +17,33 @@ PUBLIC = {
     ("POST", "/api/v1/auth/login"),
     ("GET", "/api/v1/auth/csrf"),
 }
-ADMIN_PREFIXES = ("/api/v1/users", "/api/v1/mac-allowlist", "/api/v1/audit")
+ADMIN_PREFIXES = (
+    "/api/v1/users",
+    "/api/v1/mac-allowlist",
+    "/api/v1/audit",
+    "/api/v1/logs/export",
+    "/api/v1/system/self-audit",
+)
+# Engine contract routes use the engine guard (bearer token + IP), tested in test_engine_contract.py.
+ENGINE_CONTRACT = {
+    ("GET", "/api/v1/engine/config"),
+    ("GET", "/api/v1/engine/blocklist/export"),
+    ("GET", "/api/v1/engine/stream"),
+    ("POST", "/api/v1/engine/events"),
+    ("POST", "/api/v1/engine/heartbeat"),
+}
 CONFIG_PREFIXES = tuple(
     f"/api/v1/{p}"
     for p in ("config", "dns", "safesearch", "proxy", "policies", "blocklists", "jobs", "adaptive", "system")
 )
-_PARAM_VALUES = {"user_id": "1", "entry_id": "1", "session_id": "abc", "profile_id": "1", "job_id": "nope"}
+_PARAM_VALUES = {
+    "user_id": "1",
+    "entry_id": "1",
+    "session_id": "abc",
+    "profile_id": "1",
+    "job_id": "nope",
+    "client_ip": "192.168.1.1",
+}
 _HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
 
 
@@ -40,8 +61,19 @@ def _all_routes() -> list[tuple[str, str]]:
 
 
 ALL_ROUTES = _all_routes()
-PROTECTED = [r for r in ALL_ROUTES if r not in PUBLIC]
-CONFIG_READS = [r for r in ALL_ROUTES if r[1].startswith(CONFIG_PREFIXES) and r[0] == "GET"]
+PROTECTED = [r for r in ALL_ROUTES if r not in PUBLIC and r not in ENGINE_CONTRACT]
+SESSION_READS = [
+    r
+    for r in ALL_ROUTES
+    if r[0] == "GET"
+    and r[1].startswith(("/api/v1/logs", "/api/v1/stats", "/api/v1/engine/status"))
+    and r[1] != "/api/v1/logs/export"
+]
+CONFIG_READS = [
+    r
+    for r in ALL_ROUTES
+    if r[1].startswith(CONFIG_PREFIXES) and r[0] == "GET" and not r[1].startswith(ADMIN_PREFIXES)
+]
 CONFIG_WRITES = [r for r in ALL_ROUTES if r[1].startswith(CONFIG_PREFIXES) and r[0] != "GET"]
 # Admin-only: everything under users/mac-allowlist/audit, and every config mutation.
 ADMIN_ROUTES = [r for r in ALL_ROUTES if r[1].startswith(ADMIN_PREFIXES)] + CONFIG_WRITES
@@ -52,13 +84,14 @@ def _concrete(path: str) -> str:
 
 
 def test_route_table_is_what_we_expect() -> None:
-    # 4a: 2 health + 7 auth + 8 users + 3 mac + 1 audit = 21; 4b: 45 config operations
-    assert len(ALL_ROUTES) == 66
-    assert set(PUBLIC) <= set(ALL_ROUTES)
-    assert len(PROTECTED) == 62
+    # 4a: 21; 4b: +45 config; 4c: +5 engine contract, +1 engine status, +5 logs, +2 stats, +1 self-audit
+    assert len(ALL_ROUTES) == 80
+    assert set(PUBLIC) <= set(ALL_ROUTES) and set(ALL_ROUTES) >= ENGINE_CONTRACT
+    assert len(PROTECTED) == 71
     assert len(CONFIG_READS) == 18
     assert len(CONFIG_WRITES) == 27
-    assert len(ADMIN_ROUTES) == 39
+    assert len(ADMIN_ROUTES) == 41
+    assert len(SESSION_READS) == 7
 
 
 @pytest.mark.parametrize(("method", "path"), PROTECTED, ids=[f"{m} {p}" for m, p in PROTECTED])
@@ -79,6 +112,12 @@ async def test_viewer_gets_403_on_admin_routes(viewer_client: Any, method: str, 
 async def test_viewer_can_read_all_config(viewer_client: Any, method: str, path: str) -> None:
     res = await viewer_client.request(method, _concrete(path))
     assert res.status_code in (200, 404), res.text  # 404 only for ids that do not exist
+
+
+@pytest.mark.parametrize(("method", "path"), SESSION_READS, ids=[f"{m} {p}" for m, p in SESSION_READS])
+async def test_viewer_can_read_logs_stats_status(viewer_client: Any, method: str, path: str) -> None:
+    res = await viewer_client.request(method, _concrete(path))
+    assert res.status_code == 200, res.text
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(PUBLIC))
