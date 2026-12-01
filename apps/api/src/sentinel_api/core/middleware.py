@@ -46,10 +46,26 @@ class _BodyTooLargeError(HTTPException):
 class SecurityMiddleware:
     """Adds X-Request-ID, security headers, a body size cap and one access-log line per request."""
 
-    def __init__(self, app: ASGIApp, *, max_body_bytes: int, hsts: bool) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        max_body_bytes: int,
+        hsts: bool,
+        large_body_routes: tuple[tuple[str, int], ...] = (),
+    ) -> None:
         self.app = app
         self.max_body_bytes = max_body_bytes
         self.hsts = hsts
+        # (path regex, limit) pairs for the few routes that accept uploads (e.g. 50 MB blocklist files)
+        self.large_body_routes = tuple((re.compile(pattern), limit) for pattern, limit in large_body_routes)
+
+    def _limit_for(self, method: str, path: str) -> int:
+        if method == "POST":
+            for pattern, limit in self.large_body_routes:
+                if pattern.fullmatch(path):
+                    return limit
+        return self.max_body_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -62,14 +78,15 @@ class SecurityMiddleware:
         structlog.contextvars.bind_contextvars(request_id=request_id)
 
         path: str = scope.get("path", "")
+        limit = self._limit_for(scope.get("method", ""), path)
         started = time.perf_counter()
         status_holder = {"status": 500}
         response_started = False
 
         # 1) Reject declared oversize bodies before reading anything.
         declared = _header(scope, b"content-length")
-        if declared is not None and declared.isdigit() and int(declared) > self.max_body_bytes:
-            await self._send_too_large(send, request_id, path)
+        if declared is not None and declared.isdigit() and int(declared) > limit:
+            await self._send_too_large(send, request_id, path, limit)
             self._log(scope, 413, started)
             structlog.contextvars.unbind_contextvars("request_id")
             return
@@ -82,8 +99,8 @@ class SecurityMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.max_body_bytes:
-                    raise _BodyTooLargeError(self.max_body_bytes)
+                if received > limit:
+                    raise _BodyTooLargeError(limit)
             return message
 
         async def send_with_headers(message: Message) -> None:
@@ -100,7 +117,7 @@ class SecurityMiddleware:
             await self.app(scope, limited_receive, send_with_headers)
         except _BodyTooLargeError:
             if not response_started:
-                await self._send_too_large(send, request_id, path)
+                await self._send_too_large(send, request_id, path, limit)
             status_holder["status"] = 413
         finally:
             self._log(scope, status_holder["status"], started)
@@ -115,10 +132,10 @@ class SecurityMiddleware:
         if self.hsts:
             yield _HSTS
 
-    async def _send_too_large(self, send: Send, request_id: str, path: str) -> None:
-        body = json.dumps(
-            error_body("payload_too_large", f"Request body exceeds {self.max_body_bytes} bytes")
-        ).encode("utf-8")
+    async def _send_too_large(self, send: Send, request_id: str, path: str, limit: int) -> None:
+        body = json.dumps(error_body("payload_too_large", f"Request body exceeds {limit} bytes")).encode(
+            "utf-8"
+        )
         headers = [
             (b"content-type", b"application/json"),
             (b"content-length", str(len(body)).encode("ascii")),
