@@ -79,6 +79,11 @@ class ConfigMeta(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=clock.now)
+    # Bumped whenever the effective DNS / proxy blocklist export changes (Step 4c).
+    blocklist_version_dns: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    blocklist_version_proxy: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
 
 class SettingsDocument(Base):

@@ -62,6 +62,34 @@ async def bump_version(db: AsyncSession) -> None:
     )
 
 
+BLOCKLIST_TARGETS: Final = ("dns", "proxy")
+
+
+def targets_for(applies_to: str) -> set[str]:
+    """Which exports an entry with this applies_to appears in."""
+    return {"dns", "proxy"} if applies_to == "both" else {applies_to}
+
+
+async def bump_blocklist(db: AsyncSession, targets: set[str]) -> None:
+    """Bump the per-target blocklist version(s) inside the caller's transaction."""
+    await ensure_meta(db)
+    values: dict[str, Any] = {}
+    if "dns" in targets:
+        values["blocklist_version_dns"] = ConfigMeta.blocklist_version_dns + 1
+    if "proxy" in targets:
+        values["blocklist_version_proxy"] = ConfigMeta.blocklist_version_proxy + 1
+    if values:
+        await db.execute(update(ConfigMeta).where(ConfigMeta.id == 1).values(**values))
+
+
+async def get_versions(db: AsyncSession) -> tuple[int, int, int]:
+    """(config_version, blocklist_version_dns, blocklist_version_proxy)."""
+    meta = await db.get(ConfigMeta, 1, populate_existing=True)
+    if meta is None:
+        return 0, 0, 0
+    return meta.version, meta.blocklist_version_dns, meta.blocklist_version_proxy
+
+
 async def record_change(
     db: AsyncSession,
     *,

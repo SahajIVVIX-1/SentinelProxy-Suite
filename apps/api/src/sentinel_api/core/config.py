@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     # Secrets
     session_secret: SecretStr
     engine_api_token: SecretStr | None = None
+    # Read only so the self-audit can check their strength (they belong to the engine).
+    ca_passphrase: SecretStr | None = None
+    jwt_secret: SecretStr | None = None
 
     # Cookies / sessions
     cookie_secure: bool = False
@@ -66,6 +69,16 @@ class Settings(BaseSettings):
 
     # Networking
     trusted_proxies: str = ""  # comma-separated IPs/CIDRs whose X-Forwarded-For is honored
+    # Engine <-> API: peers allowed to call /api/v1/engine/* (plus the bearer ENGINE_API_TOKEN).
+    engine_allowed_ips: str = "127.0.0.1,::1"
+    # Origins allowed to open the UI WebSocket (/api/v1/ws). Comma-separated, exact match.
+    allowed_origins: str = "https://sentinel.local,http://localhost:5173,http://127.0.0.1:5173"
+
+    # Engine liveness and streams
+    engine_online_seconds: int = Field(default=30, ge=5, le=3600)
+    engine_sse_keepalive_seconds: float = Field(default=15.0, gt=0, le=300)
+    # In-process scheduler (source refresh, retention, rollups, engine offline detection).
+    scheduler_enabled: bool = True
 
     # Login rate limiting
     login_window_minutes: int = Field(default=15, ge=1)
@@ -90,6 +103,7 @@ class Settings(BaseSettings):
         _check_secret("ENGINE_API_TOKEN", self.engine_api_token, required=False)
         # Parse eagerly so bad values fail at startup, not on the first request.
         _ = self.trusted_proxy_networks
+        _ = self.engine_allowed_networks
         return self
 
     @property
@@ -97,6 +111,14 @@ class Settings(BaseSettings):
         if self.database_url:
             return self.database_url
         return f"sqlite+aiosqlite:///{(self.data_dir / 'sentinel.db').as_posix()}"
+
+    @cached_property
+    def engine_allowed_networks(self) -> tuple[IPNetwork, ...]:
+        return _parse_networks(self.engine_allowed_ips, "ENGINE_ALLOWED_IPS")
+
+    @cached_property
+    def allowed_origin_set(self) -> frozenset[str]:
+        return frozenset(o.strip().rstrip("/").lower() for o in self.allowed_origins.split(",") if o.strip())
 
     @cached_property
     def trusted_proxy_networks(self) -> tuple[IPNetwork, ...]:
@@ -109,6 +131,18 @@ class Settings(BaseSettings):
                 except ValueError as exc:
                     raise ValueError(f"TRUSTED_PROXIES contains an invalid IP/CIDR: {item!r}") from exc
         return tuple(networks)
+
+
+def _parse_networks(raw: str, name: str) -> tuple[IPNetwork, ...]:
+    networks: list[IPNetwork] = []
+    for item in raw.split(","):
+        item = item.strip()
+        if item:
+            try:
+                networks.append(ipaddress.ip_network(item, strict=False))
+            except ValueError as exc:
+                raise ValueError(f"{name} contains an invalid IP/CIDR: {item!r}") from exc
+    return tuple(networks)
 
 
 def load_settings(**overrides: object) -> Settings:

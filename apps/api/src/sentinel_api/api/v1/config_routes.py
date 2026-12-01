@@ -325,6 +325,7 @@ async def sync_source(
         ctx=ctx,
         work_dir=settings.data_dir / "tmp",
         fetcher=getattr(request.app.state, "blocklist_fetcher", None),
+        notify=request.app.state.hub.publish,
     )
     return JobOut.model_validate(job)
 
@@ -350,7 +351,14 @@ async def import_source_file(
     if not await run_in_threadpool(_copy_limited, file.file, dest, blocklist_service.MAX_IMPORT_BYTES):
         raise AppError(413, "payload_too_large", "Import file exceeds 50 MB")
     job = await blocklist_service.start_import(
-        db, _runner(request), _maker(request), source_id, dest, actor=p.user, ctx=ctx
+        db,
+        _runner(request),
+        _maker(request),
+        source_id,
+        dest,
+        actor=p.user,
+        ctx=ctx,
+        notify=request.app.state.hub.publish,
     )
     return JobOut.model_validate(job)
 

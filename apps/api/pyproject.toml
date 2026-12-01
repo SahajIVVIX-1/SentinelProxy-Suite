@@ -19,6 +19,7 @@ dependencies = [
     "tzdata>=2026.6",
     "python-multipart>=0.0.34",
     "idna>=3.20",
+    "cryptography>=50.0.2",
 ]
 
 [project.scripts]
@@ -47,7 +48,11 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra --strict-markers"
-filterwarnings = ["error::DeprecationWarning:sentinel_api.*"]
+filterwarnings = [
+    "error::DeprecationWarning:sentinel_api.*",
+    # Starlette's TestClient (used only for WebSocket tests) nags about its httpx backend
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
 
 [tool.coverage.run]
 source = ["sentinel_api"]

@@ -22,7 +22,7 @@ from sentinel_api.models.audit_event import AuditResult
 from sentinel_api.models.mac_allowlist import MacAllowlistEntry
 from sentinel_api.models.user import Role, User
 from sentinel_api.services import audit_service
-from sentinel_api.services.config_service import bump_version
+from sentinel_api.services.config_service import bump_blocklist, bump_version
 from sentinel_api.services.context import CLI_CONTEXT
 from sentinel_api.services.legacy_config_import import ConfigImportReport, import_config
 from sentinel_api.services.mac_service import InvalidMacError, normalize_mac
@@ -175,6 +175,8 @@ async def import_legacy(
     report.config = config_report
     if config_report.changed:
         await bump_version(db)  # the whole legacy import is ONE configuration change
+        if config_report.blocklist_imported:
+            await bump_blocklist(db, {"dns", "proxy"})
 
     audit_service.record(
         db,

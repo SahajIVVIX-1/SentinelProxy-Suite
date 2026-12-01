@@ -8,7 +8,7 @@ rows not seen in this run are deleted, so the source is never empty mid-sync. Co
 from __future__ import annotations
 
 import contextlib
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -35,7 +35,7 @@ from sentinel_api.schemas.config import (
     SourceUpdate,
 )
 from sentinel_api.services import fetch
-from sentinel_api.services.config_service import diff, record_change
+from sentinel_api.services.config_service import bump_blocklist, diff, record_change, targets_for
 from sentinel_api.services.context import RequestContext
 from sentinel_api.services.jobs import JobRunner
 
@@ -115,6 +115,8 @@ async def update_source(
         ).all():
             entry.applies_to = source.applies_to
     source.updated_at = clock.now()
+    if "applies_to" in changes or "enabled" in changes:
+        await bump_blocklist(db, targets_for(str(before["applies_to"])) | targets_for(str(source.applies_to)))
     await _flush(db, "source_exists", "A source with this name exists")
     await record_change(
         db,
@@ -140,7 +142,9 @@ async def delete_source(db: AsyncSession, source_id: int, *, actor: User, ctx: R
     if await _active_job(db, source_id) is not None:
         raise AppError(409, "job_active", "A job is running for this source; wait for it to finish")
     details = {"name": source.name, "entries": source.entry_count}
+    targets = targets_for(str(source.applies_to))
     await db.delete(source)  # entries cascade
+    await bump_blocklist(db, targets)
     await record_change(
         db,
         actor=actor,
@@ -243,6 +247,8 @@ async def add_custom_entries(
         result = await db.execute(stmt)
         added += int(getattr(result, "rowcount", 0) or 0)
     already = len(domains) - added
+    if added:
+        await bump_blocklist(db, targets_for(data.applies_to.value))
     if added and audit:
         await record_change(
             db,
@@ -282,6 +288,7 @@ async def remove_custom_entries(
         removed += int(getattr(result, "rowcount", 0) or 0)
         not_found += len(set(chunk) - matched)
     if removed:
+        await bump_blocklist(db, {"dns", "proxy"})
         await record_change(
             db,
             actor=actor,
@@ -364,12 +371,39 @@ async def list_jobs(
     return list(items), int(total)
 
 
-async def _create_job(db: AsyncSession, *, job_type: str, source: BlocklistSource, actor: User) -> Job:
+Notify = Callable[[str, dict[str, Any]], None]
+
+
+def _notify(
+    notify: Notify | None,
+    job_id: str,
+    source_id: int,
+    status: str,
+    counts: dict[str, int] | None = None,
+    error: str | None = None,
+) -> None:
+    """Publish a job status change on the 'jobs' channel (best effort, never raises)."""
+    if notify is None:
+        return
+    with contextlib.suppress(Exception):
+        notify(
+            "jobs",
+            {
+                "job_id": job_id,
+                "source_id": source_id,
+                "status": status,
+                "counts": counts or {},
+                "error": error,
+            },
+        )
+
+
+async def _create_job(db: AsyncSession, *, job_type: str, source: BlocklistSource, actor: User | None) -> Job:
     job = Job(
         type=job_type,
         status=JobStatus.QUEUED,
         source_id=source.id,
-        created_by_user_id=actor.id,
+        created_by_user_id=actor.id if actor else None,  # None = started by the scheduler
         counts={},
         progress=0.0,
         created_at=clock.now(),
@@ -389,10 +423,11 @@ async def start_sync(
     sessionmaker: async_sessionmaker[AsyncSession],
     source_id: int,
     *,
-    actor: User,
+    actor: User | None,
     ctx: RequestContext,
     work_dir: Path,
     fetcher: Any = None,
+    notify: Notify | None = None,
 ) -> Job:
     source = await get_source(db, source_id)
     if not source.url:
@@ -409,8 +444,10 @@ async def start_sync(
             work_dir=work_dir,
             ctx=ctx,
             fetcher=fetcher,
+            notify=notify,
         )
     )
+    _notify(notify, job.id, source.id, "queued")
     return job
 
 
@@ -423,6 +460,7 @@ async def start_import(
     *,
     actor: User,
     ctx: RequestContext,
+    notify: Notify | None = None,
 ) -> Job:
     source = await get_source(db, source_id)
     try:
@@ -441,8 +479,10 @@ async def start_import(
             work_dir=upload_path.parent,
             ctx=ctx,
             fetcher=None,
+            notify=notify,
         )
     )
+    _notify(notify, job.id, source.id, "queued")
     return job
 
 
@@ -456,6 +496,7 @@ async def _run_job(
     work_dir: Path,
     ctx: RequestContext,
     fetcher: Any,
+    notify: Notify | None = None,
 ) -> None:
     path = file_path or work_dir / f"{job_id}.download"
     try:
@@ -463,6 +504,7 @@ async def _run_job(
             job = await get_job(db, job_id)
             job.status, job.started_at = JobStatus.RUNNING, clock.now()
             await db.commit()
+        _notify(notify, job_id, source_id, "running")
         if url is not None:
             await anyio.Path(work_dir).mkdir(parents=True, exist_ok=True)
             await (fetcher or fetch.download)(url, path)
@@ -484,6 +526,7 @@ async def _run_job(
                 None,
             )
             if counts.added or counts.removed:
+                await bump_blocklist(db, targets_for(str(source.applies_to)))
                 await record_change(
                     db,
                     actor=actor,
@@ -494,6 +537,7 @@ async def _run_job(
                     details={**counts.as_dict(), "job_id": job_id, "invalid_samples": counts.invalid_samples},
                 )
             await db.commit()
+        _notify(notify, job_id, source_id, "succeeded", counts.as_dict())
     except Exception as exc:  # job failures are recorded, never raised into the event loop
         message = (
             str(exc)
@@ -510,6 +554,7 @@ async def _run_job(
             if failed_source is not None:
                 failed_source.last_status, failed_source.last_error = "failed", message[:500]
             await db.commit()
+        _notify(notify, job_id, source_id, "failed", error=message[:500])
     finally:
         with contextlib.suppress(OSError):
             await anyio.Path(path).unlink(missing_ok=True)
