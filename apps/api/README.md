@@ -1,6 +1,6 @@
 # sentinel-api: SentinelProxy control plane
 
-FastAPI service for authentication, users, the MAC allowlist and the audit trail. It's separate from the engine (`apps/engine`). It never touches system DNS, proxy or firewall settings, so it's always safe to run.
+FastAPI control plane: the **single source of truth for configuration** (DNS, SafeSearch, proxy, policies, blocklists, adaptive blocking, system settings) plus authentication, users, the MAC allowlist and the audit trail. See [docs/architecture.md](../../docs/architecture.md) for the control-plane/data-plane rule, and [docs/api-migration.md](../../docs/api-migration.md) for the v1 → v2 route map. It's separate from the engine (`apps/engine`). It never touches system DNS, proxy or firewall settings, so it's always safe to run.
 
 - Python 3.12, managed with [uv](https://docs.astral.sh/uv/)
 - FastAPI + SQLAlchemy 2 (async) + aiosqlite, Alembic migrations
@@ -37,7 +37,7 @@ Interactive docs: <http://127.0.0.1:8000/api/docs> (disable with `DOCS_ENABLED=f
 |---|---|
 | `db upgrade` | `alembic upgrade head` on the configured database |
 | `create-admin [--username U] [--update]` | Create an admin (policy enforced). `--update` resets an existing user's password, makes it an admin and revokes its sessions |
-| `import-legacy --data-dir <path>` | Import users and the MAC allowlist from the v1 engine's `users.db`, opened **read-only**. Idempotent. bcrypt hashes are kept (re-hashed to Argon2id on login). Users with plaintext passwords are imported without a usable password and must be reset. Old roles: `admin`→`admin`, anything else→`viewer`. Usernames that don't fit the new policy, and orphaned MAC rows, are skipped and reported. Hashes are never printed |
+| `import-legacy --data-dir <path>` | Import from the v1 engine, opening every old file **read-only**. Idempotent and additive: v2 edits are never overwritten. **Users and MACs** from `users.db`: bcrypt hashes kept (re-hashed to Argon2id on login); plaintext passwords become "must reset"; roles `admin`→`admin`, anything else→`viewer`. **DNS** from `dns/config.json` and `custom-upstreams.txt` (v1's default upstreams if missing). **Policies** from `dns/policies.json` (schedules converted). **Adaptive** settings and suggestions from `dns/adaptive-suggestions.json`. **Blocklist** entries from `blocklist.db`, streamed in chunks. Invalid items are listed in `data/import-reports/legacy-import-*.txt`. The whole import bumps `config_version` once. Hashes are never printed |
 | `export-openapi [--output F]` | Write the OpenAPI schema (default `apps/api/openapi.json`, which the web client will be generated from) |
 
 ## Endpoints (`/api/v1`)
@@ -45,13 +45,20 @@ Interactive docs: <http://127.0.0.1:8000/api/docs> (disable with `DOCS_ENABLED=f
 | Method | Path | Access |
 |---|---|---|
 | GET | `/health` | public |
-| GET | `/health/ready` | session (checks the DB) |
+| GET | `/health/ready` | public (DB check; status only) |
 | POST | `/auth/login` | public (rate-limited) |
 | GET | `/auth/csrf` | public (token is `null` without a session) |
 | POST | `/auth/logout` · GET `/auth/me` · GET `/auth/sessions` · DELETE `/auth/sessions/{id}` · POST `/auth/change-password` | session |
 | GET/POST | `/users` · GET/PATCH/DELETE `/users/{id}` · POST `/users/{id}/reset-password` · GET/DELETE `/users/{id}/sessions` | admin |
 | GET/POST | `/mac-allowlist` · DELETE `/mac-allowlist/{id}` | admin |
 | GET | `/audit/events?actor=&action=&from=&to=&result=` | admin |
+| GET | `/config/version` · `/config/snapshot` | session (viewer+) |
+| GET / PATCH | `/dns/settings` · `/proxy/settings` · `/adaptive/settings` · `/system/settings` · `/safesearch` | GET: viewer+, PATCH: admin |
+| GET / POST / PATCH / DELETE | `/dns/upstreams` · `/safesearch/rewrites` · `/policies/profiles` · `/policies/assignments` · `/blocklists/sources` | GET: viewer+, writes: admin |
+| POST | `/blocklists/sources/{id}/sync` · `/blocklists/sources/{id}/import` (multipart ≤ 50 MB) | admin, returns a job (202) |
+| GET / POST | `/blocklists/entries` · POST `/blocklists/entries/remove` · DELETE `/blocklists/entries/{id}` · GET `/blocklists/stats` | GET: viewer+, writes: admin |
+| GET | `/jobs` · `/jobs/{id}` | viewer+ |
+| GET / POST | `/adaptive/suggestions` · POST `/adaptive/suggestions/{id}/accept` and `/dismiss` | GET: viewer+, POST: admin |
 
 List endpoints take `limit` (default 50, silently capped at 500) and `offset`, and return `{items, total, limit, offset}`.
 Every error has the shape `{"error": {"code": str, "message": str, "details": any}}`.
@@ -86,6 +93,8 @@ Read from the process environment and the repo-root `.env`.
 - **Audit:** every security-relevant action writes an event server-side: actor (from the session, never from headers), action, target, IP, user agent, request id, result, timestamp and JSON details. Denied admin access is recorded too.
 - **HTTP hardening:** security headers (CSP `default-src 'none'`, `nosniff`, `X-Frame-Options: DENY`, `no-referrer`, `Cache-Control: no-store`, HSTS when Secure), a 1 MB body limit (declared and streamed), an `X-Request-ID` on every response, and a structured access log (path only, no query strings or bodies). Validation errors never echo request values, so passwords can't leak back.
 - **Database:** SQLite in WAL mode with `foreign_keys=ON` and `busy_timeout=5000`; sessions and MAC entries cascade when a user is deleted.
+- **Configuration changes:** every change is validated by a strict pydantic model (unknown fields rejected), writes an audit event (actor from the session), and bumps the global `config_version` exactly once in the same transaction. No-op changes do neither. Viewers can read all configuration; only admins can change it.
+- **Blocklist URL sync (SSRF guard):** http/https only, every resolved IP must be public, the connection is pinned to the vetted IP, redirects are re-checked (max 3), 30 s timeout and a 50 MB cap. Imports and syncs run as background jobs, at most one active per source.
 
 ## Development
 
