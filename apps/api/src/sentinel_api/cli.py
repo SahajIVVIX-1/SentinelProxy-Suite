@@ -133,7 +133,9 @@ def import_legacy_cmd(
         engine = create_engine(settings.resolved_database_url)
         try:
             async with create_sessionmaker(engine)() as db:
-                report = await import_legacy(db, folder.resolve())
+                report = await import_legacy(
+                    db, folder.resolve(), report_dir=settings.data_dir / "import-reports"
+                )
         finally:
             await engine.dispose()
         typer.echo(f"Legacy users found:              {report.users_found}")
@@ -147,6 +149,33 @@ def import_legacy_cmd(
         typer.echo(f"MAC entries already present:     {report.macs_already_present}")
         for reason in report.skipped:
             typer.echo(f"Skipped: {reason}")
+        cfg = report.config
+        if cfg is not None:
+            typer.echo("--- configuration")
+            typer.echo(f"DNS settings:                    {cfg.dns_settings}")
+            typer.echo(f"SafeSearch:                      {cfg.safesearch}")
+            typer.echo(f"Adaptive settings:               {cfg.adaptive_settings}")
+            typer.echo(f"DNS upstreams imported/present:  {cfg.upstreams_imported}/{cfg.upstreams_present}")
+            typer.echo(f"Profiles created/updated:        {cfg.profiles_created}/{cfg.profiles_updated}")
+            typer.echo(
+                f"Device assignments imp/present:  {cfg.assignments_imported}/{cfg.assignments_present}"
+            )
+            typer.echo(
+                f"Adaptive suggestions imported:   {cfg.suggestions_imported}"
+                f" (+{cfg.ignored_imported} ignored)"
+            )
+            typer.echo(f"Adaptive suggestions present:    {cfg.suggestions_present}")
+            typer.echo(f"Blocklist rows read:             {cfg.blocklist_rows}")
+            typer.echo(f"Blocklist entries imported:      {cfg.blocklist_imported}")
+            typer.echo(f"Blocklist entries present:       {cfg.blocklist_present}")
+            typer.echo(f"Blocklist invalid (skipped):     {cfg.blocklist_invalid}")
+            typer.echo(f"Blocklist sources created:       {cfg.sources_created}")
+            for note in cfg.notes:
+                typer.echo(f"Note: {note}")
+            if cfg.skipped:
+                typer.echo(f"Config items skipped:            {len(cfg.skipped)}")
+        if report.skipped_report is not None:
+            typer.echo(f"Skipped-items report: {report.skipped_report}")
 
     try:
         asyncio.run(run())

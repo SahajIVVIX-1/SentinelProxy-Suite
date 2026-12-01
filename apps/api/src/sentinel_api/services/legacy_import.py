@@ -22,7 +22,9 @@ from sentinel_api.models.audit_event import AuditResult
 from sentinel_api.models.mac_allowlist import MacAllowlistEntry
 from sentinel_api.models.user import Role, User
 from sentinel_api.services import audit_service
+from sentinel_api.services.config_service import bump_version
 from sentinel_api.services.context import CLI_CONTEXT
+from sentinel_api.services.legacy_config_import import ConfigImportReport, import_config
 from sentinel_api.services.mac_service import InvalidMacError, normalize_mac
 
 LEGACY_DB_NAME = "users.db"
@@ -40,6 +42,8 @@ class LegacyImportReport:
     macs_imported: int = 0
     macs_already_present: int = 0
     skipped: list[str] = field(default_factory=list)  # human-readable reasons, no secrets
+    config: ConfigImportReport | None = None
+    skipped_report: Path | None = None  # file listing every skipped item (users, MACs, config, domains)
 
 
 def map_role(legacy_role: str | None) -> Role:
@@ -83,7 +87,10 @@ def _read_legacy(db_path: Path) -> tuple[list[sqlite3.Row], list[sqlite3.Row]]:
         conn.close()
 
 
-async def import_legacy(db: AsyncSession, data_dir: Path) -> LegacyImportReport:
+async def import_legacy(
+    db: AsyncSession, data_dir: Path, report_dir: Path | None = None
+) -> LegacyImportReport:
+    """Import users + MAC allowlist, then v1 configuration. `report_dir` receives the skipped-items file."""
     report = LegacyImportReport()
     legacy_users, legacy_macs = _read_legacy(data_dir / LEGACY_DB_NAME)
     report.users_found = len(legacy_users)
@@ -164,6 +171,11 @@ async def import_legacy(db: AsyncSession, data_dir: Path) -> LegacyImportReport:
         )
         report.macs_imported += 1
 
+    config_report = await import_config(db, data_dir)
+    report.config = config_report
+    if config_report.changed:
+        await bump_version(db)  # the whole legacy import is ONE configuration change
+
     audit_service.record(
         db,
         action="legacy.import",
@@ -177,8 +189,21 @@ async def import_legacy(db: AsyncSession, data_dir: Path) -> LegacyImportReport:
             "users_without_usable_password": report.users_without_usable_password,
             "macs_imported": report.macs_imported,
             "macs_already_present": report.macs_already_present,
-            "skipped": len(report.skipped),
+            "skipped": len(report.skipped) + len(config_report.skipped),
+            "config": config_report.counts(),
         },
     )
     await db.commit()
+    report.skipped_report = _write_skipped_report(report, report_dir)
     return report
+
+
+def _write_skipped_report(report: LegacyImportReport, report_dir: Path | None) -> Path | None:
+    lines = list(report.skipped) + (list(report.config.skipped) if report.config else [])
+    if not lines or report_dir is None:
+        return None
+    report_dir.mkdir(parents=True, exist_ok=True)
+    path = report_dir / f"legacy-import-{clock.now().strftime('%Y%m%dT%H%M%SZ')}.txt"
+    header = f"# sentinel-api import-legacy: {len(lines)} skipped item(s). Hashes/secrets are never listed.\n"
+    path.write_bytes((header + "\n".join(lines) + "\n").encode("utf-8"))
+    return path
