@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/errors";
+import { useConfigEvents } from "@/hooks/use-config-events";
 import { useMe } from "@/queries/auth";
 import { Brand, Sidebar, SidebarNav } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -27,6 +28,7 @@ export function AppLayout() {
     const [navOpen, setNavOpen] = useState(false);
     const [commandOpen, setCommandOpen] = useState(false);
     const [commandLoaded, setCommandLoaded] = useState(false);
+    useConfigEvents(me.data?.user.username);
 
     useEffect(() => {
         if (commandLoaded) return;

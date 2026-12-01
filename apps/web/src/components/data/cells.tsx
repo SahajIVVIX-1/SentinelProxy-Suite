@@ -70,17 +70,22 @@ export function ActionBadge({ action, className }: { action: string; className?:
     return <ToneBadge tone={actionTone(action)} label={action} className={className} />;
 }
 
+/** "built-in" → "Built-in" (CSS `capitalize` would make it "Built-In"). */
+export function sentenceCase(text: string): string {
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+}
+
 export function ToneBadge({ tone, label, className }: { tone: Tone; label: string; className?: string }) {
     return (
         <span
             className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap capitalize",
+                "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
                 TONE_CLASSES[tone],
                 className,
             )}
         >
             <span className={cn("size-1.5 rounded-full", TONE_DOT[tone])} aria-hidden />
-            {label}
+            {sentenceCase(label)}
         </span>
     );
 }

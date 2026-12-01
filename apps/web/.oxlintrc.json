@@ -24,6 +24,12 @@
         "roles": ["region", "tabpanel"],
         "tags": ["section"]
       }
+    ],
+    "react/no-unstable-nested-components": [
+      "warn",
+      {
+        "allowAsProps": true
+      }
     ]
   },
   "ignorePatterns": ["dist", "coverage", "src/lib/api/schema.d.ts", "playwright-report", "test-results"],

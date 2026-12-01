@@ -38,7 +38,7 @@ createRoot(root).render(
         <QueryClientProvider client={queryClient}>
             <TooltipProvider delayDuration={300}>
                 <RouterProvider router={router} />
-                <Toaster richColors closeButton position="bottom-right" />
+                <Toaster closeButton expand visibleToasts={3} position="bottom-right" />
             </TooltipProvider>
         </QueryClientProvider>
     </StrictMode>,

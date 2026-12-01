@@ -13,6 +13,7 @@ import { useTheme } from "@/hooks/use-theme";
 import type { User } from "@/lib/api/types";
 import { useLogout } from "@/queries/auth";
 import { EnginePill } from "./engine-pill";
+import { JobsIndicator } from "./jobs-indicator";
 
 export function Topbar({
     user,
@@ -52,6 +53,7 @@ export function Topbar({
             </button>
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
                 <EnginePill />
+                <JobsIndicator />
                 <Button
                     variant="ghost"
                     size="icon"

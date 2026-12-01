@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@source not "../test-results";
+@source not "../playwright-report";
+@source not "../coverage";
+
 @custom-variant dark (&:is(.dark *));
 
 /*
