@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sentinel_api.core.clock import clock
 from sentinel_api.core.config import Settings
 from sentinel_api.core.errors import AppError
+from sentinel_api.models.audit_event import AuditEvent
 from sentinel_api.models.config import BlocklistSource, Job, JobStatus
 from sentinel_api.models.events import (
     CertEvent,
@@ -104,14 +105,32 @@ class Scheduler:
 
     async def check_versions(self) -> list[str]:
         """Publish config_changed / blocklist_changed when versions move. Returns what was published."""
+        first_run = self.versions.config < 0
+        latest: AuditEvent | None = None
         async with self.sessionmaker() as db:
             config, dns, proxy = await get_versions(db)
+            if not first_run and config != self.versions.config:
+                # Who made the (most recent) change, for "Settings updated by <actor>" in the UI.
+                latest = await db.scalar(
+                    select(AuditEvent)
+                    .where(AuditEvent.action.like("config.%"))
+                    .order_by(AuditEvent.id.desc())
+                    .limit(1)
+                )
         published: list[str] = []
-        first_run = self.versions.config < 0
         if not first_run and config != self.versions.config:
             payload: dict[str, object] = {"version": config}
             self.hub.publish(ENGINE_CHANNEL, {"event": "config_changed", **payload})
-            self.hub.publish("config", {"event": "config_changed", **payload})
+            self.hub.publish(
+                "config",
+                {
+                    "event": "config_changed",
+                    **payload,
+                    "actor": latest.actor_username if latest else None,
+                    "action": latest.action if latest else None,
+                    "target_type": latest.target_type if latest else None,
+                },
+            )
             published.append("config_changed")
         for target, current, previous in (
             ("dns", dns, self.versions.dns),

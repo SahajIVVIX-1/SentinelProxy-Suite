@@ -26,6 +26,15 @@ class UserOut(BaseModel):
     has_password: bool = Field(description="False when the account has no usable password and must be reset")
 
 
+class UserAdminOut(UserOut):
+    """Admin view: adds live session count and the legacy-hash warning (never the hash itself)."""
+
+    active_sessions: int = 0
+    legacy_bcrypt: bool = Field(
+        False, description="True while the stored hash is a v1 bcrypt hash (re-hashed on next login)"
+    )
+
+
 class UserCreate(BaseModel):
     username: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=1, max_length=256)

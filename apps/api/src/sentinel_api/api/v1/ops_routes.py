@@ -171,7 +171,7 @@ async def engine_logs(
 
 @logs_router.get(
     "/export",
-    summary="(admin) Streamed CSV / NDJSON export, max 1,000,000 rows; audited",
+    summary="(admin) Streamed CSV / NDJSON export, same filters as /logs/dns|proxy; max 1M rows; audited",
     responses={200: {"content": {"text/csv": {}, "application/x-ndjson": {}}}},
 )
 async def export_logs(
@@ -183,8 +183,29 @@ async def export_logs(
     format_: Annotated[Literal["csv", "ndjson"], Query(alias="format")] = "csv",
     from_: From = None,
     to: To = None,
+    client_ip: Str64 = None,
+    client_mac: Str64 = None,
+    domain: Str253 = None,
+    action: Str64 = None,
+    qtype: Annotated[str | None, Query(max_length=64, description="DNS only")] = None,
+    method: Annotated[str | None, Query(max_length=64, description="Proxy only")] = None,
+    reason: Str64 = None,
 ) -> StreamingResponse:
-    filters = _filters(from_, to)
+    filters = _filters(
+        from_, to, client_ip, client_mac, domain, action, qtype if kind == "dns" else method, reason
+    )
+    applied = {
+        k: v
+        for k, v in {
+            "client_ip": filters.client_ip,
+            "client_mac": client_mac,
+            "domain": domain,
+            "action": action,
+            "qtype" if kind == "dns" else "method": filters.kind,
+            "reason": reason,
+        }.items()
+        if v
+    }
     audit_service.record(
         db,
         action="logs.export",
@@ -198,6 +219,7 @@ async def export_logs(
             "format": format_,
             "from": from_.isoformat() if from_ else None,
             "to": to.isoformat() if to else None,
+            "filters": applied,
             "max_rows": logs_service.MAX_EXPORT_ROWS,
         },
     )

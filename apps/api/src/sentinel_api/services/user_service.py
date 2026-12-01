@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
+from datetime import timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -10,9 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_api.core import security
 from sentinel_api.core.clock import clock
+from sentinel_api.core.config import Settings
 from sentinel_api.core.errors import AppError
 from sentinel_api.models.audit_event import AuditResult
+from sentinel_api.models.session import UserSession
 from sentinel_api.models.user import Role, User
+from sentinel_api.schemas.user import UserAdminOut
 from sentinel_api.services import audit_service
 from sentinel_api.services.auth_service import Principal, revoke_user_sessions
 from sentinel_api.services.context import RequestContext
@@ -216,3 +221,32 @@ async def revoke_all_sessions(
     )
     await db.commit()
     return revoked
+
+
+async def admin_views(db: AsyncSession, settings: Settings, users: Sequence[User]) -> list[UserAdminOut]:
+    """UserAdminOut for each user: active (unrevoked, unexpired, not idle) session counts in one query."""
+    now = clock.now()
+    idle_cutoff = now - timedelta(minutes=settings.session_idle_minutes)
+    ids = [u.id for u in users]
+    counts: dict[int, int] = {}
+    if ids:
+        rows = await db.execute(
+            select(UserSession.user_id, func.count(UserSession.id))
+            .where(
+                UserSession.user_id.in_(ids),
+                UserSession.revoked_at.is_(None),
+                UserSession.expires_at > now,
+                UserSession.last_seen_at > idle_cutoff,
+            )
+            .group_by(UserSession.user_id)
+        )
+        counts = {int(uid): int(n) for uid, n in rows.all()}
+    return [
+        UserAdminOut.model_validate(u).model_copy(
+            update={
+                "active_sessions": counts.get(u.id, 0),
+                "legacy_bcrypt": bool(u.password_hash and u.password_hash.startswith("$2")),
+            }
+        )
+        for u in users
+    ]

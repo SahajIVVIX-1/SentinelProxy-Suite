@@ -9,7 +9,7 @@ from sentinel_api.api.v1.auth import session_out
 from sentinel_api.models.user import Role
 from sentinel_api.schemas.auth import SessionOut
 from sentinel_api.schemas.common import Page, PageParams, page_params
-from sentinel_api.schemas.user import PasswordReset, UserCreate, UserOut, UserUpdate
+from sentinel_api.schemas.user import PasswordReset, UserAdminOut, UserCreate, UserOut, UserUpdate
 from sentinel_api.services import auth_service, user_service
 
 router = APIRouter(prefix="/users", tags=["users (admin)"])
@@ -17,17 +17,21 @@ router = APIRouter(prefix="/users", tags=["users (admin)"])
 PageDep = Annotated[PageParams, Depends(page_params)]
 
 
-@router.get("", response_model=Page[UserOut])
+@router.get("", response_model=Page[UserAdminOut])
 async def list_users(
     _: AdminDep,
     db: DbDep,
+    settings: SettingsDep,
     page: PageDep,
     role: Role | None = None,
     q: Annotated[str | None, Query(max_length=32, description="Username contains")] = None,
-) -> Page[UserOut]:
+) -> Page[UserAdminOut]:
     items, total = await user_service.list_users(db, limit=page.limit, offset=page.offset, role=role, q=q)
     return Page(
-        items=[UserOut.model_validate(u) for u in items], total=total, limit=page.limit, offset=page.offset
+        items=await user_service.admin_views(db, settings, items),
+        total=total,
+        limit=page.limit,
+        offset=page.offset,
     )
 
 
@@ -39,9 +43,9 @@ async def create_user(body: UserCreate, principal: AdminDep, db: DbDep, ctx: Ctx
     return UserOut.model_validate(user)
 
 
-@router.get("/{user_id}", response_model=UserOut)
-async def get_user(user_id: int, _: AdminDep, db: DbDep) -> UserOut:
-    return UserOut.model_validate(await user_service.get_user(db, user_id))
+@router.get("/{user_id}", response_model=UserAdminOut)
+async def get_user(user_id: int, _: AdminDep, db: DbDep, settings: SettingsDep) -> UserAdminOut:
+    return (await user_service.admin_views(db, settings, [await user_service.get_user(db, user_id)]))[0]
 
 
 @router.patch(
