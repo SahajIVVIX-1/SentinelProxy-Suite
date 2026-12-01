@@ -138,11 +138,27 @@ async def test_snapshot_is_complete_valid_and_versioned(admin_client: Any, viewe
 
 
 def test_migration_seed_equals_seed_module() -> None:
-    path = next((API_ROOT / "alembic" / "versions").glob("*_0002_*.py"))
-    spec = importlib.util.spec_from_file_location("mig0002", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    assert safesearch_rewrites() == module.SEED_SAFESEARCH_REWRITES
-    assert [{**p, **PROFILE_COMMON} for p in BUILTIN_PROFILES] == module.SEED_PROFILES
-    assert Path(path).name.startswith("20261201_0002")
+    def load(rev: str) -> Any:
+        path = next((API_ROOT / "alembic" / "versions").glob(f"*_{rev}_*.py"))
+        spec = importlib.util.spec_from_file_location(f"mig{rev}", path)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    m2, m3 = load("0002"), load("0003")
+    # 0002 + 0003 together seed exactly what services/seed.py describes, without overlap
+    hosts2 = {r["host"] for r in m2.SEED_SAFESEARCH_REWRITES}
+    hosts3 = {r["host"] for r in m3.SEED_SAFESEARCH_REWRITES_0003}
+    assert not hosts2 & hosts3
+    combined = sorted(
+        [*m2.SEED_SAFESEARCH_REWRITES, *m3.SEED_SAFESEARCH_REWRITES_0003], key=lambda r: r["host"]
+    )
+    assert combined == sorted(safesearch_rewrites(), key=lambda r: r["host"])
+    assert [{**p, **PROFILE_COMMON} for p in BUILTIN_PROFILES] == m2.SEED_PROFILES
+    from sentinel_api.services.seed import GOOGLE_DOMAINS
+
+    assert len(GOOGLE_DOMAINS) == 187 and GOOGLE_DOMAINS[0] == "google.com"
+    assert Path(next((API_ROOT / "alembic" / "versions").glob("*_0003_*.py"))).name.startswith(
+        "20261201_0003"
+    )
