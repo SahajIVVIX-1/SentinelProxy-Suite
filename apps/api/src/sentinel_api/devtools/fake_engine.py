@@ -23,11 +23,14 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
 from sentinel_api.core.domains import candidate_parents
+
+if TYPE_CHECKING:
+    from sentinel_api.core.config import Settings
 
 ENGINE_VERSION = "fake-1.0"
 
@@ -390,6 +393,33 @@ class FakeEngine:
             await asyncio.sleep(5)
 
 
+REAL_DATA_FLAG = "--i-know-this-is-real"
+
+
+def demo_guard_error(settings: Settings, *, force: bool) -> str | None:
+    """Refuse to feed simulated traffic into a real installation (Step 5a).
+
+    The simulator only runs when DATA_DIR is a folder named `demo` (and DATABASE_URL, if set, points
+    inside it), unless the caller passes --i-know-this-is-real."""
+    if force:
+        return None
+    data_dir = settings.data_dir
+    if data_dir.name.lower() != "demo":
+        return (
+            f"Refusing to run: DATA_DIR is {data_dir}, not a folder named 'demo'. The fake engine writes "
+            f"simulated events. Use `pnpm demo` (DATA_DIR=data/demo), or pass {REAL_DATA_FLAG}."
+        )
+    if (
+        settings.database_url
+        and data_dir.as_posix().lower() not in settings.database_url.replace("\\", "/").lower()
+    ):
+        return (
+            f"Refusing to run: DATABASE_URL points outside DATA_DIR ({data_dir}). "
+            f"Pass {REAL_DATA_FLAG} to override."
+        )
+    return None
+
+
 async def run_fake_engine(
     base_url: str, token: str, *, rate: float, duration: float | None, seed: int | None
 ) -> dict[str, int]:
@@ -410,8 +440,11 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover - thin 
     parser.add_argument("--rate", type=float, default=20.0, help="events per second")
     parser.add_argument("--duration", type=float, default=None, help="seconds (default: run until Ctrl+C)")
     parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument(REAL_DATA_FLAG, dest="real", action="store_true", help="allow a non-demo DATA_DIR")
     args = parser.parse_args(argv)
     settings = load_settings()
+    if error := demo_guard_error(settings, force=args.real):
+        raise SystemExit(error)
     if settings.engine_api_token is None:
         raise SystemExit("ENGINE_API_TOKEN is not set in .env (run `pnpm secrets:generate`)")
     asyncio.run(

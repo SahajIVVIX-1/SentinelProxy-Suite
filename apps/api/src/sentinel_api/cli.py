@@ -190,11 +190,19 @@ def fake_engine(
     rate: Annotated[float, typer.Option(help="Events per second")] = 20.0,
     duration: Annotated[float | None, typer.Option(help="Seconds to run (default: until Ctrl+C)")] = None,
     seed: Annotated[int | None, typer.Option(help="Random seed for reproducible data")] = None,
+    i_know_this_is_real: Annotated[
+        bool, typer.Option("--i-know-this-is-real", help="Allow a DATA_DIR that is not a folder named 'demo'")
+    ] = False,
 ) -> None:
-    """Dev/demo data source speaking the engine contract (never touches the host)."""
-    from sentinel_api.devtools.fake_engine import run_fake_engine
+    """Dev/demo data source speaking the engine contract (never touches the host).
+
+    Refuses to run unless DATA_DIR is a folder named `demo` (see `pnpm demo`)."""
+    from sentinel_api.devtools.fake_engine import demo_guard_error, run_fake_engine
 
     settings = _settings()
+    if error := demo_guard_error(settings, force=i_know_this_is_real):
+        typer.secho(error, fg=typer.colors.RED, err=True)
+        raise typer.Exit(2)
     if settings.engine_api_token is None:
         typer.secho(
             "ENGINE_API_TOKEN is not set in .env (run `pnpm secrets:generate`)", fg=typer.colors.RED, err=True
@@ -205,6 +213,33 @@ def fake_engine(
             url, settings.engine_api_token.get_secret_value(), rate=rate, duration=duration, seed=seed
         )
     )
+
+
+@app.command("demo-users")
+def demo_users(
+    credentials_file: Annotated[
+        Path | None,
+        typer.Option(help="Where to keep the generated passwords (default: DATA_DIR/credentials.txt)"),
+    ] = None,
+) -> None:
+    """Create the demo accounts (demo-admin, demo-viewer). Only when DATA_DIR is a folder named 'demo'."""
+    from sentinel_api.devtools.demo import ensure_demo_users
+
+    settings = _settings()
+    try:
+        result = asyncio.run(ensure_demo_users(settings, credentials_file))
+    except RuntimeError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(2) from exc
+    path = credentials_file or settings.data_dir / "credentials.txt"
+    if result.generated:
+        typer.secho("Demo accounts (shown once; also saved to the credentials file):", fg=typer.colors.GREEN)
+        for name, password in result.credentials.items():
+            typer.echo(f"  {name}: {password}")
+    else:
+        typer.echo(f"Demo accounts ready (passwords in {path})")
+    if result.created or result.reset:
+        typer.echo(f"  created: {', '.join(result.created) or '-'}; reset: {', '.join(result.reset) or '-'}")
 
 
 @app.command("export-openapi")
