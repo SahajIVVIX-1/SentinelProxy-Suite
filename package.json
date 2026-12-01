@@ -2,11 +2,15 @@
   "name": "sentinelproxy-suite",
   "version": "2.0.0-dev",
   "private": true,
-  "description": "SentinelProxy monorepo: engine (proxy + DNS), web dashboard, and future API/analyst services",
+  "description": "SentinelProxy monorepo: engine (proxy + DNS), control-plane API, and web console",
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev:web": "pnpm --filter @sentinel/web dev",
     "build:web": "pnpm --filter @sentinel/web build",
+    "test:web": "pnpm --filter @sentinel/web test",
+    "e2e:web": "pnpm --filter @sentinel/web e2e",
+    "lint:web": "pnpm --filter @sentinel/web lint && pnpm --filter @sentinel/web check:api",
+    "demo": "node scripts/demo.mjs",
     "start:engine": "pnpm --filter @sentinel/engine start",
     "check:requires": "node scripts/check-requires.js",
     "secrets:generate": "node scripts/gen-secrets.js",
@@ -19,5 +23,8 @@
   "engines": {
     "node": ">=20"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
 }
