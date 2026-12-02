@@ -185,6 +185,15 @@ self-test failed, WinHTTP output not understood, ...). The v2 engine sets the fi
 is really in place: `system_dns_applied` / `system_proxy_applied` / `kill_switch_active` come from the
 reconciler, `proxy_listening` from the proxy. Counters include `proxy_*` and `gateway_*` values.
 
+`host_trial` (Step 6c, optional, null when nothing is pending) lists the host changes applied on trial:
+`{"id": "<uuid>", "deadline": "<ISO 8601>", "parts": ["dns" | "proxy" | "killSwitch"]}`. The engine undoes
+them at `deadline` unless they are confirmed. The API keeps the last report (`engine_status.host_trial`,
+migration 0008) and shows it in `GET /engine/status` as `host_trial` (with `seconds_left` and
+`confirm_requested`). `POST /engine/host-trial/confirm {"id"}` (admin session, audited as
+`engine.host_trial.confirm`; 409 `no_pending_trial` / `trial_expired`) stores the confirmation, and the next
+heartbeat response carries it as `confirm_host_trial: "<id>"` (otherwise null). It is cleared as soon as the
+engine reports a different or no trial.
+
 Response: what the API wants the engine to run.
 
 ```json

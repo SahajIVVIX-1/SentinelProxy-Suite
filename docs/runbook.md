@@ -83,6 +83,25 @@ A graceful stop restores the host first (fail_open) while DNS and the proxy stil
 the listeners. With fail_closed the settings stay (see below). Remove the task with
 `.\apps\engine\scripts\register-service.ps1 -Uninstall` (it also runs `restore`).
 
+## Trial mode (new host changes must be confirmed)
+
+Every new host change (system DNS, system proxy, kill switch) is applied **on trial** for
+`HOST_TRIAL_SECONDS` (default 180; 0 turns trial mode off). Within that time, check that the internet
+still works, then keep the change with either:
+
+- the System page banner → **Keep these changes** (admin; reaches the engine with its next heartbeat), or
+- `sentinel-engine confirm` (elevated terminal, `--env-file .env`).
+
+If nobody confirms, the engine undoes that part (restore from the journal) and keeps it undone; the System
+page shows `host.trial.<part>` drift. To retry, turn the setting off and on again. Parts are separate:
+confirmed DNS stays when a later proxy trial expires. A confirmed part is applied without a new trial
+until its settings change (e.g. a new proxy port). `sentinel-engine status` shows the journal, the trial
+(seconds left), what is confirmed or undone, and the live DNS/proxy values (read-only).
+
+Watchdog: under `supervise`, a trial still pending 30 s after its deadline means the engine is stuck; the
+supervisor kills it and restores the host from the journal, also with fail_closed. A restart during a
+pending trial keeps the same deadline; a restart after it keeps the change undone.
+
 ## Fail mode (System page → "If the engine stops")
 
 | | Engine stops gracefully | Engine crashes (supervisor) | Supervisor gives up (5 crashes / 10 min) |
