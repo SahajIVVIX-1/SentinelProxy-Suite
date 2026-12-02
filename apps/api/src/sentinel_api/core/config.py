@@ -10,6 +10,8 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from sentinel_api.core.ports import ports
+
 # apps/api/src/sentinel_api/core/config.py -> parents[5] is the repo root
 REPO_ROOT = Path(__file__).resolve().parents[5]
 API_ROOT = REPO_ROOT / "apps" / "api"
@@ -36,6 +38,20 @@ def _check_secret(name: str, value: SecretStr | None, *, required: bool) -> None
         raise ValueError(f"{name} is still a placeholder from .env.example (run `pnpm secrets:generate`)")
     if len(raw) < MIN_SECRET_LENGTH:
         raise ValueError(f"{name} must be at least {MIN_SECRET_LENGTH} characters (got {len(raw)})")
+
+
+def default_allowed_origins() -> str:
+    p = ports()
+    return ",".join(
+        [
+            "https://sentinel.local",
+            f"https://sentinel.local:{p.gateway_https}",
+            f"http://localhost:{p.web_dev}",
+            f"http://127.0.0.1:{p.web_dev}",
+            f"http://localhost:{p.api}",
+            f"http://127.0.0.1:{p.api}",
+        ]
+    )
 
 
 class Settings(BaseSettings):
@@ -76,12 +92,13 @@ class Settings(BaseSettings):
     # Engine <-> API: peers allowed to call /api/v1/engine/* (plus the bearer ENGINE_API_TOKEN).
     engine_allowed_ips: str = "127.0.0.1,::1"
     # Origins allowed to open the UI WebSocket (/api/v1/ws). Comma-separated, exact match.
-    # Vite dev server (5173), the API serving the built UI (8000), and the HTTPS hostname. The current
-    # https://<dashboard_hostname> from System settings (any port) is always allowed in addition.
-    allowed_origins: str = (
-        "https://sentinel.local,http://localhost:5173,http://127.0.0.1:5173,"
-        "http://localhost:8000,http://127.0.0.1:8000"
-    )
+    # Defaults (shared/ports.json): the HTTPS gateway, the Vite dev server and the API serving the
+    # built UI. The current https://<dashboard_hostname> from System settings (any port) is always
+    # allowed in addition.
+    allowed_origins: str = Field(default_factory=lambda: default_allowed_origins())
+    # Where `sentinel-api serve` binds. Loopback only: the engine's HTTPS gateway is the way in.
+    api_host: str = "127.0.0.1"
+    api_port: int = Field(default_factory=lambda: ports().api, ge=1, le=65535)
     # Built dashboard served at / when it contains index.html (pnpm build:web). Relative to the repo root.
     web_dist_dir: Path = Field(default=Path("apps/web/dist"))
 
@@ -102,6 +119,11 @@ class Settings(BaseSettings):
 
     # Database migrations on startup (otherwise: `sentinel-api db upgrade`)
     auto_migrate: bool = False
+
+    @field_validator("allowed_origins")
+    @classmethod
+    def _blank_origins_mean_defaults(cls, value: str) -> str:
+        return value if value.strip() else default_allowed_origins()
 
     @field_validator("data_dir", "web_dist_dir")
     @classmethod

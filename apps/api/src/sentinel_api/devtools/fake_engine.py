@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 import httpx
 
 from sentinel_api.core.domains import candidate_parents
+from sentinel_api.core.ports import ports
 
 if TYPE_CHECKING:
     from sentinel_api.core.config import Settings
@@ -463,7 +464,7 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover - thin 
     from sentinel_api.core.config import load_settings
 
     parser = argparse.ArgumentParser(description="SentinelProxy fake engine (dev/demo data source)")
-    parser.add_argument("--url", default="http://127.0.0.1:8000")
+    parser.add_argument("--url", default=f"http://127.0.0.1:{ports().api}")
     parser.add_argument("--rate", type=float, default=20.0, help="events per second")
     parser.add_argument("--duration", type=float, default=None, help="seconds (default: run until Ctrl+C)")
     parser.add_argument("--seed", type=int, default=None)

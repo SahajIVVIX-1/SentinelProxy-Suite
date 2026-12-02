@@ -19,7 +19,7 @@ from sentinel_api.models.user import Role
 from sentinel_api.services.seed import seed_defaults
 from tests.conftest import ADMIN_PW, create, make_settings
 
-ORIGIN = {"origin": "http://localhost:5173"}
+ORIGIN = {"origin": "http://localhost:5957"}
 
 
 def _prepare(app: FastAPI) -> None:

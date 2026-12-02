@@ -1,0 +1,16 @@
+{
+  "_comment": "Every port SentinelProxy opens by default. Single source of truth: the API, engine, web (Vite/Playwright), scripts and docs read or must match this file (pnpm check:ports). Environment variables can still override each one. DNS stays on 53 in production because clients can only use port 53.",
+  "api": 5953,
+  "proxy": 5954,
+  "gateway_https": 5955,
+  "gateway_http": 5956,
+  "web_dev": 5957,
+  "web_e2e": 5958,
+  "dev_dns": 5959,
+  "dev_proxy": 5960,
+  "dev_gateway_https": 5961,
+  "dev_gateway_http": 5962,
+  "ollama": 5963,
+  "api_e2e": 5964,
+  "dns_production": 53
+}

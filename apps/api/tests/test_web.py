@@ -102,11 +102,30 @@ def _refs(text: str) -> list[str]:
 
 
 def test_default_allowed_origins_cover_dev_and_prod(tmp_path: Path) -> None:
-    from sentinel_api.core.config import Settings
+    from sentinel_api.core.config import default_allowed_origins
+    from sentinel_api.core.ports import ports
 
-    origins = Settings.model_fields["allowed_origins"].default
-    for origin in ("http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:8000"):
+    origins = default_allowed_origins().split(",")
+    for origin in (
+        "http://localhost:5957",
+        "http://127.0.0.1:5957",
+        "http://127.0.0.1:5953",
+        "https://sentinel.local:5955",
+    ):
         assert origin in origins
+    settings = make_settings(tmp_path)
+    assert settings.allowed_origin_set >= {"http://127.0.0.1:5957", "https://sentinel.local:5955"}
+    assert (settings.api_host, settings.api_port) == ("127.0.0.1", ports().api)
+
+
+def test_port_map_is_5953_and_up_except_dns() -> None:
+    from sentinel_api.core.ports import ports
+
+    p = ports()
+    assert p.dns_production == 53
+    values = [getattr(p, f) for f in p.__dataclass_fields__ if f != "dns_production"]
+    assert all(v >= 5953 for v in values) and len(set(values)) == len(values)
+    assert (p.api, p.proxy, p.gateway_https, p.gateway_http) == (5953, 5954, 5955, 5956)
 
 
 def test_fake_engine_demo_guard(tmp_path: Path) -> None:
@@ -182,3 +201,10 @@ def test_demo_ca_is_certificate_only(tmp_path: Path) -> None:
     assert "Demo" in x509.load_pem_x509_certificate(data).subject.rfc4514_string()
     with pytest.raises(RuntimeError):
         ensure_demo_ca(make_settings(tmp_path, data_dir=tmp_path / "real"))
+
+
+def test_blank_allowed_origins_mean_defaults(tmp_path: Path) -> None:
+    from sentinel_api.core.config import default_allowed_origins
+
+    assert make_settings(tmp_path, allowed_origins="  ").allowed_origins == default_allowed_origins()
+    assert make_settings(tmp_path, allowed_origins="http://x.test").allowed_origin_set == {"http://x.test"}

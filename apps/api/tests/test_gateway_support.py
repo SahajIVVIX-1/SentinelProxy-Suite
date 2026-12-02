@@ -74,7 +74,7 @@ async def test_logout_clears_secure_cookies_via_gateway(make_client: Any, accoun
 
 def test_dashboard_origin_matching() -> None:
     assert dashboard_origin("https://sentinel.local", "sentinel.local")
-    assert dashboard_origin("https://sentinel.local:18443", "sentinel.local")
+    assert dashboard_origin("https://sentinel.local:5955", "sentinel.local")
     assert dashboard_origin("https://SENTINEL.local", "sentinel.local.")
     assert not dashboard_origin("http://sentinel.local", "sentinel.local")
     assert not dashboard_origin("https://evil.sentinel.local", "sentinel.local")
@@ -83,11 +83,11 @@ def test_dashboard_origin_matching() -> None:
 
 
 def test_ws_accepts_dashboard_origin(tmp_path: Any) -> None:
-    app = create_app(make_settings(tmp_path, allowed_origins="http://localhost:5173"))
+    app = create_app(make_settings(tmp_path, allowed_origins="http://localhost:5957"))
     _prepare(app)
     with TestClient(app, base_url="http://testserver") as tc:
         assert tc.post(LOGIN, json={"username": "admin", "password": ADMIN_PW}).status_code == 200
-        with tc.websocket_connect("/api/v1/ws", headers={"origin": "https://sentinel.local:18443"}) as ws:
+        with tc.websocket_connect("/api/v1/ws", headers={"origin": "https://sentinel.local:5955"}) as ws:
             ws.send_json({"action": "subscribe", "channels": ["live.dns"]})
             assert ws.receive_json()["type"] == "subscribed"
         csrf = tc.cookies.get("sp_csrf") or ""

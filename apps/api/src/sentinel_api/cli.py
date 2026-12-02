@@ -186,7 +186,7 @@ def import_legacy_cmd(
 
 @app.command("fake-engine")
 def fake_engine(
-    url: Annotated[str, typer.Option(help="API base URL")] = "http://127.0.0.1:8000",
+    url: Annotated[str | None, typer.Option(help="API base URL (default: 127.0.0.1 + the api port)")] = None,
     rate: Annotated[float, typer.Option(help="Events per second")] = 20.0,
     duration: Annotated[float | None, typer.Option(help="Seconds to run (default: until Ctrl+C)")] = None,
     seed: Annotated[int | None, typer.Option(help="Random seed for reproducible data")] = None,
@@ -213,7 +213,7 @@ def fake_engine(
         raise typer.Exit(2)
     asyncio.run(
         run_fake_engine(
-            url,
+            url or f"http://127.0.0.1:{settings.api_port}",
             settings.engine_api_token.get_secret_value(),
             rate=rate,
             duration=duration,
@@ -250,6 +250,25 @@ def demo_users(
         typer.echo(f"Demo accounts ready (passwords in {path})")
     if result.created or result.reset:
         typer.echo(f"  created: {', '.join(result.created) or '-'}; reset: {', '.join(result.reset) or '-'}")
+
+
+@app.command("serve")
+def serve(
+    host: Annotated[str | None, typer.Option(help="Bind address (default API_HOST, 127.0.0.1)")] = None,
+    port: Annotated[int | None, typer.Option(help="Port (default API_PORT, from shared/ports.json)")] = None,
+    reload: Annotated[bool, typer.Option(help="Restart on code changes (development)")] = False,
+) -> None:
+    """Run the API with uvicorn on API_HOST:API_PORT (127.0.0.1 and the `api` port by default)."""
+    import uvicorn
+
+    settings = _settings()
+    uvicorn.run(
+        "sentinel_api.main:create_app",
+        factory=True,
+        host=host or settings.api_host,
+        port=port or settings.api_port,
+        reload=reload,
+    )
 
 
 @app.command("export-openapi")
