@@ -2283,6 +2283,14 @@
             "title": "Engine Version",
             "type": "string"
           },
+          "host_drift": {
+            "items": {
+              "$ref": "#/components/schemas/HostDrift"
+            },
+            "maxItems": 20,
+            "title": "Host Drift",
+            "type": "array"
+          },
           "last_errors": {
             "items": {
               "maxLength": 500,
@@ -2322,6 +2330,54 @@
           "desired"
         ],
         "title": "HeartbeatAck",
+        "type": "object"
+      },
+      "HostDrift": {
+        "additionalProperties": false,
+        "description": "One difference between this computer and the desired state (system DNS, proxy, kill switch).",
+        "properties": {
+          "actual": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual"
+          },
+          "desired": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desired"
+          },
+          "field": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ],
+        "title": "HostDrift",
         "type": "object"
       },
       "IngestResult": {
@@ -2457,8 +2513,10 @@
         "type": "string"
       },
       "KillSwitchMode": {
+        "description": "Windows Firewall rules the engine keeps in place (named SentinelProxy-*), so traffic cannot\nbypass it. The engine's own node.exe, loopback and the LAN are always exempt (unlike v1's\nblock-everything rule, AUDIT #11).",
         "enum": [
           "off",
+          "proxy_only",
           "full"
         ],
         "title": "KillSwitchMode",

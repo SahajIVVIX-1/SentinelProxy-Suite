@@ -126,15 +126,21 @@ async def run(db: AsyncSession, settings: Settings) -> SelfAuditReport:
     )
 
     system = await get_settings(db, "system", SystemSettings)
-    full = system.kill_switch_mode is KillSwitchMode.FULL
+    mode = system.kill_switch_mode
     checks.append(
         AuditCheck(
             id="kill_switch.mode",
-            status=CheckStatus.WARN if full else CheckStatus.OK,
-            message="Kill switch 'full' blocks ALL outbound traffic of the host (AUDIT #11)"
-            if full
-            else "Kill switch is off",
-            fix="Prefer 'off' until the safer proxy-only mode (Step 5)" if full else None,
+            status=CheckStatus.WARN if mode is KillSwitchMode.FULL else CheckStatus.OK,
+            message={
+                KillSwitchMode.OFF: "Kill switch is off",
+                KillSwitchMode.PROXY_ONLY: "Kill switch 'proxy_only': web traffic can only leave "
+                "through the engine",
+                KillSwitchMode.FULL: "Kill switch 'full' blocks all outbound traffic except the engine, "
+                "loopback and the LAN",
+            }[mode],
+            fix="Use 'proxy_only' unless every other program must be cut off"
+            if mode is KillSwitchMode.FULL
+            else None,
         )
     )
 

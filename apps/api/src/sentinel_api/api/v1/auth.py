@@ -59,7 +59,7 @@ async def login(
         ctx=ctx,
         previous_token=request.cookies.get(SESSION_COOKIE),
     )
-    csrf = set_session_cookies(response, settings, result.token)
+    csrf = set_session_cookies(request, response, settings, result.token)
     return LoginResponse(
         user=UserOut.model_validate(result.user),
         session=session_out(result.session, settings, result.session.id),
@@ -68,10 +68,12 @@ async def login(
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Log out (revokes this session)")
-async def logout(principal: UserDep, db: DbDep, settings: SettingsDep, ctx: CtxDep) -> Response:
+async def logout(
+    request: Request, principal: UserDep, db: DbDep, settings: SettingsDep, ctx: CtxDep
+) -> Response:
     await auth_service.logout(db, principal, ctx)
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
-    clear_session_cookies(response, settings)
+    clear_session_cookies(request, response, settings)
     return response
 
 
@@ -87,6 +89,7 @@ async def me(principal: UserDep, settings: SettingsDep) -> MeResponse:
     "/csrf", response_model=CsrfResponse, summary="Current CSRF token (public; null when not logged in)"
 )
 async def csrf(
+    request: Request,
     response: Response,
     settings: SettingsDep,
     principal: Annotated[Principal | None, Depends(get_current_session)],
@@ -94,7 +97,7 @@ async def csrf(
     if principal is None:
         return CsrfResponse(authenticated=False, csrf_token=None)
     token = security.csrf_token_for(principal.session.token_hash, settings.session_secret.get_secret_value())
-    set_csrf_cookie(response, settings, token, max_age=settings.session_absolute_hours * 3600)
+    set_csrf_cookie(request, response, settings, token, max_age=settings.session_absolute_hours * 3600)
     return CsrfResponse(authenticated=True, csrf_token=token)
 
 

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sentinel_api.core import security
 from sentinel_api.core.config import Settings
 from sentinel_api.core.errors import AppError
-from sentinel_api.core.net import resolve_client_ip
+from sentinel_api.core.net import forwarded_https, resolve_client_ip
 from sentinel_api.models.audit_event import AuditResult
 from sentinel_api.models.user import Role
 from sentinel_api.services import audit_service, auth_service
@@ -111,7 +111,15 @@ AdminDep = Annotated[Principal, Depends(require_admin)]
 # ---------------------------------------------------------------- cookies
 
 
-def set_session_cookies(response: Response, settings: Settings, token: str) -> str:
+def cookies_secure(request: Request, settings: Settings) -> bool:
+    """Secure flag for cookies: COOKIE_SECURE, or HTTPS as reported by a trusted proxy (the gateway)."""
+    if settings.cookie_secure:
+        return True
+    peer = request.client.host if request.client else None
+    return forwarded_https(peer, request.headers.get("x-forwarded-proto"), settings.trusted_proxy_networks)
+
+
+def set_session_cookies(request: Request, response: Response, settings: Settings, token: str) -> str:
     csrf = security.csrf_token_for(security.hash_token(token), settings.session_secret.get_secret_value())
     max_age = settings.session_absolute_hours * 3600
     response.set_cookie(
@@ -121,13 +129,15 @@ def set_session_cookies(response: Response, settings: Settings, token: str) -> s
         path="/",
         httponly=True,
         samesite="strict",
-        secure=settings.cookie_secure,
+        secure=cookies_secure(request, settings),
     )
-    set_csrf_cookie(response, settings, csrf, max_age=max_age)
+    set_csrf_cookie(request, response, settings, csrf, max_age=max_age)
     return csrf
 
 
-def set_csrf_cookie(response: Response, settings: Settings, csrf: str, *, max_age: int) -> None:
+def set_csrf_cookie(
+    request: Request, response: Response, settings: Settings, csrf: str, *, max_age: int
+) -> None:
     response.set_cookie(
         CSRF_COOKIE,
         csrf,
@@ -135,12 +145,11 @@ def set_csrf_cookie(response: Response, settings: Settings, csrf: str, *, max_ag
         path="/",
         httponly=False,
         samesite="strict",
-        secure=settings.cookie_secure,
+        secure=cookies_secure(request, settings),
     )
 
 
-def clear_session_cookies(response: Response, settings: Settings) -> None:
+def clear_session_cookies(request: Request, response: Response, settings: Settings) -> None:
+    secure = cookies_secure(request, settings)
     for name, httponly in ((SESSION_COOKIE, True), (CSRF_COOKIE, False)):
-        response.delete_cookie(
-            name, path="/", httponly=httponly, samesite="strict", secure=settings.cookie_secure
-        )
+        response.delete_cookie(name, path="/", httponly=httponly, samesite="strict", secure=secure)

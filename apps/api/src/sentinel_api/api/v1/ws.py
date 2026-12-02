@@ -1,7 +1,8 @@
 """Live WebSocket for the UI: /api/v1/ws (AUDIT #6: v1's socket.io had no auth and CORS '*').
 
-Handshake: the Origin header must be in ALLOWED_ORIGINS and a valid session cookie must be
-present; otherwise the connection is closed with 1008 before it is accepted.
+Handshake: the Origin header must be in ALLOWED_ORIGINS (or be https://<dashboard_hostname>, any
+port: the engine's HTTPS gateway) and a valid session cookie must be present; otherwise the
+connection is closed with 1008 before it is accepted.
 
 Protocol (JSON text frames):
   client -> {"action": "subscribe", "channels": ["live.dns", "engine.status", ...]}
@@ -21,13 +22,16 @@ import contextlib
 import json
 import time
 from typing import Any, Final
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from starlette.websockets import WebSocketState
 
 from sentinel_api.api.deps import SESSION_COOKIE
 from sentinel_api.core.config import Settings
+from sentinel_api.schemas.config import SystemSettings
 from sentinel_api.services import auth_service
+from sentinel_api.services.config_service import get_settings
 from sentinel_api.services.hub import CHANNELS, Hub, Subscriber
 
 router = APIRouter(tags=["live"])
@@ -47,6 +51,26 @@ def sample(events: list[dict[str, Any]], limit: int = MAX_BATCH) -> tuple[list[d
     step = (len(events) - 1) / (limit - 1)
     kept = [events[round(i * step)] for i in range(limit)]
     return kept, len(events) - limit
+
+
+def dashboard_origin(origin: str, hostname: str) -> bool:
+    """https://<dashboard_hostname>[:port], as served by the engine's HTTPS gateway."""
+    try:
+        parts = urlsplit(origin)
+        _ = parts.port  # raises on a malformed port
+    except ValueError:
+        return False
+    return parts.scheme == "https" and (parts.hostname or "") == hostname.lower().rstrip(".")
+
+
+async def _origin_allowed(ws: WebSocket, settings: Settings, origin: str) -> bool:
+    if not origin:
+        return False
+    if origin in settings.allowed_origin_set:
+        return True
+    async with ws.app.state.sessionmaker() as db:
+        system = await get_settings(db, "system", SystemSettings)
+    return dashboard_origin(origin, system.dashboard_hostname)
 
 
 async def _authenticate(ws: WebSocket, settings: Settings) -> bool:
@@ -107,7 +131,7 @@ async def _writer(ws: WebSocket, sub: Subscriber, settings: Settings) -> None:
 async def live(ws: WebSocket) -> None:
     settings: Settings = ws.app.state.settings
     origin = (ws.headers.get("origin") or "").rstrip("/").lower()
-    if not origin or origin not in settings.allowed_origin_set:
+    if not await _origin_allowed(ws, settings, origin):
         await ws.close(code=CLOSE_POLICY, reason="origin not allowed")
         return
     if not await _authenticate(ws, settings):

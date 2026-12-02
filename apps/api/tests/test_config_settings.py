@@ -52,7 +52,7 @@ DOCS = [
         "system",
         {"kill_switch_mode": "full", "log_retention_days": 7},
         [
-            {"kill_switch_mode": "proxy_only"},
+            {"kill_switch_mode": "half"},
             {"log_retention_days": 0},
             {"dashboard_hostname": "bad host"},
             {"max_log_rows": 10},

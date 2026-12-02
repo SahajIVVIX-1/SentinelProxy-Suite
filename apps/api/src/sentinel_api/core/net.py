@@ -49,3 +49,19 @@ def resolve_client_ip(peer: str | None, forwarded_for: str | None, trusted: Sequ
         if not _is_trusted(hop_ip, trusted):
             return str(hop_ip)
     return str(peer_ip)
+
+
+def is_trusted_peer(peer: str | None, trusted: Sequence[IPNetwork]) -> bool:
+    peer_ip = _parse_ip(peer) if peer else None
+    return peer_ip is not None and _is_trusted(peer_ip, trusted)
+
+
+def forwarded_https(peer: str | None, forwarded_proto: str | None, trusted: Sequence[IPNetwork]) -> bool:
+    """True when a trusted proxy (the engine's HTTPS gateway) says the client connection was HTTPS.
+
+    The closest proxy's value (the last one in the header) counts; clients cannot set it because an
+    untrusted peer's header is ignored.
+    """
+    if not forwarded_proto or not is_trusted_peer(peer, trusted):
+        return False
+    return forwarded_proto.split(",")[-1].strip().lower() == "https"

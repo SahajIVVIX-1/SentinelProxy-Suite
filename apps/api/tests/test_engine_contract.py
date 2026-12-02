@@ -255,7 +255,7 @@ async def test_full_url_mode_keeps_path(engine_client: Any, admin_client: Any, d
     await admin_client.patch("/api/v1/proxy/settings", json={"log_mode": "full_url"})
     await engine_client.post("/api/v1/engine/events", json={"events": [proxy_event()]})
     row = await db.scalar(select(ProxyRequest))
-    assert row is not None and row.path == "/secret?token=abc"
+    assert row is not None and row.path == "/secret?token=REDACTED"  # kept, sensitive values redacted
 
 
 async def test_ingest_rejects_invalid_items_individually(engine_client: Any) -> None:

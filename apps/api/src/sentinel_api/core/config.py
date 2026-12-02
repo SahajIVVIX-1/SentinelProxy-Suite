@@ -63,16 +63,21 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr | None = None
 
     # Cookies / sessions
+    # Always mark cookies Secure. Without it, cookies are still Secure on requests that arrive through a
+    # trusted proxy with X-Forwarded-Proto: https (the engine's HTTPS gateway), so Vite on http works.
     cookie_secure: bool = False
     session_idle_minutes: int = Field(default=30, ge=1, le=24 * 60)
     session_absolute_hours: int = Field(default=12, ge=1, le=24 * 30)
 
     # Networking
-    trusted_proxies: str = ""  # comma-separated IPs/CIDRs whose X-Forwarded-For is honored
+    # Comma-separated IPs/CIDRs whose X-Forwarded-For / X-Forwarded-Proto are honored. The default is this
+    # host (the engine's HTTPS gateway reverse-proxies the dashboard from loopback). Empty = trust no one.
+    trusted_proxies: str = "127.0.0.1,::1"
     # Engine <-> API: peers allowed to call /api/v1/engine/* (plus the bearer ENGINE_API_TOKEN).
     engine_allowed_ips: str = "127.0.0.1,::1"
     # Origins allowed to open the UI WebSocket (/api/v1/ws). Comma-separated, exact match.
-    # Vite dev server (5173), the API serving the built UI (8000), and the planned HTTPS hostname.
+    # Vite dev server (5173), the API serving the built UI (8000), and the HTTPS hostname. The current
+    # https://<dashboard_hostname> from System settings (any port) is always allowed in addition.
     allowed_origins: str = (
         "https://sentinel.local,http://localhost:5173,http://127.0.0.1:5173,"
         "http://localhost:8000,http://127.0.0.1:8000"

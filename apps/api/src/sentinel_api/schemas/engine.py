@@ -162,6 +162,17 @@ class BlocklistVersions(BaseModel):
     proxy: int = Field(default=0, ge=0)
 
 
+class HostDrift(BaseModel):
+    """One difference between this computer and the desired state (system DNS, proxy, kill switch)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    field: Annotated[str, Field(min_length=1, max_length=64)]
+    desired: Annotated[str, Field(max_length=200)] | None = None
+    actual: Annotated[str, Field(max_length=200)] | None = None
+    message: Annotated[str, Field(min_length=1, max_length=300)]
+
+
 class Heartbeat(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -174,6 +185,7 @@ class Heartbeat(BaseModel):
         default_factory=dict, max_length=100
     )
     last_errors: list[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=20)
+    host_drift: list[HostDrift] = Field(default_factory=list, max_length=20)
 
 
 class DesiredState(BaseModel):

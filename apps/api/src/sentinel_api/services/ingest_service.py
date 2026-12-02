@@ -18,6 +18,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_api.core.clock import clock
+from sentinel_api.core.redact import redact_path
 from sentinel_api.models.events import (
     CertEvent,
     DnsQuery,
@@ -82,7 +83,7 @@ def _proxy_row(e: ProxyRequestEvent, now: datetime, keep_path: bool) -> dict[str
         "method": e.method,
         "host": e.host,
         "port": e.port,
-        "path": e.path if keep_path else None,
+        "path": redact_path(e.path) if keep_path else None,
         "status": e.status,
         "bytes_in": e.bytes_in,
         "bytes_out": e.bytes_out,
@@ -277,7 +278,7 @@ def _publish(hub: Hub, inserted: dict[str, list[Any]], new_suggestions: list[str
                 "method": event.method,
                 "host": event.host,
                 "port": event.port,
-                "path": event.path if keep_path else None,
+                "path": redact_path(event.path) if keep_path else None,
                 "status": event.status,
                 "action": event.action.value,
                 "intercepted": event.intercepted,

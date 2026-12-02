@@ -140,6 +140,10 @@ class EngineStatus(Base):
     components: Mapped[dict[str, bool]] = mapped_column(JSON, nullable=False, default=dict)
     counters: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     last_errors: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # Where the host differs from the desired state, as last reported by the engine's reconciler.
+    host_drift: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
+    )
     # Last state the scheduler published (to detect online -> offline transitions).
     online_state: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     state_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)

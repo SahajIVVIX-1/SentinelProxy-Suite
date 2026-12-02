@@ -69,6 +69,7 @@ async def record_heartbeat(
     row.components = beat.components.model_dump()
     row.counters = dict(beat.counters)
     row.last_errors = list(beat.last_errors)
+    row.host_drift = [d.model_dump() for d in beat.host_drift]
     if not was_online:
         row.online_state, row.state_changed_at = True, now
         audit_service.record(
@@ -126,6 +127,24 @@ async def compute_drift(db: AsyncSession, row: EngineStatus, desired: DesiredSta
             drift.append(
                 DriftItem(field=key, desired=want_on, actual=actual, message=f"{label} {state} active")
             )
+    if system.kill_switch_mode is not KillSwitchMode.OFF and not comps.get("kill_switch_active"):
+        drift.append(
+            DriftItem(
+                field="kill_switch_active",
+                desired=True,
+                actual=False,
+                message=f"kill switch '{system.kill_switch_mode.value}' is not in place",
+            )
+        )
+    for item in row.host_drift or []:
+        drift.append(
+            DriftItem(
+                field=f"host.{item.get('field', '?')}",
+                desired=item.get("desired"),
+                actual=item.get("actual"),
+                message=str(item.get("message", "")),
+            )
+        )
     if system.kill_switch_mode is KillSwitchMode.OFF and comps.get("kill_switch_active"):
         drift.append(
             DriftItem(

@@ -537,16 +537,22 @@ class SuggestionAccept(Strict):
 
 
 class KillSwitchMode(StrEnum):
+    """Windows Firewall rules the engine keeps in place (named SentinelProxy-*), so traffic cannot
+    bypass it. The engine's own node.exe, loopback and the LAN are always exempt (unlike v1's
+    block-everything rule, AUDIT #11)."""
+
     OFF = "off"
-    # 'full' = v1 behaviour: Windows Firewall blocks ALL outbound traffic of the host (AUDIT #11).
-    # A safer 'proxy_only' mode is planned for Step 5.
+    # Outbound web traffic (TCP 80/443, and UDP 443 = QUIC) is blocked except through the engine.
+    PROXY_ONLY = "proxy_only"
+    # All outbound traffic is blocked except the engine, loopback and the LAN (DNS goes to the engine).
     FULL = "full"
 
 
 class AccessMode(StrEnum):
     # Any client whose address is inside allowed_client_cidrs may use DNS and the proxy.
     LAN_OPEN = "lan_open"
-    # Only known devices: a device assignment (MAC or IP) or a MAC on the login allowlist.
+    # Known devices only: the address must be inside allowed_client_cidrs AND the device must be
+    # known (a device assignment by MAC or IP, or a MAC on the login allowlist). Loopback is always allowed.
     ALLOWLIST = "allowlist"
 
 
@@ -568,6 +574,9 @@ DEFAULT_CLIENT_CIDRS = (
 
 
 def _cidrs(values: list[str]) -> list[str]:
+    if not values:
+        # Both access modes check the ranges; an empty list would lock out every device but this host.
+        raise ValueError("at least one address range is required (this computer is always allowed)")
     out: dict[str, None] = {}
     for v in values:
         try:
