@@ -21,7 +21,7 @@ flowchart LR
         hub{{In-process hub}}
         sched[Scheduler]
     end
-    subgraph engine[Data plane: apps/engine · Node]
+    subgraph engine[Data plane: apps/engine · Node/TypeScript]
         dns[DNS server :53]
         proxy[HTTPS proxy :5309]
         host[Host reconciler<br/>system DNS · proxy · firewall]
@@ -93,7 +93,15 @@ Singleton settings are pydantic-validated JSON documents in one `settings` table
 - **Schedules** list *allowed* windows per weekday (`mon`…`sun`), `HH:MM`–`HH:MM` (end may be `24:00`), in the profile's IANA timezone (default `Asia/Kolkata`). Windows may touch but not overlap. A window that crosses midnight is written as two windows. Outside the windows, `out_of_schedule_action` applies. An empty schedule means always allowed.
 - **DNS block response:** `nxdomain`, `null_ip` (0.0.0.0 / ::), or `block_page`, which is the v1 behaviour and the default: answer with the SentinelProxy server IP so browsers get the block page.
 - **Upstreams:** only `udp` is accepted now; `doh` and `dot` are reserved in the enum. v1's `loadBalancing` setting is **dropped**. It was dead code (#40); the engine uses priority failover.
+- **TLS interception** is off by default (Step 6a; migration 0005 resets a stored `true` that no admin ever chose). Turning it on needs the root CA on every client.
 - **Proxy safety defaults:** CONNECT is allowed only to ports 80, 443 and 8443. Destinations that resolve to loopback, private or link-local addresses are refused (#25). Logging is `host_only` unless an admin opts into `full_url` (#26).
+- **Client access** (`/system/settings`, edited on the DNS page):
+  - `access_mode = lan_open` (default): any client whose address is inside `allowed_client_cidrs` may use DNS and the proxy. The default ranges are 10/8, 172.16/12, 192.168/16, 127/8, ::1 and fc00::/7.
+  - `access_mode = allowlist`: only known devices may. A known device has a policy assignment (MAC or IP) or a MAC bound on the Users page; the snapshot carries those MACs in `access.allowed_macs`.
+  - The host itself (loopback) is always allowed. Other clients get DNS REFUSED (and 403 at the 6b proxy).
+- **Fail mode** (`/system/settings.fail_mode`, used by the 6b host reconciler):
+  - `fail_open` (default): the host's previous DNS and proxy settings are restored when the engine stops, so traffic flows unfiltered.
+  - `fail_closed`: the host stays pointed at the engine, so nothing resolves until it is back.
 - **Kill switch:** `kill_switch_mode` is `off` (the default) or `full`. `full` is v1's behaviour: block **all** outbound traffic on the host (#11). A safer `proxy_only` mode is planned for Step 5.
 
 ### Blocklist jobs
@@ -141,3 +149,24 @@ These run in the API process (disable with `SCHEDULER_ENABLED=false`; tests driv
 | source refresh | 5 min | syncs URL sources whose `refresh_interval_hours` has elapsed (one active job per source) |
 | retention | 1 h | deletes events older than `log_retention_days`, then trims each table to `max_log_rows`, in batches of 5000; keeps rollups 400 days |
 | rollups | 1 h | rebuilds `stats_hourly` and `latency_hourly` for the last 3 hours |
+
+## Engine (Step 6a: DNS data plane + control plane)
+
+`apps/engine` is TypeScript (Node 24, ESM). Details and the environment variables are in [apps/engine/README.md](../apps/engine/README.md); the v1 engine sits read-only in `apps/engine-legacy` until 6b.
+
+```
+API ──config/blocklists (ETag, SSE, 30 s poll fallback)──▶ compile ─▶ swap ─▶ CompiledConfig + DomainMatcher
+                                                                                  │
+client ─UDP/TCP─▶ dns/server ─▶ decide (access → SafeSearch → blocklist → profile → allow)
+                                    ├─ answer locally (block modes, REFUSED, CNAME, dashboard host)
+                                    └─ cache (LRU, TTL, RFC 2308) ─▶ resolver (failover, validated replies, TCP)
+every answer ─▶ dns_query event ─▶ bounded queue ─▶ gzip batch ─▶ API   (down: disk spool → replay)
+```
+
+- **Last good state on disk.** The engine keeps the last good snapshot and blocklists in `DATA_DIR/engine-cache`. When the API is unreachable at startup, it starts from that cache. With no cache, it waits for the API without binding anything.
+- **Events never wait for the API.**
+  - They are queued in memory, up to 100,000.
+  - While the API is down they are spooled to `DATA_DIR/engine-spool/*.ndjson`, capped at 50 MB; the oldest are dropped first and counted.
+  - The spool is replayed oldest-first. Event UUIDs make every retry and replay idempotent.
+- **Upstream replies are validated.** A reply is accepted only from the upstream's exact address and port, with a matching transaction ID and question (AUDIT #38). The upstream's rcode and every section are passed through unchanged (AUDIT #39). DNS is served on UDP and TCP; a truncated UDP answer is retried over TCP.
+- **Shared rules.** Domain normalisation (IDN), tracker tokens, suspicious TLDs, blocklist suffix matching, schedules and NXDOMAIN bursts are implemented twice: Python in the API, TypeScript in the engine. Both are tested against the same [shared/test-vectors/rules.json](../shared/test-vectors/rules.json).

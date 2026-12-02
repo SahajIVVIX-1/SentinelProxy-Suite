@@ -66,12 +66,7 @@ The first run creates `demo-admin` / `demo-viewer` and prints their generated pa
 
 ## 🛠️ Tech Stack & Architecture
 
-- **[Node.js](https://nodejs.org/)**: Powers the backend networking and async non-blocking proxying.
-- **[dns2](https://github.com/song940/node-dns)**: Core DNS protocol parsing, query management, and customized resolution.
-- **[http-proxy](https://github.com/http-party/node-http-proxy)**: Extremely performant HTTP & HTTPS proxy relay.
-- **[socket.io](https://socket.io/)**: Real-time bidirectional event-based communication for pushing live metrics directly to the Web Interface.
-- **[SQLite3](https://www.sqlite.org/index.html)**: Lightning-fast, unbloated data indexing for instant DNS filtering.
-- **[node-forge](https://github.com/digitalbazaar/forge)**: Certificate and cryptography management toolkit for establishing secure local channels natively.
+- **[Node.js](https://nodejs.org/) 24 + TypeScript** (`apps/engine`): the v2 data plane, with a UDP+TCP DNS server ([dns-packet](https://github.com/mafintosh/dns-packet)), pino logs, zod-validated settings and [node-forge](https://github.com/digitalbazaar/forge) certificates. It pulls its configuration from the API (ETag + SSE) and reports events and heartbeats back.
 - **[FastAPI](https://fastapi.tiangolo.com/) + SQLAlchemy** (`apps/api`): the v2 control plane, which is the source of truth for configuration and the store for events.
 - **[React](https://react.dev/) 19 + TypeScript + [Vite](https://vite.dev/)** (`apps/web`): the v2 console, built with Tailwind v4, shadcn/ui, TanStack Query/Table/Virtual and Recharts.
 
@@ -84,34 +79,24 @@ A [pnpm workspace](https://pnpm.io/workspaces) monorepo:
 ```text
 SentinelProxy-Suite/
 ├── apps/
-│   ├── engine/                 @sentinel/engine: proxy + DNS server + dashboard API (Node.js)
-│   │   ├── scripts/            register-service.ps1 (Windows service registration)
-│   │   └── src/
-│   │       ├── index.js        entry point: HTTP/HTTPS servers, API routes, socket.io
-│   │       ├── blocklist/      SQLite-backed domain blocklists
-│   │       ├── certs/          local CA + per-host certificate generation (MITM)
-│   │       ├── config/         config.js (env + paths), config-store.js (atomic JSON writes)
-│   │       ├── dns/            dns-server.js, dns-manager.js (system DNS), adaptive-blocklist.js
-│   │       ├── policy/         policy-manager.js (per-MAC profiles and schedules)
-│   │       ├── proxy/          proxy-server.js, proxy-manager.js (system proxy), privacy-shield.js,
-│   │       │                   templates/error.html (block / error page)
-│   │       ├── security/       security.js (sessions, allowlists), setup-admin.js (CLI)
-│   │       ├── storage/        database.js (SQLite)
-│   │       ├── system/         firewall-manager.js (kill switch), network.js, health-monitor.js
-│   │       └── utils/          logger.js
+│   ├── engine/                 @sentinel/engine (TypeScript): DNS data plane + control-plane sync; see apps/engine/README.md
+│   │   └── src/                control/ (API client, config/blocklist sync, events, heartbeat), dns/, policy/,
+│   │                           blocklist/, devices/ (ARP), certs/, telemetry/
+│   ├── engine-legacy/          the v1 engine, kept read-only for reference until Step 6b (not built or tested)
 │   ├── web/                    @sentinel/web: React + Vite dashboard (builds to apps/web/dist)
 │   ├── api/                    sentinel-api: FastAPI control plane (auth, users, MAC allowlist, audit); see apps/api/README.md
 │   └── analyst/                placeholder: LangGraph AI analyst (later step)
 ├── data/                       runtime data only (SQLite DBs, CA, DNS state); gitignored
 ├── docs/                       AUDIT.md, networking.md, screenshots/
 ├── infra/                      deployment/infrastructure (empty for now)
-├── scripts/                    dev helpers (check-requires.js)
+├── scripts/                    demo.mjs (pnpm demo), e2e-engine-dns.mjs (pnpm e2e:engine), dev helpers
+├── shared/test-vectors/        rule vectors both the API and the engine are tested against
 ├── .env.example                every supported environment variable
 ├── package.json                workspace root scripts
 └── pnpm-workspace.yaml
 ```
 
-All runtime paths resolve from the repo root, whatever directory you start the engine from. Runtime data goes to `data/`; set `DATA_DIR` to use a different folder. The engine serves the dashboard from `apps/web/dist`.
+Runtime data goes to `data/`; set `DATA_DIR` to use a different folder. The API serves the console from `apps/web/dist`; the engine keeps its last good configuration in `DATA_DIR/engine-cache` and spools undelivered events to `DATA_DIR/engine-spool`.
 
 ---
 
@@ -140,12 +125,16 @@ Install `sentinel-root-ca.crt` on every client. See **[docs/certificates.md](doc
 
 Create or reset an admin account (interactive):
 ```bash
-node apps/engine/src/security/setup-admin.js
+uv --directory apps/api run sentinel-api create-admin
 ```
 
-Run the engine's tests (they don't start the engine):
+Engine scripts (none of them change a host setting; tests and e2e use 127.0.0.1 and high ports):
 ```bash
-pnpm test:engine
+pnpm build:engine       # tsc → apps/engine/dist
+pnpm test:engine        # Vitest + coverage
+pnpm lint:engine        # oxlint, tsc, prettier, stale-API-types check
+pnpm e2e:engine         # real API + engine on 127.0.0.1:15353 + a local fake upstream
+pnpm bench:engine       # DNS qps/latency, 1M-domain matcher, event overhead
 ```
 
 ### 3. Build the console
@@ -156,20 +145,18 @@ Web scripts: `pnpm dev:web` (Vite, proxies `/api` and the WebSocket to the API o
 
 ### 4. Run
 
-> **⚠️ IMPORTANT:** The engine changes system DNS, the WinINet proxy and Windows Firewall rules on start (and reverts them on Ctrl+C). Run your terminal as **Administrator**, and only on a machine where that's intended.
+The v2 engine (Step 6a) answers DNS and talks to the API. It does **not** change system DNS, the system proxy or the firewall yet: that is the 6b host reconciler. Port 53 needs an elevated terminal on some systems. Set `DNS_PORT` to a high port to try it without one.
 
 ```bash
-pnpm start:engine       # node apps/engine/src/index.js
+pnpm build:engine
+ENGINE_API_TOKEN=… DNS_HOST=127.0.0.1 DNS_PORT=15353 pnpm start:engine   # node apps/engine/dist/cli.js run
+node apps/engine/dist/cli.js check                                       # env + API + cache check, binds nothing
 ```
 For active development:
 ```bash
-pnpm --filter @sentinel/engine dev   # engine with nodemon
+pnpm dev:engine                      # tsx watch (set DNS_PORT)
 pnpm dev:api                         # v2 API on 127.0.0.1:8000
 pnpm dev:web                         # v2 console; Vite proxies /api (and the WebSocket) to the API
-```
-Static checks (these don't start the engine):
-```bash
-pnpm check:requires     # every relative require() in apps/engine resolves
 ```
 
 ### 5. Accessing the Control Panel
@@ -180,13 +167,7 @@ Once the engine is running, open the dashboard over the local HTTPS portal:
 
 ## 📦 Building a Standalone Executable
 
-Do you need to deploy this to a separate Windows system that lacks an explicit Node.js runtime? Use the `pkg` script in the engine package to generate a single portable executable.
-
-```bash
-pnpm build:web
-pnpm --filter @sentinel/engine build
-```
-The binary is written to `apps/engine/dist/sentinelproxy.exe`.
+The v1 single-file `pkg` build was dropped with the v1 engine (`pkg` targeted Node 18, which is end of life; AUDIT #51). Packaging for the v2 engine and API comes with the installer work after Step 6b. Until then, `pnpm build:engine` produces `apps/engine/dist/`, which runs with Node 24.
 
 ---
 

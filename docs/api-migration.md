@@ -98,3 +98,8 @@ Extended in 5b:
 - GET `/audit/events` adds `target` (`type`, `id` or `type:id`) and prefix actions (`config.*`);
 - GET `/users` returns `active_sessions` and `legacy_bcrypt` per user;
 - the `config` WebSocket event carries `actor`, `action` and `target_type`.
+
+Changed in 6a:
+- `/system/settings` adds `access_mode`, `allowed_client_cidrs` (normalised, max 100) and `fail_mode`. The DNS page edits the access fields; viewers see them read-only.
+- `proxy.tls_interception` defaults to `false`. Migration `0005` resets a stored `true` only when no audit event shows an admin choosing it.
+- The engine snapshot adds `access.allowed_macs`. MAC allowlist add/delete now bump `config_version`.

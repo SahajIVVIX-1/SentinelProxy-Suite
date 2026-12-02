@@ -55,6 +55,11 @@ X-Blocklist-Versions: dns=7,proxy=5
 
 Blocklist **entries** are not in the snapshot. Fetch them with the export.
 
+Step 6a additions to the snapshot:
+- `system.access_mode` (`lan_open` | `allowlist`), `system.allowed_client_cidrs` and `system.fail_mode` (`fail_open` | `fail_closed`);
+- `access.allowed_macs`: the distinct MACs on the login device-binding list. With `access_mode = allowlist`, these devices are admitted, together with every device that has a policy assignment. Adding or removing a MAC binding now bumps `config_version`;
+- `proxy.tls_interception` defaults to `false`.
+
 ## b. `GET /engine/blocklist/export?applies_to=dns|proxy`
 
 Streams the effective domain list for one target: custom entries plus entries from **enabled** sources, deduplicated and sorted, one domain per line (newline-delimited text), gzip-compressed.
@@ -142,6 +147,14 @@ During ingest the API also:
 
 Recommended engine behaviour: buffer in memory, flush every 1 s or every 2000 events, gzip, retry with backoff, and drop the oldest events if the buffer passes a bound so it never blocks traffic.
 
+The v2 engine (`apps/engine/src/control/event-sink.ts`) does exactly this:
+- the queue is bounded at `EVENT_QUEUE_MAX`;
+- while the API is down, batches are spooled to `DATA_DIR/engine-spool` and replayed on recovery;
+- a 413 splits the batch in two;
+- a batch refused as invalid (other 4xx) is dropped and counted, never retried forever.
+
+Engine events also respect privacy: no `dns_query` event is sent for a device whose assignment has `privacy_shield`, or when `dns.settings.query_logging` is false.
+
 ## e. `POST /engine/heartbeat`
 
 Send this every 10 s. The engine counts as **online** while the last heartbeat is under 30 s old (`ENGINE_ONLINE_SECONDS`).
@@ -160,7 +173,7 @@ Response: what the API wants the engine to run.
 {"received_at": "2026-12-01T10:00:05Z", "desired": {"config_version": 43, "blocklist_versions": {"dns": 8, "proxy": 5}}}
 ```
 
-If `desired` is newer than what is applied, re-fetch. Coming back online is recorded in the audit log as `engine.online`. The scheduler records `engine.offline` once when heartbeats stop, and publishes both transitions on the WS `engine.status` channel.
+If `desired` is newer than what is applied, re-fetch. (The v2 engine does; together with SSE `hello` this means a change is picked up within one heartbeat even when the stream is down.) Coming back online is recorded in the audit log as `engine.online`. The scheduler records `engine.offline` once when heartbeats stop, and publishes both transitions on the WS `engine.status` channel.
 
 ## f. `GET /engine/status` (dashboard; session, viewer+)
 
