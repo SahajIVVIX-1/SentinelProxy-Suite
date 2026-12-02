@@ -55,26 +55,26 @@ filtering and aggregate counters still apply.
 
 ## Environment
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `API_URL` | `http://127.0.0.1:8000` | Control-plane API (also the gateway's upstream) |
-| `ENGINE_API_TOKEN` | required (≥ 16) | Bearer token shared with the API |
-| `DATA_DIR` | `data` | `engine-cache/`, `engine-spool/`, `host-state/` |
-| `DNS_HOST` / `DNS_PORT` | `0.0.0.0` / from API | DNS listener |
-| `PROXY_HOST` / `PROXY_PORT` | `0.0.0.0` / from API (`proxy.port`) | Proxy listener |
-| `GATEWAY_ENABLED` / `GATEWAY_HOST` | `true` / `0.0.0.0` | Dashboard gateway |
-| `GATEWAY_HTTPS_PORT` / `GATEWAY_HTTP_PORT` | `443` / `80` | Gateway ports |
-| `CA_DIR` / `CA_PASSPHRASE` | `DATA_DIR/certs/root` / unset | Root CA for interception and the gateway |
-| `ENGINE_ENV` | `development` | `production` = real host driver by default |
-| `SYSTEM_DRIVER` | `dryrun` (`windows` in production) | Host driver |
-| `SYSTEM_ADAPTERS` | active physical Ethernet/Wi-Fi | Comma-separated adapter names to manage |
-| `HOST_RECONCILE_SECONDS` | `60` | Drift check interval |
-| `ENGINE_LAN_IP` | first LAN IPv4 | block_page answer, gateway certificate SAN |
-| `LOG_LEVEL` | `info` | pino level |
-| `HEARTBEAT_SECONDS` / `POLL_SECONDS` / `ENGINE_SSE` | `10` / `30` / `true` | Control plane |
-| `EVENT_FLUSH_MS` / `EVENT_BATCH_SIZE` / `EVENT_QUEUE_MAX` / `SPOOL_MAX_MB` | `1000` / `2000` / `100000` / `50` | Events |
-| `UPSTREAM_TIMEOUT_MS` / `API_TIMEOUT_MS` | `2000` / `10000` | Timeouts |
-| `ARP_ENABLED` | `true` | MAC lookup in the neighbour table |
+| Variable                                                                   | Default                             | Meaning                                         |
+| -------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------- |
+| `API_URL`                                                                  | `http://127.0.0.1:8000`             | Control-plane API (also the gateway's upstream) |
+| `ENGINE_API_TOKEN`                                                         | required (≥ 16)                     | Bearer token shared with the API                |
+| `DATA_DIR`                                                                 | `data`                              | `engine-cache/`, `engine-spool/`, `host-state/` |
+| `DNS_HOST` / `DNS_PORT`                                                    | `0.0.0.0` / from API                | DNS listener                                    |
+| `PROXY_HOST` / `PROXY_PORT`                                                | `0.0.0.0` / from API (`proxy.port`) | Proxy listener                                  |
+| `GATEWAY_ENABLED` / `GATEWAY_HOST`                                         | `true` / `0.0.0.0`                  | Dashboard gateway                               |
+| `GATEWAY_HTTPS_PORT` / `GATEWAY_HTTP_PORT`                                 | `443` / `80`                        | Gateway ports                                   |
+| `CA_DIR` / `CA_PASSPHRASE`                                                 | `DATA_DIR/certs/root` / unset       | Root CA for interception and the gateway        |
+| `ENGINE_ENV`                                                               | `development`                       | `production` = real host driver by default      |
+| `SYSTEM_DRIVER`                                                            | `dryrun` (`windows` in production)  | Host driver                                     |
+| `SYSTEM_ADAPTERS`                                                          | active physical Ethernet/Wi-Fi      | Comma-separated adapter names to manage         |
+| `HOST_RECONCILE_SECONDS`                                                   | `60`                                | Drift check interval                            |
+| `ENGINE_LAN_IP`                                                            | first LAN IPv4                      | block_page answer, gateway certificate SAN      |
+| `LOG_LEVEL`                                                                | `info`                              | pino level                                      |
+| `HEARTBEAT_SECONDS` / `POLL_SECONDS` / `ENGINE_SSE`                        | `10` / `30` / `true`                | Control plane                                   |
+| `EVENT_FLUSH_MS` / `EVENT_BATCH_SIZE` / `EVENT_QUEUE_MAX` / `SPOOL_MAX_MB` | `1000` / `2000` / `100000` / `50`   | Events                                          |
+| `UPSTREAM_TIMEOUT_MS` / `API_TIMEOUT_MS`                                   | `2000` / `10000`                    | Timeouts                                        |
+| `ARP_ENABLED`                                                              | `true`                              | MAC lookup in the neighbour table               |
 
 ## Commands
 

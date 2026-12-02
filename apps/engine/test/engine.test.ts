@@ -3,12 +3,13 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Writable } from "node:stream";
+import tls from "node:tls";
 import dnsPacket from "dns-packet";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Env } from "../src/config/env.js";
 import { Engine } from "../src/engine.js";
 import { DryRunDriver } from "../src/system/dryrun.js";
-import { makeCa, TEST_PASSPHRASE } from "./helpers/net.js";
+import { connectVia, makeCa, TEST_PASSPHRASE } from "./helpers/net.js";
 import { type FakeApi, makeSnapshot, startFakeApi, TOKEN, upstream, waitFor } from "./helpers/fake-api.js";
 import { type FakeUpstream, query, startFakeUpstream, udpAsk } from "./helpers/fake-upstream.js";
 
@@ -202,7 +203,8 @@ describe("engine", () => {
 
     it("loads the root CA for the HTTPS gateway; reports a missing CA instead of creating one", async () => {
         const caDir = path.join(dir, "ca");
-        await makeCa(caDir);
+        const ca = await makeCa(caDir);
+        api.setConfig({ proxy: { enabled: true } });
         const engine = new Engine(env({ GATEWAY_ENABLED: true, CA_PASSPHRASE: TEST_PASSPHRASE, caDir }), {
             logDestination: sinkStream,
         });
@@ -212,6 +214,13 @@ describe("engine", () => {
         expect(engine.issuer).not.toBeNull();
         const port = engine.gateway!.ports().https!;
         expect(engine.dashboardUrl()).toBe(`https://sentinel.local:${port}/`);
+        // the dashboard through the engine's own proxy lands on its gateway (private-destination guard on)
+        const c = await connectVia(engine.proxyPort!, "sentinel.local:443");
+        expect(c.status).toBe(200);
+        const t = tls.connect({ socket: c.socket, servername: "sentinel.local", ca: [ca.certPem] });
+        await new Promise((r) => t.once("secureConnect", r));
+        expect(t.getPeerCertificate().subject.CN).toBe("sentinel.local");
+        t.destroy();
         await engine.stop();
 
         const missing = new Engine(
