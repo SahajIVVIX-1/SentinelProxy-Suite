@@ -11,11 +11,11 @@ cmdk, sonner and date-fns.
 
 ```powershell
 pnpm demo          # from the repo root: API + fake engine + this UI, isolated demo data (recommended)
-pnpm dev:web       # only the UI; proxies /api (and the WebSocket) to 127.0.0.1:8000
+pnpm dev:web       # only the UI; on :5957, proxies /api (and the WebSocket) to 127.0.0.1:5953
 pnpm build:web     # type-check + production build into dist/ (the API serves it at / when present)
 ```
 
-In development, Vite proxies `/api` to the API (`SENTINEL_API_URL`, default `http://127.0.0.1:8000`),
+In development, Vite proxies `/api` to the API (`SENTINEL_API_URL`, default `http://127.0.0.1:5953` from `shared/ports.json`),
 so cookies, CSRF and the WebSocket Origin check all work same-origin, with no CORS. In production,
 FastAPI serves `dist/` with an SPA fallback: hashed assets are cached for a year, `index.html` is
 always revalidated, and a strict CSP applies (no inline scripts).
@@ -61,7 +61,7 @@ Management pages are read-only for viewers (a banner, disabled inputs, no mutati
 
 ```powershell
 pnpm test:web      # Vitest + RTL + MSW, coverage gate 80 % on src/lib and src/hooks
-pnpm e2e:web       # Playwright against a throwaway demo stack (ports 8765/5174) + axe on every page
+pnpm e2e:web       # Playwright against a throwaway demo stack (ports 5964/5958) + axe on every page
 pnpm lint:web      # oxlint, tsc --noEmit, prettier --check, stale API types check
 pnpm --filter @sentinel/web screenshots   # docs/screenshots/v2 (dark + light, 1440 px; Overview/Live at 390 px)
 ```

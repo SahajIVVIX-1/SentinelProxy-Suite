@@ -19,8 +19,9 @@ operations: [docs/runbook.md](../../docs/runbook.md) · v1 parity: [docs/engine-
   `restore --emergency` and `scripts/emergency-restore.ps1` work without a journal.
 - **DNS is never pointed at a dead resolver.** System DNS → 127.0.0.1 only when the listener is on port 53
   and a self-test query resolves.
-- **Ports:** `pnpm dev:engine` (`run --dev`) uses DNS 15353, proxy 18080, gateway 18443/18081 and the dry
-  run. `start:engine` and the service use the configured ports (DNS `listen_port` 53, `proxy.port`, 443, 80).
+- **Ports** (all from `shared/ports.json`): `pnpm dev:engine` (`run --dev`) uses DNS 5959, proxy 5960,
+  gateway 5961/5962 and the dry run. `start:engine` and the service use the API settings (DNS
+  `listen_port` 53, `proxy.port` 5954, gateway 5955/5956, plus 443/80 only with `use_standard_ports`).
 - **Secrets:** the engine token and CA passphrase are never logged (pino redaction). The root CA is never
   generated implicitly (AUDIT #23); without `CA_PASSPHRASE` interception and the gateway stay off.
 - **A failing API never breaks filtering:** last good config cached on disk, events spooled.
@@ -57,13 +58,14 @@ filtering and aggregate counters still apply.
 
 | Variable                                                                   | Default                             | Meaning                                         |
 | -------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------- |
-| `API_URL`                                                                  | `http://127.0.0.1:8000`             | Control-plane API (also the gateway's upstream) |
+| `API_URL`                                                                  | `http://127.0.0.1:5953`             | Control-plane API (also the gateway's upstream) |
 | `ENGINE_API_TOKEN`                                                         | required (≥ 16)                     | Bearer token shared with the API                |
 | `DATA_DIR`                                                                 | `data`                              | `engine-cache/`, `engine-spool/`, `host-state/` |
 | `DNS_HOST` / `DNS_PORT`                                                    | `0.0.0.0` / from API                | DNS listener                                    |
 | `PROXY_HOST` / `PROXY_PORT`                                                | `0.0.0.0` / from API (`proxy.port`) | Proxy listener                                  |
 | `GATEWAY_ENABLED` / `GATEWAY_HOST`                                         | `true` / `0.0.0.0`                  | Dashboard gateway                               |
-| `GATEWAY_HTTPS_PORT` / `GATEWAY_HTTP_PORT`                                 | `443` / `80`                        | Gateway ports                                   |
+| `GATEWAY_HTTPS_PORT` / `GATEWAY_HTTP_PORT`                                 | from API (`gateway.*_port`)         | Gateway ports (5955/5956)                       |
+| `GATEWAY_STANDARD_PORTS`                                                   | from API (`use_standard_ports`)     | Also listen on 443/80 (block page)              |
 | `CA_DIR` / `CA_PASSPHRASE`                                                 | `DATA_DIR/certs/root` / unset       | Root CA for interception and the gateway        |
 | `ENGINE_ENV`                                                               | `development`                       | `production` = real host driver by default      |
 | `SYSTEM_DRIVER`                                                            | `dryrun` (`windows` in production)  | Host driver                                     |
@@ -88,7 +90,7 @@ node dist/cli.js check                           # env, API, cache, journal; bin
 node dist/cli.js ca-generate --dir <dir>         # or: pnpm ca:generate
 pnpm test:engine                                 # Vitest + coverage (≥ 85 % lines)
 pnpm lint:engine                                 # oxlint, tsc, prettier, stale API types
-pnpm e2e:engine                                  # real API + engine on 127.0.0.1 (DNS 15353, proxy 18080, gateway 18443)
+pnpm e2e:engine                                  # real API + engine on 127.0.0.1 (DNS 5959, proxy 5960, gateway 5961)
 pnpm bench:engine
 ```
 

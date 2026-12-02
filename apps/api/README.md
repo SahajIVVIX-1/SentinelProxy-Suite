@@ -26,10 +26,10 @@ pnpm secrets:generate         # fills any missing secrets (SESSION_SECRET, ENGIN
 ```powershell
 uv run sentinel-api db upgrade              # create/upgrade data/sentinel.db
 uv run sentinel-api create-admin            # interactive; hidden password with confirmation
-pnpm dev:api                                # from the repo root: uvicorn --reload on http://127.0.0.1:8000
+pnpm dev:api                                # from the repo root: sentinel-api serve --reload on http://127.0.0.1:5953
 ```
 
-Interactive docs: <http://127.0.0.1:8000/api/docs> (disable with `DOCS_ENABLED=false`).
+Interactive docs: <http://127.0.0.1:5953/api/docs> (disable with `DOCS_ENABLED=false`).
 
 ## CLI (`uv run sentinel-api ...`)
 
@@ -86,7 +86,8 @@ Read from the process environment and the repo-root `.env`.
 | `ENGINE_ALLOWED_IPS` | `127.0.0.1,::1` | IPs/CIDRs allowed to call `/engine/*` (TCP peer, never XFF) |
 | `ENGINE_ONLINE_SECONDS` | `30` | the engine counts as online while its last heartbeat is younger than this |
 | `ENGINE_SSE_KEEPALIVE_SECONDS` | `15` | SSE keepalive interval |
-| `ALLOWED_ORIGINS` | `https://sentinel.local,http://localhost:5173,http://127.0.0.1:5173` | `Origin` values accepted on the WebSocket |
+| `ALLOWED_ORIGINS` | the gateway (`https://sentinel.local[:5955]`), Vite (`:5957`) and the API (`:5953`) | `Origin` values accepted on the WebSocket (empty = defaults) |
+| `API_HOST` / `API_PORT` | `127.0.0.1` / `5953` (`shared/ports.json`) | Where `sentinel-api serve` binds |
 | `SCHEDULER_ENABLED` | `true` | background tasks: version watcher, offline detection, source refresh, retention, rollups |
 | `DATA_DIR` | `data` (repo root) | relative paths resolve against the repo root |
 | `DATABASE_URL` | `sqlite+aiosqlite:///<DATA_DIR>/sentinel.db` | |

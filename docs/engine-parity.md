@@ -13,8 +13,8 @@ Paths: `E` = `apps/engine/src`, `ET` = `apps/engine/test`, `A` = `apps/api/src/s
 
 | v1 | v2 | Test |
 |---|---|---|
-| HTTP :5309 = proxy + dashboard + API + socket.io, routed by Host | proxy `E/proxy/server.ts` (port from `proxy.port`, 5309); API + console in `apps/api` (127.0.0.1:8000); live feed = `/api/v1/ws` | `ET/proxy.test.ts`, `AT/test_ws.py` |
-| HTTPS dashboard :443 with a local-CA cert | gateway `E/gateway/gateway.ts` (443/80, dev 18443/18081), reverse proxy to the API | `ET/gateway.test.ts`, `ET/gateway-real-api.test.ts`, e2e check 8 |
+| HTTP :5309 = proxy + dashboard + API + socket.io, routed by Host | proxy `E/proxy/server.ts` (port from `proxy.port`, 5954); API + console in `apps/api` (127.0.0.1:5953); live feed = `/api/v1/ws` | `ET/proxy.test.ts`, `AT/test_ws.py` | <!-- check-ports: allow (v1 history) -->
+| HTTPS dashboard :443 with a local-CA cert | gateway `E/gateway/gateway.ts` (5955/5956, + 443/80 with `use_standard_ports`; dev 5961/5962), reverse proxy to the API | `ET/gateway.test.ts`, `ET/gateway-real-api.test.ts`, e2e check 8 |
 | hidden in-process server for `CONNECT server.chakhdi.local:443` | the proxy routes the dashboard hostname to the gateway on 127.0.0.1 | `ET/proxy.test.ts` "dashboard through the proxy" |
 | DNS (dns2, UDP only) :53 | `E/dns/server.ts` UDP + TCP, `DNS_HOST`/port honoured | `ET/dns.test.ts` |
 | system DNS + WinINET proxy on start, revert on SIGINT/SIGTERM | host reconciler `E/system/reconciler.ts`, exact journal restore | `ET/system.test.ts` |
@@ -30,7 +30,7 @@ Paths: `E` = `apps/engine/src`, `ET` = `apps/engine/test`, `A` = `apps/api/src/s
 | 7–9 | `ChakhdiKillSwitch` block-all rule (#11) | kill switch `off / proxy_only / full`: default outbound Block + `SentinelProxy-KS-*` allow rules (engine, LAN, loopback); restore also removes `Chakhdi*` rules | `system.test.ts` kill switch + emergency |
 | 10 | `arp -a` via shell | `E/devices/arp.ts` `execFile`, cached and throttled | `ET/units.test.ts` |
 | 11 | `start <dashboardUrl>` | **dropped**: a service must not open browsers; the URL is logged | — |
-| — | listens on 0.0.0.0 53/443/5309 | `DNS_HOST`, `PROXY_HOST`, `GATEWAY_HOST` | `ET/engine.test.ts` |
+| — | listens on 0.0.0.0 53/443/5309 | `DNS_HOST`, `PROXY_HOST`, `GATEWAY_HOST`; ports from `shared/ports.json` (53 / 5954 / 5955) | `ET/engine.test.ts` | <!-- check-ports: allow (v1 history) -->
 | — | overwrote an undecryptable CA with a new **unencrypted** one (#23) | `E/certs/ca.ts` never generates implicitly; `sentinel-engine ca-generate` (encrypted key) | `ET/certs.test.ts`, `engine.test.ts` "missing CA" |
 | — | `register-service.ps1` (`sc.exe create` for node.exe, #51) | `apps/engine/scripts/register-service.ps1`: scheduled task at startup as SYSTEM running `supervise` | parse-checked only (not run) |
 | — | manual "Chakhdi DNS 53" inbound rules | not created by v2; removed by `restore` / emergency reset | `system.test.ts` |

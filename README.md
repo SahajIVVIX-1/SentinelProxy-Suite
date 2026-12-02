@@ -19,11 +19,11 @@ Built with a high-performance architecture, it features dynamic ad-blocking, mal
 ## ✨ Key Features
 
 - **Filtering DNS server** (port `53`): blocklists, SafeSearch rewrites, per-device policy profiles with weekly schedules, adaptive suggestions from live traffic.
-- **HTTPS forward proxy** (port `5309`): host filtering for tunnels, optional TLS inspection with a local root CA, never-intercept list for banking and health sites, private-destination guard.
+- **HTTPS forward proxy** (port `5954`): host filtering for tunnels, optional TLS inspection with a local root CA, never-intercept list for banking and health sites, private-destination guard.
 - **Control-plane API** (`apps/api`, FastAPI): the single source of truth for configuration, with an audit trail of every change, users and roles, session security, event storage, statistics and a security self-audit.
 - **v2 console** (`apps/web`, React + TypeScript): live DNS/proxy streams, shareable log views, per-client statistics, blocklist and policy management, DNS/proxy/system settings, users and audit, viewer read-only mode; dark and light themes, keyboard and screen-reader friendly.
 - **Blocklists:** URL sources synced on a schedule (SSRF-guarded) or imported files (hosts, domain lists, adblock), custom entries, "check a domain" explains exactly which entry blocks it.
-- **HTTPS dashboard gateway:** `https://sentinel.local` served by the engine with a local-CA certificate, reverse-proxied to the API (Secure cookies, live WebSocket); blocked sites get an explanatory page.
+- **HTTPS dashboard gateway:** `https://sentinel.local:5955` served by the engine with a local-CA certificate, reverse-proxied to the API (Secure cookies, live WebSocket); blocked sites get an explanatory page.
 - **Host reconciliation:** the engine applies the desired system DNS/proxy settings, journals the exact previous state first, reports drift, and restores on stop (fail_open) or keeps them (fail_closed). Kill switch modes `proxy_only` and `full` keep the engine and the LAN working. A supervisor restores the host after a crash; `sentinel-engine restore` and `scripts/emergency-restore.ps1` undo everything.
 - **Safe to try:** `pnpm demo` runs everything with a simulated engine and isolated demo data; it never touches your network settings.
 
@@ -58,7 +58,7 @@ More in [docs/screenshots/v2](docs/screenshots/v2) (every page in dark and light
 **Try it without touching your network:**
 
 ```bash
-pnpm demo   # isolated data/demo, simulated engine at 15 events/s, API on :8000, console on http://127.0.0.1:5173
+pnpm demo   # isolated data/demo, simulated engine at 15 events/s, API on :5953, console on http://127.0.0.1:5957
 ```
 
 The first run creates `demo-admin` / `demo-viewer` and prints their generated passwords once; they are also saved in `data/demo/credentials.txt` (gitignored). The simulator refuses to write to a non-demo data directory.
@@ -133,7 +133,7 @@ Engine scripts (none of them change a host setting; tests and e2e use 127.0.0.1,
 pnpm build:engine       # tsc → apps/engine/dist
 pnpm test:engine        # Vitest + coverage
 pnpm lint:engine        # oxlint, tsc, prettier, stale-API-types check
-pnpm e2e:engine         # real API + engine on 127.0.0.1: DNS 15353, proxy 18080, gateway 18443 (temp test CA)
+pnpm e2e:engine         # real API + engine on 127.0.0.1: DNS 5959, proxy 5960, gateway 5961/5962 (temp test CA)
 pnpm bench:engine       # DNS qps/latency, 1M-domain matcher, event overhead
 ```
 
@@ -141,13 +141,15 @@ pnpm bench:engine       # DNS qps/latency, 1M-domain matcher, event overhead
 ```bash
 pnpm build:web          # outputs apps/web/dist, which the API serves at / (with an SPA fallback)
 ```
-Web scripts: `pnpm dev:web` (Vite, proxies `/api` and the WebSocket to the API on :8000), `pnpm test:web` (Vitest), `pnpm e2e:web` (Playwright + axe against a throwaway demo stack), `pnpm lint:web` (oxlint, tsc, prettier, stale-API-types check).
+Web scripts: `pnpm dev:web` (Vite on :5957, proxies `/api` and the WebSocket to the API on :5953), `pnpm test:web` (Vitest), `pnpm e2e:web` (Playwright + axe against a throwaway demo stack), `pnpm lint:web` (oxlint, tsc, prettier, stale-API-types check).
 
 ### 4. Run
 
-Development never touches the host: `pnpm dev:engine` runs with DNS 15353, proxy 18080, gateway 18443/18081 and the **dry-run** host driver (it only logs the `netsh`/`reg` commands it would run).
+**Ports:** every default port is in [`shared/ports.json`](shared/ports.json) (5953 and up; DNS 53 in production); see the [port table](docs/runbook.md#ports). `pnpm check:ports` keeps it that way.
+
+Development never touches the host: `pnpm dev:engine` runs with DNS 5959, proxy 5960, gateway 5961/5962 and the **dry-run** host driver (it only logs the `netsh`/`reg` commands it would run).
 ```bash
-pnpm dev:api                         # v2 API on 127.0.0.1:8000
+pnpm dev:api                         # v2 API on 127.0.0.1:5953
 pnpm dev:engine                      # engine (run --dev)
 pnpm dev:web                         # v2 console; Vite proxies /api (and the WebSocket) to the API
 node apps/engine/dist/cli.js check   # env + API + cache + journal check, binds nothing
@@ -164,7 +166,7 @@ node apps\engine\dist\cli.js restore         # put the previous settings back (o
 
 ### 5. Accessing the Control Panel
 Once the engine is running, open the dashboard over the engine's HTTPS gateway:
-➡️ **`https://sentinel.local`** (change it under System → Dashboard hostname; in development `https://sentinel.local:18443` or `http://localhost:5173`)
+➡️ **`https://sentinel.local:5955`** (hostname under System → Dashboard hostname; ports under System → Dashboard gateway, where *use standard ports* also gives `https://sentinel.local`; in development `https://sentinel.local:5961` or `http://localhost:5957`)
 
 ---
 

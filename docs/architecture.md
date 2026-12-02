@@ -23,10 +23,12 @@ flowchart LR
     end
     subgraph engine[Data plane: apps/engine · Node/TypeScript]
         dns[DNS server :53]
-        proxy[HTTPS proxy :5309]
+        proxy[HTTPS proxy :5954]
+        gw[HTTPS gateway :5955]
         host[Host reconciler<br/>system DNS · proxy · firewall]
     end
-    web -- HTTPS + cookie + X-CSRF-Token --> auth
+    web -- "HTTPS :5955 + cookie + X-CSRF-Token" --> gw
+    gw -- "reverse proxy to 127.0.0.1:5953<br/>X-Forwarded-*" --> auth
     cli --> cfg
     auth --> cfg
     cfg --> ver
@@ -49,7 +51,7 @@ ASCII version:
      └─────────── hub ◀── ingest ────────┘  │  SSE /engine/stream (config_changed, blocklist_changed)
                                   POST /engine/events, /heartbeat
                                          │  ▼
-                                       ENGINE  (DNS :53, proxy :5309, reconciles host DNS/proxy/firewall)
+                                       ENGINE  (DNS :53, proxy :5954, gateway :5955, reconciles host DNS/proxy/firewall)
 ```
 
 The wire contract is in [engine-contract.md](engine-contract.md).

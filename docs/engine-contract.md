@@ -49,7 +49,7 @@ X-Config-Version: 42
 X-Blocklist-Versions: dns=7,proxy=5
 
 {"version": 42, "generated_at": "2026-12-01T10:00:00Z",
- "dns": {...}, "safesearch": {...}, "proxy": {...}, "policies": {...},
+ "dns": {...}, "safesearch": {...}, "proxy": {...}, "gateway": {...}, "policies": {...},
  "blocklists": {"sources": [...], "stats": {...}}, "adaptive": {...}, "system": {...}}
 ```
 
@@ -59,6 +59,16 @@ Step 6a additions to the snapshot:
 - `system.access_mode` (`lan_open` | `allowlist`), `system.allowed_client_cidrs` and `system.fail_mode` (`fail_open` | `fail_closed`);
 - `access.allowed_macs`: the distinct MACs on the login device-binding list. With `access_mode = allowlist`, these devices are admitted, together with every device that has a policy assignment. Adding or removing a MAC binding now bumps `config_version`;
 - `proxy.tls_interception` defaults to `false`.
+
+Port map additions (migration 0007, every default from `shared/ports.json`):
+- `proxy.port` defaults to 5954;
+- `gateway`: `{"https_port": 5955, "http_port": 5956, "use_standard_ports": false}`. The engine's
+  gateway listens on `https_port`/`http_port` (overridable with `GATEWAY_HTTPS_PORT`/`GATEWAY_HTTP_PORT`)
+  and, with `use_standard_ports` (`GATEWAY_STANDARD_PORTS`), also on 443/80. When the ports change the
+  gateway is restarted on the new ones. A cached snapshot without `gateway` compiles with the defaults;
+- `dns.settings.block_response` defaults to `null_ip`; `block_page` is refused (422) unless
+  `gateway.use_standard_ports` is on, and turning that off while `block_page` is set is refused too.
+- The "engine started" log line reports the gateway ports including `standard` (bound 443/80, or null).
 
 ## b. `GET /engine/blocklist/export?applies_to=dns|proxy`
 
