@@ -1,0 +1,5 @@
+[
+    { "name": "Chakhdi DNS (UDP 53)", "direction": "Inbound", "action": "Allow", "enabled": "True" },
+    { "name": "Chakhdi DNS (TCP 53)", "direction": "Inbound", "action": "Allow", "enabled": "True" },
+    { "name": "Chakhdi DNS Web UI (TCP 5959)", "direction": "Inbound", "action": "Allow", "enabled": "True" }
+]

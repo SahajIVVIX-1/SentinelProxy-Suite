@@ -1,0 +1,5 @@
+[
+    { "name": "Domain", "enabled": "True", "inbound": "NotConfigured", "outbound": "NotConfigured" },
+    { "name": "Private", "enabled": "True", "inbound": "NotConfigured", "outbound": "NotConfigured" },
+    { "name": "Public", "enabled": "True", "inbound": "NotConfigured", "outbound": "NotConfigured" }
+]
