@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 /**
- * End-to-end check of the v2 engine's DNS data plane against the real API (`pnpm e2e:engine`).
+ * End-to-end check of the v2 engine against the real API (`pnpm e2e:engine`): DNS, the proxy and the
+ * HTTPS dashboard gateway.
  *
- * Safety: everything runs on 127.0.0.1 with high/random ports (DNS 15353 UDP/TCP) and a temporary
- * DATA_DIR named "demo". The only upstream is a local fake DNS server, so no query leaves this machine.
- * No system setting (DNS adapters, proxy, firewall, certificate store) is touched.
+ * Safety: everything runs on 127.0.0.1 with high/random ports (DNS 15353 UDP/TCP, proxy 18080, gateway
+ * 18443/18081) and a temporary DATA_DIR named "demo" with a temporary test CA (never data/certs). The
+ * only DNS upstream is a local fake server and the only web destination a local HTTP server, so nothing
+ * leaves this machine. The host driver is the dry run: no system setting (DNS adapters, proxy,
+ * firewall, certificate store) is touched.
  *
  * Flow: API (temp DB) → engine token → engine (built from apps/engine) behind a small HTTP gateway that
  * can cut the SSE stream → checks:
@@ -14,21 +17,28 @@
  *   4. API killed → queries keep working, events spool → API restarted → spool replays, no duplicates
  *   5. a profile assigned to 127.0.0.1 blocks out of schedule
  *   6. /engine/status: online, no drift
+ *   7. proxy (curl -x): allowed -> 200, blocklisted -> 403 + event, private destination -> 403
+ *   8. gateway: HTTPS login via sentinel.local:18443 -> Secure cookies, /auth/me, live WebSocket
  * Prints a JSON summary; exit code 1 if any check fails.
  */
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import dgram from "node:dgram";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
+import https from "node:https";
 import net from "node:net";
 import { tmpdir } from "node:os";
+import tls from "node:tls";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DNS_PORT = 15353;
 const DNS_HOST = "127.0.0.1";
+const PROXY_PORT = 18080;
+const GATEWAY_HTTPS_PORT = 18443;
+const GATEWAY_HTTP_PORT = 18081;
 const results = {};
 const failures = [];
 const children = new Set();
@@ -56,6 +66,106 @@ async function assertPortFree(port) {
         throw new Error(`UDP ${DNS_HOST}:${port} is in use; stop whatever is listening there first`);
     });
     udp.close();
+}
+
+async function assertTcpFree(port) {
+    await new Promise((resolve, reject) => {
+        const s = net.createServer();
+        s.once("error", () => reject(new Error(`TCP ${DNS_HOST}:${port} is in use; stop whatever is listening there first`)));
+        s.listen(port, DNS_HOST, () => s.close(resolve));
+    });
+}
+
+/** curl (Windows ships curl.exe), run asynchronously so the event loop keeps serving; status + body. */
+function curl(args) {
+    return new Promise((resolve) => {
+        execFile("curl", ["-s", "-o", "-", "-w", "\n%{http_code}", "--max-time", "10", ...args], { encoding: "utf8" }, (err, stdout, stderr) => {
+            const out = stdout ?? "";
+            const i = out.lastIndexOf("\n");
+            resolve({ status: Number(out.slice(i + 1)), body: out.slice(0, i), error: err ? stderr || err.message : null });
+        });
+    });
+}
+
+/** HTTPS through the engine's gateway as https://sentinel.local:18443 (test CA trusted). */
+function gatewayRequest(caPem, method, p, headers = {}, body) {
+    return new Promise((resolve, reject) => {
+        const req = https.request(
+            {
+                host: "127.0.0.1",
+                port: GATEWAY_HTTPS_PORT,
+                method,
+                path: p,
+                servername: "sentinel.local",
+                ca: [caPem],
+                agent: false,
+                headers: { host: `sentinel.local:${GATEWAY_HTTPS_PORT}`, origin: `https://sentinel.local:${GATEWAY_HTTPS_PORT}`, ...headers },
+            },
+            (res) => {
+                let text = "";
+                res.on("data", (c) => (text += c));
+                res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: text }));
+            },
+        );
+        req.on("error", reject);
+        req.end(body);
+    });
+}
+
+/** Minimal WebSocket client through the gateway: handshake, one masked text frame, the first text frame back. */
+function gatewayWebSocket(caPem, cookie, message) {
+    return new Promise((resolve) => {
+        const sock = tls.connect({ host: "127.0.0.1", port: GATEWAY_HTTPS_PORT, servername: "sentinel.local", ca: [caPem] });
+        let status = 0;
+        const done = (v) => {
+            clearTimeout(timer);
+            sock.destroy();
+            resolve(v);
+        };
+        const timer = setTimeout(() => done({ status, reply: null }), 8000);
+        let buf = Buffer.alloc(0);
+        sock.on("error", () => done({ status, reply: null }));
+        sock.on("secureConnect", () =>
+            sock.write(
+                [
+                    "GET /api/v1/ws HTTP/1.1",
+                    `Host: sentinel.local:${GATEWAY_HTTPS_PORT}`,
+                    "Upgrade: websocket",
+                    "Connection: Upgrade",
+                    `Sec-WebSocket-Key: ${randomBytes(16).toString("base64")}`,
+                    "Sec-WebSocket-Version: 13",
+                    `Origin: https://sentinel.local:${GATEWAY_HTTPS_PORT}`,
+                    `Cookie: ${cookie}`,
+                    "",
+                    "",
+                ].join("\r\n"),
+            ),
+        );
+        sock.on("data", (chunk) => {
+            buf = Buffer.concat([buf, chunk]);
+            if (!status) {
+                const end = buf.indexOf("\r\n\r\n");
+                if (end < 0) return;
+                status = Number(buf.subarray(9, 12).toString());
+                buf = buf.subarray(end + 4);
+                if (status !== 101) return done({ status, reply: null });
+                const payload = Buffer.from(message);
+                const mask = randomBytes(4);
+                const masked = Buffer.from(payload.map((b, i) => b ^ mask[i % 4]));
+                sock.write(Buffer.concat([Buffer.from([0x81, 0x80 | payload.length]), mask, masked]));
+            }
+            if (buf.length >= 2) {
+                let len = buf[1] & 0x7f;
+                let off = 2;
+                if (len === 126) {
+                    if (buf.length < 4) return;
+                    len = buf.readUInt16BE(2);
+                    off = 4;
+                }
+                if (buf.length >= off + len) done({ status, reply: buf.subarray(off, off + len).toString() });
+            }
+        });
+    });
 }
 
 function check(name, ok, detail) {
@@ -209,6 +319,22 @@ function startGateway(targetPort) {
         });
         req.pipe(upstream);
     });
+    // WebSocket upgrades (the dashboard's live feed via the engine's HTTPS gateway) are relayed raw
+    gw.server.on("upgrade", (req, socket, head) => {
+        const up = net.connect(targetPort, "127.0.0.1", () => {
+            const lines = [`${req.method} ${req.url} HTTP/1.1`];
+            for (let i = 0; i < req.rawHeaders.length; i += 2) lines.push(`${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
+            up.write(`${lines.join("\r\n")}\r\n\r\n`);
+            if (head.length) up.write(head);
+            socket.pipe(up).pipe(socket);
+        });
+        const close = () => {
+            up.destroy();
+            socket.destroy();
+        };
+        up.on("error", close);
+        socket.on("error", close);
+    });
     return new Promise((resolve) =>
         gw.server.listen(0, "127.0.0.1", () => {
             gw.port = gw.server.address().port;
@@ -290,6 +416,7 @@ let api = null;
 let engine = null;
 let gateway = null;
 let upstream = null;
+let site = null;
 
 const startApi = async () => {
     api = start(
@@ -310,6 +437,7 @@ const startApi = async () => {
 
 async function main() {
     await assertPortFree(DNS_PORT);
+    for (const p of [DNS_PORT, PROXY_PORT, GATEWAY_HTTPS_PORT, GATEWAY_HTTP_PORT]) await assertTcpFree(p);
     log(`temp DATA_DIR ${dataDir}`);
     for (const cmd of [["sentinel-api", "db", "upgrade"], ["sentinel-api", "demo-users"]]) {
         const r = spawnSync("uv", uvArgs(...cmd), { cwd: root, env: apiEnv, encoding: "utf8" });
@@ -325,6 +453,21 @@ async function main() {
     const build = spawnSync("pnpm --filter @sentinel/engine build", { cwd: root, encoding: "utf8", shell: true });
     if (build.status !== 0) throw new Error(`engine build failed: ${build.stdout}${build.stderr}`);
 
+    // temporary test CA for the gateway (never the real one in data/certs)
+    const caDir = path.join(base, "ca");
+    const caPassphrase = randomBytes(24).toString("base64url");
+    const caGen = spawnSync(process.execPath, [path.join(root, "apps/engine/dist/cli.js"), "ca-generate", "--dir", caDir], {
+        env: { ...process.env, CA_PASSPHRASE: caPassphrase },
+        encoding: "utf8",
+    });
+    if (caGen.status !== 0) throw new Error(`test CA failed: ${caGen.stderr}`);
+    const caPem = readFileSync(path.join(caDir, "sentinel-root-ca.crt"), "utf8");
+
+    // the only web destination: a local HTTP server
+    site = http.createServer((req, res) => res.end(`site ok ${req.url}`));
+    await new Promise((r) => site.listen(0, "127.0.0.1", r));
+    const sitePort = site.address().port;
+
     await startApi();
     upstream = await startFakeUpstream();
     gateway = await startGateway(apiPort);
@@ -333,7 +476,13 @@ async function main() {
 
     // desired state for this test: DNS only, nothing applied to the host, one local upstream
     await admin.call("PATCH", "/system/settings", { set_system_dns_on_start: false, set_system_proxy_on_start: false });
-    await admin.call("PATCH", "/proxy/settings", { enabled: false });
+    await admin.call("PATCH", "/proxy/settings", {
+        enabled: true,
+        port: PROXY_PORT,
+        tls_interception: false,
+        block_private_destinations: false, // the local test site is on 127.0.0.1; check 7 turns it back on
+        allowed_connect_ports: [80, 443, sitePort],
+    });
     await admin.call("PATCH", "/dns/settings", { block_response: "nxdomain", listen_port: DNS_PORT });
     for (const u of (await admin.call("GET", "/dns/upstreams")).json) {
         await admin.call("PATCH", `/dns/upstreams/${u.id}`, { enabled: false });
@@ -352,6 +501,16 @@ async function main() {
         POLL_SECONDS: "30",
         EVENT_FLUSH_MS: "500",
         LOG_LEVEL: "info",
+        PROXY_HOST: DNS_HOST,
+        PROXY_PORT: String(PROXY_PORT),
+        GATEWAY_ENABLED: "true",
+        GATEWAY_HOST: DNS_HOST,
+        GATEWAY_HTTPS_PORT: String(GATEWAY_HTTPS_PORT),
+        GATEWAY_HTTP_PORT: String(GATEWAY_HTTP_PORT),
+        CA_DIR: caDir,
+        CA_PASSPHRASE: caPassphrase,
+        SYSTEM_DRIVER: "dryrun",
+        ENGINE_ENV: "development",
     };
     engine = start("engine", process.execPath, [path.join(root, "apps/engine/dist/cli.js"), "run"], engineEnv);
     const listening = await until(async () => (await dnsAsk(`warmup-${run}.example`, 500)).ok, 20_000, 200);
@@ -380,6 +539,75 @@ async function main() {
         await admin.call("POST", "/blocklists/entries", { domains: [name], applies_to: "dns" });
         const t = await until(async () => (await dnsAsk(`www.${name}`)).rcode === 3, 3000, 50);
         check("blocklist_sse", !!t.value, { seconds: t.seconds });
+    }
+
+    // 7. proxy (curl -x): allowed, blocklisted, private destination
+    {
+        const proxy = ["-x", `http://127.0.0.1:${PROXY_PORT}`];
+        const target = `http://127.0.0.1:${sitePort}/hello`;
+        const allowed = await curl([...proxy, target]);
+        const blockedHost = `blocked-${run}.e2e.test`;
+        await admin.call("POST", "/blocklists/entries", { domains: [blockedHost], applies_to: "proxy" });
+        const blocked = await until(async () => {
+            const r = await curl([...proxy, `http://www.${blockedHost}:${sitePort}/`]);
+            return r.status === 403 ? r : null;
+        }, 5000, 100);
+        const blockedEvent = await until(async () => {
+            const { json } = await admin.call("GET", "/logs/proxy?limit=50");
+            return json.items.find((e) => e.host === `www.${blockedHost}` && e.action === "blocked");
+        }, 5000, 200);
+        await admin.call("PATCH", "/proxy/settings", { block_private_destinations: true });
+        const priv = await until(async () => {
+            const r = await curl([...proxy, target]);
+            return r.status === 403 ? r : null;
+        }, 5000, 100);
+        const tunnel = await curl([...proxy, "-p", `http://127.0.0.1:${sitePort}/`]); // CONNECT to loopback: refused
+        check(
+            "proxy_allowed_blocked_private",
+            allowed.status === 200 &&
+                allowed.body.includes("site ok") &&
+                !!blocked.value?.body.includes("This site is blocked") &&
+                !!blockedEvent.value &&
+                !!priv.value?.body.includes("loopback") &&
+                tunnel.status !== 200,
+            {
+                allowed: allowed.status,
+                blocked: blocked.value?.status ?? null,
+                blocked_event: blockedEvent.value ? { action: blockedEvent.value.action, reason: blockedEvent.value.reason } : null,
+                private_destination: priv.value?.status ?? null,
+                connect_to_loopback: tunnel.status || "refused",
+                curl_error: allowed.error,
+            },
+        );
+    }
+
+    // 8. HTTPS dashboard via the gateway: login, Secure cookies, live WebSocket
+    {
+        const login = await gatewayRequest(
+            caPem,
+            "POST",
+            "/api/v1/auth/login",
+            { "content-type": "application/json" },
+            JSON.stringify({ username: "demo-admin", password: creds["demo-admin"] }),
+        );
+        const cookies = login.headers["set-cookie"] ?? [];
+        const secure = cookies.length === 2 && cookies.every((c) => /;\s*secure/i.test(c));
+        const jar = cookies.map((c) => c.split(";")[0]).join("; ");
+        const me = await gatewayRequest(caPem, "GET", "/api/v1/auth/me", { cookie: jar });
+        const ws = await gatewayWebSocket(caPem, jar, JSON.stringify({ action: "subscribe", channels: ["live.dns"] }));
+        const redirect = await curl(["-H", "Host: sentinel.local", `http://127.0.0.1:${GATEWAY_HTTP_PORT}/`]);
+        check(
+            "gateway_login_cookie_ws",
+            login.status === 200 && secure && me.status === 200 && ws.status === 101 && /"subscribed"/.test(ws.reply ?? ""),
+            {
+                login: login.status,
+                secure_cookies: secure,
+                me: me.status,
+                websocket: ws.status,
+                ws_reply: ws.reply?.slice(0, 80) ?? null,
+                http_to_https_redirect: redirect.status,
+            },
+        );
     }
 
     // 3. SSE blocked → polling fallback (30 s). Heartbeats are blocked too: their acks carry the desired
@@ -486,6 +714,7 @@ try {
     gateway?.server.closeAllConnections?.();
     gateway?.server.close();
     upstream?.close();
+    site?.close();
     await sleep(500);
     try {
         rmSync(base, { recursive: true, force: true });
