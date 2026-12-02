@@ -294,7 +294,8 @@ export class ProxyServer {
     ): Promise<{ address: ResolvedAddress; port: number }> {
         const dash = this.d.dashboard?.();
         if (dash && host === config.dashboardHostname) {
-            const local = port === 80 ? dash.httpPort : dash.httpsPort;
+            // plain HTTP on 80 or the gateway's own HTTP port; anything else (443, its HTTPS port) is TLS
+            const local = port === 80 || port === dash.httpPort ? dash.httpPort : dash.httpsPort;
             if (local) return { address: { address: "127.0.0.1", family: 4 }, port: local };
         }
         return {

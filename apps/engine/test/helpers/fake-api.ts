@@ -32,7 +32,7 @@ export function makeSnapshot(over: Record<string, unknown> = {}, version = 1): C
         safesearch: { enabled: false, rewrites: [] as unknown[] },
         proxy: {
             enabled: false,
-            port: 5309,
+            port: 5954,
             tls_interception: false,
             no_intercept_hosts: [],
             allowed_connect_ports: [80, 443, 8443],
@@ -40,6 +40,7 @@ export function makeSnapshot(over: Record<string, unknown> = {}, version = 1): C
             log_mode: "host_only",
             safesearch_enabled: true,
         },
+        gateway: { https_port: 5955, http_port: 5956, use_standard_ports: false },
         policies: { profiles: [] as unknown[], assignments: [] as unknown[] },
         blocklists: { sources: [], stats: { total: 0, custom: 0, by_applies_to: {}, by_source: [] } },
         adaptive: {

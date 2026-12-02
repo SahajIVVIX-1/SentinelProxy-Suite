@@ -1,11 +1,13 @@
 /**
  * The dashboard gateway.
- *  - HTTPS (GATEWAY_HTTPS_PORT, 443 in production): requests for the dashboard hostname (or the LAN IP)
+ *  - HTTPS (gateway.https_port, 5955 by default): requests for the dashboard hostname (or the LAN IP)
  *    are reverse-proxied to the API, WebSocket upgrades included, with X-Forwarded-For/-Proto/-Host.
  *    The certificate is a leaf from the local root CA for the dashboard hostname plus the LAN IP.
  *  - Any other host arriving here was sent by the DNS block_page mode: it gets the block page.
- *  - HTTP (GATEWAY_HTTP_PORT, 80): the dashboard hostname is redirected (301) to HTTPS; other hosts get
+ *  - HTTP (gateway.http_port, 5956): the dashboard hostname is redirected (301) to HTTPS; other hosts get
  *    the block page.
+ *  - With gateway.use_standard_ports the same servers also accept connections on 443/80: the DNS
+ *    block_page answer sends browsers there, and the dashboard URL needs no port.
  * The API trusts X-Forwarded-* from loopback (TRUSTED_PROXIES), so it sees the real client address and
  * marks cookies Secure. Client-supplied X-Forwarded-* headers are replaced, never passed on.
  */
@@ -29,7 +31,7 @@ export interface GatewayState {
 
 export interface GatewayDeps {
     issuer: LeafIssuer;
-    /** The API base URL, e.g. http://127.0.0.1:8000. */
+    /** The API base URL, e.g. http://127.0.0.1:5953 (shared/ports.json `api`). */
     apiUrl: string;
     state: () => GatewayState | null;
     lanIp: () => string | null;
@@ -54,7 +56,11 @@ export class Gateway {
     private readonly sockets = new Set<Duplex>();
     private readonly contexts = new Map<string, tls.SecureContext>();
     private dashboardKey = "";
+    /** The HTTPS port in dashboard URLs and redirects (443 when the standard ports are on). */
     private httpsPort = 443;
+    /** Extra listeners (443/80) that hand their connections to the main servers. */
+    private readonly extra: net.Server[] = [];
+    private extraPorts: { https: number | null; http: number | null } = { https: null, http: null };
 
     constructor(private readonly d: GatewayDeps) {
         this.api = new URL(d.apiUrl);
@@ -139,7 +145,26 @@ export class Gateway {
         return { https: port(this.httpsServer), http: port(this.httpServer) };
     }
 
-    async start(host: string, httpsPort: number, httpPort: number | null): Promise<void> {
+    /** The standard-port listeners actually bound (null = off or failed). */
+    standardPorts(): { https: number | null; http: number | null } {
+        return { ...this.extraPorts };
+    }
+
+    /** The HTTPS port browsers use for the dashboard. */
+    get publicHttpsPort(): number {
+        return this.httpsPort;
+    }
+
+    /**
+     * Listen on httpsPort/httpPort; with `also` (the standard ports 443/80 in production) the same
+     * servers also take connections there. Failing to bind `also` is logged, not fatal.
+     */
+    async start(
+        host: string,
+        httpsPort: number,
+        httpPort: number | null,
+        also: { https: number; http: number } | null = null,
+    ): Promise<void> {
         await this.refreshDefaultCert();
         const listen = (s: net.Server, port: number) =>
             new Promise<void>((resolve, reject) => {
@@ -152,13 +177,41 @@ export class Gateway {
         await listen(this.httpsServer, httpsPort);
         this.httpsPort = this.ports().https ?? httpsPort;
         if (httpPort !== null) await listen(this.httpServer, httpPort);
-        this.d.log.info({ host, ...this.ports() }, "gateway listening");
+        if (also) {
+            const forward = (target: net.Server) =>
+                net.createServer((sock) => target.emit("connection", sock));
+            const pairs: Array<["https" | "http", net.Server, number]> = [
+                ["https", this.httpsServer, also.https],
+                ["http", this.httpServer, also.http],
+            ];
+            for (const [kind, target, port] of pairs) {
+                const srv = forward(target);
+                try {
+                    await listen(srv, port);
+                    this.extra.push(srv);
+                    const a = srv.address();
+                    this.extraPorts[kind] = a && typeof a === "object" ? a.port : port;
+                } catch (err) {
+                    this.d.log.error(
+                        { err, host, port },
+                        "cannot listen on the standard port: the block page and the port-less dashboard URL will not work",
+                    );
+                }
+            }
+            if (this.extraPorts.https !== null) this.httpsPort = this.extraPorts.https;
+        }
+        this.d.log.info({ host, ...this.ports(), standard: this.standardPorts() }, "gateway listening");
     }
 
     async stop(): Promise<void> {
         const close = (s: net.Server) =>
             s.listening ? new Promise<void>((r) => s.close(() => r())) : Promise.resolve();
-        const done = Promise.all([close(this.httpsServer), close(this.httpServer)]);
+        const done = Promise.all([
+            close(this.httpsServer),
+            close(this.httpServer),
+            ...this.extra.splice(0).map(close),
+        ]);
+        this.extraPorts = { https: null, http: null };
         this.httpsServer.closeAllConnections();
         this.httpServer.closeAllConnections();
         for (const s of this.sockets) s.destroy();

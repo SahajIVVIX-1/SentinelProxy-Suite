@@ -261,4 +261,48 @@ describe("gateway", () => {
         expect(old.status).toBe(403);
         await g.stop();
     });
+    it("also takes connections on the standard ports (block page + port-less dashboard URL)", async () => {
+        const base = makeSnapshot({});
+        const config = compileConfig(base as never);
+        const g = new Gateway({
+            issuer: ca.issuer,
+            apiUrl: `http://127.0.0.1:${apiPort}`,
+            state: () => ({ config, dnsBlocklist: DomainMatcher.fromDomains(["ads.example"]) }),
+            lanIp: () => null,
+            log: silentLogger,
+        });
+        // random ports stand in for 443/80 (tests never bind privileged ports)
+        await g.start("127.0.0.1", 0, 0, { https: 0, http: 0 });
+        const std = g.standardPorts() as { https: number; http: number };
+        expect(std.https).toBeGreaterThan(0);
+        expect(std.http).toBeGreaterThan(0);
+        expect(g.publicHttpsPort).toBe(std.https);
+        // a blocked name sent here by DNS gets the block page on the "standard" ports too
+        const blocked = await httpsGet(std.https, "ads.example", "/");
+        expect(blocked.status).toBe(403);
+        expect(blocked.body).toContain("ads.example");
+        expect((await httpGet(std.http, "ads.example", "/")).status).toBe(403);
+        // the dashboard still works there, and HTTP redirects to the public HTTPS port
+        expect((await httpsGet(std.https, "sentinel.local", "/x")).status).toBe(200);
+        const redirect = await httpGet(std.http, "sentinel.local", "/x");
+        expect(redirect.headers.location).toBe(`https://sentinel.local:${std.https}/x`);
+        await g.stop();
+        expect(g.standardPorts()).toEqual({ https: null, http: null });
+    });
+
+    it("keeps the main ports when a standard port cannot be bound", async () => {
+        const g = new Gateway({
+            issuer: ca.issuer,
+            apiUrl: `http://127.0.0.1:${apiPort}`,
+            state: () => null,
+            lanIp: () => null,
+            log: silentLogger,
+        });
+        // the shared gateway already holds ports.https: binding it again fails
+        await g.start("127.0.0.1", 0, null, { https: ports.https, http: ports.http });
+        expect(g.listening).toBe(true);
+        expect(g.standardPorts()).toEqual({ https: null, http: null });
+        expect(g.publicHttpsPort).toBe(g.ports().https);
+        await g.stop();
+    });
 });

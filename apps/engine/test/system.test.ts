@@ -240,7 +240,7 @@ describe("Windows driver commands (argument arrays only)", () => {
         const d = new WindowsDriver(recordingRunner({ internet: SAMPLE_REG }, log));
         await d.setWinInetProxy({
             enable: true,
-            server: "127.0.0.1:5309",
+            server: "127.0.0.1:5954",
             override: "<local>",
             autoConfigUrl: null,
         });
@@ -255,7 +255,7 @@ describe("Windows driver commands (argument arrays only)", () => {
                 "/t",
                 "REG_SZ",
                 "/d",
-                "127.0.0.1:5309",
+                "127.0.0.1:5954",
                 "/f",
             ],
             ["reg", "add", INTERNET_SETTINGS, "/v", "ProxyOverride", "/t", "REG_SZ", "/d", "<local>", "/f"],
@@ -275,8 +275,8 @@ describe("Windows driver commands (argument arrays only)", () => {
 
     it("WinHTTP, firewall rules and policy", async () => {
         expect(
-            winHttpCommands({ mode: "proxy", server: "127.0.0.1:5309", bypass: "<local>" })[0]!.args,
-        ).toEqual(["winhttp", "set", "proxy", "proxy-server=127.0.0.1:5309", "bypass-list=<local>"]);
+            winHttpCommands({ mode: "proxy", server: "127.0.0.1:5954", bypass: "<local>" })[0]!.args,
+        ).toEqual(["winhttp", "set", "proxy", "proxy-server=127.0.0.1:5954", "bypass-list=<local>"]);
         expect(winHttpCommands({ mode: "direct" })[0]!.args).toEqual(["winhttp", "reset", "proxy"]);
         const [engine, lan] = killSwitchRules("full", "C:\\Program Files\\nodejs\\node.exe");
         expect(addRuleCommand(engine!).args).toEqual([
@@ -408,7 +408,7 @@ const desired = (over: Partial<HostDesired> = {}): HostDesired => ({
     killSwitch: "off",
     failMode: "fail_open",
     dnsPort: 53,
-    proxyPort: 5309,
+    proxyPort: 5954,
     proxyBypass: ["sentinel.local"],
     enginePath: "C:\\Program Files\\nodejs\\node.exe",
     ...over,
@@ -435,7 +435,7 @@ describe("journal + restore exactness (AUDIT #48)", () => {
     it("applies DNS/proxy/kill switch, journals the exact previous state, restores it exactly", async () => {
         driver.host.winInet = {
             enable: false,
-            server: "old:8080",
+            server: "old:5990",
             override: "<local>;*.home",
             autoConfigUrl: "http://wpad/x.pac",
         };
@@ -461,11 +461,11 @@ describe("journal + restore exactness (AUDIT #48)", () => {
         ); // virtual: untouched
         expect(driver.host.winInet).toMatchObject({
             enable: true,
-            server: "127.0.0.1:5309",
+            server: "127.0.0.1:5954",
             autoConfigUrl: null,
         });
         expect(driver.host.winInet.override).toContain("sentinel.local");
-        expect(driver.host.winHttp).toEqual({ mode: "proxy", server: "127.0.0.1:5309", bypass: "<local>" });
+        expect(driver.host.winHttp).toEqual({ mode: "proxy", server: "127.0.0.1:5954", bypass: "<local>" });
         expect(driver.host.rules.map((r) => r.name)).toEqual([
             "SentinelProxy-KS-Engine",
             "SentinelProxy-KS-LAN",
@@ -536,9 +536,9 @@ describe("journal + restore exactness (AUDIT #48)", () => {
 
 describe("reconciler", () => {
     it("never points DNS at 127.0.0.1 unless the listener is on 53 and the self-test passes", async () => {
-        let st = await reconciler.reconcile(desired({ dnsPort: 15353 }));
+        let st = await reconciler.reconcile(desired({ dnsPort: 5959 }));
         expect(st.systemDnsApplied).toBe(false);
-        expect(st.drift[0]!.message).toContain("port 15353");
+        expect(st.drift[0]!.message).toContain("port 5959");
         expect(wifi().dns.v4).toEqual({ mode: "dhcp" });
         st = await reconciler.reconcile(desired({ dnsPort: null }));
         expect(st.drift[0]!.message).toContain("not running");
@@ -679,9 +679,9 @@ describe("reconciler", () => {
             "netsh interface ipv4 set dnsservers name=12 source=static address=127.0.0.1 register=primary validate=no",
             "netsh interface ipv6 set dnsservers name=12 source=static address=none validate=no",
             `reg add "${INTERNET_SETTINGS}" /v ProxyEnable /t REG_DWORD /d 1 /f`,
-            `reg add "${INTERNET_SETTINGS}" /v ProxyServer /t REG_SZ /d 127.0.0.1:5309 /f`,
+            `reg add "${INTERNET_SETTINGS}" /v ProxyServer /t REG_SZ /d 127.0.0.1:5954 /f`,
             `reg add "${INTERNET_SETTINGS}" /v ProxyOverride /t REG_SZ /d localhost;127.*;10.*;192.168.*;sentinel.local;<local> /f`,
-            "netsh winhttp set proxy proxy-server=127.0.0.1:5309 bypass-list=<local>",
+            "netsh winhttp set proxy proxy-server=127.0.0.1:5954 bypass-list=<local>",
             `netsh advfirewall firewall add rule name=SentinelProxy-KS-Engine dir=out action=allow enable=yes profile=any "program=C:\\Program Files\\nodejs\\node.exe" "description=SentinelProxy kill switch: the engine itself"`,
             expect.stringContaining("name=SentinelProxy-KS-LAN"),
             "netsh advfirewall set domainprofile firewallpolicy notconfigured,blockoutbound",
@@ -702,8 +702,8 @@ describe("reconciler", () => {
 
 describe("emergency reset (dry run)", () => {
     it("DHCP everywhere, proxy off, WinHTTP direct, managed rules removed, outbound reopened", async () => {
-        driver.host.winInet = { enable: true, server: "127.0.0.1:5309", override: null, autoConfigUrl: null };
-        driver.host.winHttp = { mode: "proxy", server: "127.0.0.1:5309", bypass: null };
+        driver.host.winInet = { enable: true, server: "127.0.0.1:5954", override: null, autoConfigUrl: null };
+        driver.host.winHttp = { mode: "proxy", server: "127.0.0.1:5954", bypass: null };
         driver.host.rules = [
             { name: "SentinelProxy-KS-LAN", direction: "out", action: "allow", enabled: true },
             { name: "Chakhdi DNS (UDP 53)", direction: "in", action: "allow", enabled: true },

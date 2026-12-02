@@ -6,6 +6,7 @@ import { BlockList, isIP } from "node:net";
 import type { components } from "../control/api-schema.js";
 import { compileSchedule, type CompiledSchedule } from "../policy/schedule.js";
 import { normalizeQname } from "../policy/rules.js";
+import { PORTS } from "./ports.js";
 
 export type ConfigSnapshot = components["schemas"]["ConfigSnapshot"];
 type Profile = components["schemas"]["ProfileOut"];
@@ -65,6 +66,8 @@ export interface CompiledConfig {
         logMode: "host_only" | "full_url";
         safeSearch: boolean;
     };
+    /** The HTTPS dashboard gateway (also on 443/80 with useStandardPorts; needed for block_page). */
+    gateway: { httpsPort: number; httpPort: number; useStandardPorts: boolean };
     host: {
         setSystemDns: boolean;
         setSystemProxy: boolean;
@@ -142,6 +145,8 @@ export function compileConfig(snapshot: ConfigSnapshot): CompiledConfig {
         .map((u) => ({ id: u.id, name: u.name, address: u.address, port: u.port }));
     const system = snapshot.system;
     const proxy = snapshot.proxy;
+    // a cached snapshot from before the gateway section existed still compiles (defaults)
+    const gateway: Partial<ConfigSnapshot["gateway"]> = snapshot.gateway ?? {};
     return {
         version: snapshot.version,
         dns: {
@@ -179,13 +184,18 @@ export function compileConfig(snapshot: ConfigSnapshot): CompiledConfig {
         },
         proxy: {
             enabled: proxy.enabled ?? true,
-            port: proxy.port ?? 5309,
+            port: proxy.port ?? PORTS.proxy,
             tlsInterception: proxy.tls_interception ?? false,
             noIntercept: new Set((proxy.no_intercept_hosts ?? []).map(normalizeQname)),
             allowedPorts: new Set(proxy.allowed_connect_ports ?? [80, 443, 8443]),
             blockPrivateDestinations: proxy.block_private_destinations ?? true,
             logMode: proxy.log_mode === "full_url" ? "full_url" : "host_only",
             safeSearch: proxy.safesearch_enabled ?? true,
+        },
+        gateway: {
+            httpsPort: gateway.https_port ?? PORTS.gateway_https,
+            httpPort: gateway.http_port ?? PORTS.gateway_http,
+            useStandardPorts: gateway.use_standard_ports ?? false,
         },
         host: {
             setSystemDns: system.set_system_dns_on_start ?? true,

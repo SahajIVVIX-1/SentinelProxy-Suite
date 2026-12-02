@@ -1,5 +1,6 @@
 /** The whole engine against a fake API and a fake upstream (random ports, temp DATA_DIR). */
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Writable } from "node:stream";
@@ -237,6 +238,47 @@ describe("engine", () => {
         await nopass.start(100);
         expect(logs.join("")).toContain("CA_PASSPHRASE is not set");
         expect(logs.join("")).not.toContain(TEST_PASSPHRASE);
+    });
+
+    it("listens on the gateway ports from the API and moves when they change", async () => {
+        const free = async () => {
+            const s = net.createServer();
+            await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+            const port = (s.address() as net.AddressInfo).port;
+            await new Promise((r) => s.close(r));
+            return port;
+        };
+        const [a, b, c, d] = [await free(), await free(), await free(), await free()];
+        const caDir = path.join(dir, "ca");
+        const ca = await makeCa(caDir);
+        api.setConfig({ proxy: { enabled: true }, gateway: { https_port: a, http_port: b } });
+        const engine = new Engine(
+            env({
+                GATEWAY_ENABLED: true,
+                CA_PASSPHRASE: TEST_PASSPHRASE,
+                caDir,
+                GATEWAY_HTTPS_PORT: undefined,
+                GATEWAY_HTTP_PORT: undefined,
+                GATEWAY_STANDARD_PORTS: false, // never 443/80 in tests
+            }),
+            { logDestination: sinkStream },
+        );
+        engines.push(engine);
+        await engine.start(100);
+        expect(engine.gateway!.ports()).toEqual({ https: a, http: b });
+        expect(engine.dashboardUrl()).toBe(`https://sentinel.local:${a}/`);
+
+        await waitFor(() => engine.sync.streamConnected);
+        api.setConfig({ gateway: { https_port: c, http_port: d } });
+        await waitFor(() => engine.gateway!.ports().https === c, 5000);
+        expect(engine.gateway!.ports().http).toBe(d);
+        expect(engine.dashboardUrl()).toBe(`https://sentinel.local:${c}/`);
+        // CONNECT to the dashboard on its configured port lands on the gateway
+        const tunnel = await connectVia(engine.proxyPort!, `sentinel.local:${c}`);
+        expect(tunnel.status).toBe(200);
+        const t = tls.connect({ socket: tunnel.socket, servername: "sentinel.local", ca: [ca.certPem] });
+        await new Promise((r) => t.once("secureConnect", r));
+        t.destroy();
     });
 
     it("waits for the API when there is no cache, then starts", async () => {

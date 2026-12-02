@@ -200,7 +200,7 @@ describe("http utilities", () => {
         expect(parseAuthority("example.com")).toBeNull();
         expect(parseAuthority("example.com:0")).toBeNull();
         expect(parseAuthority("a b:80")).toBeNull();
-        expect(hostOnly("Example.COM.:8080")).toBe("example.com");
+        expect(hostOnly("Example.COM.:5990")).toBe("example.com");
         expect(hostOnly("[::1]:80")).toBe("::1");
         expect(rawRequestHead("GET", "/", { a: "1", b: "x\r\nInjected: 1", c: ["2", "3"] })).toBe(
             "GET / HTTP/1.1\r\na: 1\r\nc: 2\r\nc: 3\r\n\r\n",

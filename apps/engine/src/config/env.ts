@@ -4,6 +4,7 @@
  */
 import path from "node:path";
 import { z } from "zod";
+import { PORTS } from "./ports.js";
 
 const bool = z
     .union([z.boolean(), z.string()])
@@ -14,7 +15,7 @@ const bool = z
 const port = z.coerce.number().int().min(1).max(65535);
 
 export const EnvSchema = z.object({
-    API_URL: z.url({ protocol: /^https?$/ }).default("http://127.0.0.1:8000"),
+    API_URL: z.url({ protocol: /^https?$/ }).default(`http://127.0.0.1:${PORTS.api}`),
     ENGINE_API_TOKEN: z.string().min(16, "ENGINE_API_TOKEN must be at least 16 characters"),
     DATA_DIR: z.string().min(1).default("data"),
     /** Address the DNS server binds. Use 127.0.0.1 for local testing. */
@@ -46,13 +47,16 @@ export const EnvSchema = z.object({
     ENGINE_ENV: z.enum(["development", "production"]).default("development"),
     /** Address the HTTP/HTTPS proxy binds. */
     PROXY_HOST: z.string().min(1).default("0.0.0.0"),
-    /** Overrides proxy.port from the API (development uses 18080). */
+    /** Overrides proxy.port from the API (`run --dev` uses dev_proxy from shared/ports.json). */
     PROXY_PORT: port.optional(),
     /** The HTTPS dashboard gateway (reverse proxy to the API) and the block-page listeners. */
     GATEWAY_ENABLED: bool.default(true),
     GATEWAY_HOST: z.string().min(1).default("0.0.0.0"),
-    GATEWAY_HTTPS_PORT: port.default(443),
-    GATEWAY_HTTP_PORT: port.default(80),
+    /** Override gateway.https_port / http_port from the API (`run --dev` uses the dev_gateway ports). */
+    GATEWAY_HTTPS_PORT: port.optional(),
+    GATEWAY_HTTP_PORT: port.optional(),
+    /** Overrides gateway.use_standard_ports (also listen on 443/80). `run --dev` forces false. */
+    GATEWAY_STANDARD_PORTS: bool.optional(),
     /** Root CA (sentinel-root-ca.crt/.key) for interception and the gateway. Default DATA_DIR/certs/root. */
     CA_DIR: z.string().min(1).optional(),
     /** Decrypts the CA key. Without it, interception and the HTTPS gateway stay off (logged). */
@@ -79,12 +83,14 @@ export type Env = z.infer<typeof EnvSchema> & {
     systemDriver: "dryrun" | "windows";
 };
 
-/** Ports used by `pnpm dev:engine` (`run --dev`) when the variables are not set: never 53/80/443. */
+/** Used by `pnpm dev:engine` (`run --dev`) when the variables are not set: the dev ports from
+ * shared/ports.json, never 53/80/443, and the dry-run host driver. */
 export const DEV_DEFAULTS: Readonly<Record<string, string>> = {
-    DNS_PORT: "15353",
-    PROXY_PORT: "18080",
-    GATEWAY_HTTPS_PORT: "18443",
-    GATEWAY_HTTP_PORT: "18081",
+    DNS_PORT: String(PORTS.dev_dns),
+    PROXY_PORT: String(PORTS.dev_proxy),
+    GATEWAY_HTTPS_PORT: String(PORTS.dev_gateway_https),
+    GATEWAY_HTTP_PORT: String(PORTS.dev_gateway_http),
+    GATEWAY_STANDARD_PORTS: "false",
     SYSTEM_DRIVER: "dryrun",
 };
 

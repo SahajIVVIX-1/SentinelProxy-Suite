@@ -3,7 +3,8 @@ import dnsPacket, { type Packet } from "dns-packet";
 import { describe, expect, it, vi } from "vitest";
 import { DomainMatcher } from "../src/blocklist/matcher.js";
 import { cidrList, compileConfig } from "../src/config/compiled.js";
-import { EnvError, loadEnv } from "../src/config/env.js";
+import { DEV_DEFAULTS, EnvError, loadEnv } from "../src/config/env.js";
+import { PORTS } from "../src/config/ports.js";
 import { ArpTable, neighborCommand, normalizeMac, parseNeighborTable } from "../src/devices/arp.js";
 import { cacheTtl, DnsCache } from "../src/dns/cache.js";
 import { decide } from "../src/policy/decide.js";
@@ -437,16 +438,60 @@ describe("decide pipeline", () => {
     });
 });
 
+describe("ports", () => {
+    it("reads shared/ports.json: 5953 and up, DNS 53 in production, dev defaults never 53/80/443", () => {
+        const { dns_production, ...rest } = PORTS;
+        expect(dns_production).toBe(53);
+        const values = Object.entries(rest)
+            .filter(([k]) => !k.startsWith("_"))
+            .map(([, v]) => v as number);
+        expect(values.every((v) => v >= 5953)).toBe(true);
+        expect(new Set(values).size).toBe(values.length);
+        expect(DEV_DEFAULTS).toMatchObject({
+            DNS_PORT: "5959",
+            PROXY_PORT: "5960",
+            GATEWAY_HTTPS_PORT: "5961",
+            GATEWAY_HTTP_PORT: "5962",
+            GATEWAY_STANDARD_PORTS: "false",
+            SYSTEM_DRIVER: "dryrun",
+        });
+    });
+
+    it("compiles gateway settings, with defaults for a snapshot cached before they existed", () => {
+        const snap = makeSnapshot();
+        expect(compileConfig(snap).gateway).toEqual({
+            httpsPort: 5955,
+            httpPort: 5956,
+            useStandardPorts: false,
+        });
+        const old = { ...snap } as Record<string, unknown>;
+        delete old.gateway;
+        delete (old.proxy as Record<string, unknown>).port;
+        const c = compileConfig(old as never);
+        expect(c.gateway).toEqual({
+            httpsPort: PORTS.gateway_https,
+            httpPort: PORTS.gateway_http,
+            useStandardPorts: false,
+        });
+        expect(c.proxy.port).toBe(PORTS.proxy);
+    });
+});
+
 describe("env", () => {
     it("validates and defaults", () => {
         const env = loadEnv({
             ENGINE_API_TOKEN: TOKEN,
-            DNS_PORT: "15353",
+            DNS_PORT: "5959",
             ENGINE_SSE: "false",
             DATA_DIR: "x",
         });
-        expect(env.API_URL).toBe("http://127.0.0.1:8000");
-        expect(env.DNS_PORT).toBe(15353);
+        expect(env.API_URL).toBe(`http://127.0.0.1:${PORTS.api}`);
+        expect(PORTS.api).toBe(5953);
+        expect(env.DNS_PORT).toBe(5959);
+        // gateway/proxy ports come from the API unless overridden
+        expect(env.PROXY_PORT).toBeUndefined();
+        expect(env.GATEWAY_HTTPS_PORT).toBeUndefined();
+        expect(env.GATEWAY_STANDARD_PORTS).toBeUndefined();
         expect(env.ENGINE_SSE).toBe(false);
         expect(env.HEARTBEAT_SECONDS).toBe(10);
         expect(env.dataDir).toMatch(/x$/);

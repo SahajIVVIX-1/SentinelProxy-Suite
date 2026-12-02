@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * sentinel-engine run [--dev]     start the engine (DNS, proxy, gateway, host reconciler)
- *                                  --dev: DNS 15353, proxy 18080, gateway 18443/18081, dry-run host
+ *                                  --dev: the dev_* ports from shared/ports.json, dry-run host
  * sentinel-engine supervise [--dev | --production]
  *                                  run the engine as a child; restore the host on a crash (fail_open),
  *                                  restart with backoff, give up after 5 crashes in 10 minutes
@@ -46,7 +46,7 @@ async function check(): Promise<number> {
     }
     console.log(
         `environment ok: API_URL=${env.API_URL} DATA_DIR=${env.dataDir} DNS=${env.DNS_HOST}:${env.DNS_PORT ?? "(from API)"} ` +
-            `proxy=${env.PROXY_HOST}:${env.PROXY_PORT ?? "(from API)"} gateway=${env.GATEWAY_ENABLED ? `${env.GATEWAY_HTTPS_PORT}/${env.GATEWAY_HTTP_PORT}` : "off"} ` +
+            `proxy=${env.PROXY_HOST}:${env.PROXY_PORT ?? "(from API)"} gateway=${env.GATEWAY_ENABLED ? `${env.GATEWAY_HTTPS_PORT ?? "(from API)"}/${env.GATEWAY_HTTP_PORT ?? "(from API)"}` : "off"} ` +
             `host driver=${env.systemDriver}`,
     );
     console.log(`token: ${env.ENGINE_API_TOKEN.length} characters`);

@@ -74,6 +74,7 @@ export class Engine {
     private boundPort: number | null = null;
     private proxyReconcile: Promise<void> = Promise.resolve();
     private boundProxyPort: number | null = null;
+    private boundGateway: string | null = null;
     private hostTimer: NodeJS.Timeout | null = null;
     private caChecked = false;
     private readonly lastForwarded = new Map<string, number>();
@@ -202,10 +203,24 @@ export class Engine {
         return this.proxy.address()?.port ?? null;
     }
 
-    /** https://<dashboard hostname>[:port]/ as served by the gateway. */
+    /** Where the gateway should listen: API settings, overridden by GATEWAY_* (development). */
+    private gatewayBinding(config: CompiledConfig): { https: number; http: number; standard: boolean } {
+        return {
+            https: this.env.GATEWAY_HTTPS_PORT ?? config.gateway.httpsPort,
+            http: this.env.GATEWAY_HTTP_PORT ?? config.gateway.httpPort,
+            standard: this.env.GATEWAY_STANDARD_PORTS ?? config.gateway.useStandardPorts,
+        };
+    }
+
+    /** https://<dashboard hostname>[:port]/ as served by the gateway (no port on 443). */
     dashboardUrl(): string | null {
         if (!this.config) return null;
-        const port = this.gateway?.ports().https ?? this.env.GATEWAY_HTTPS_PORT;
+        const want = this.gatewayBinding(this.config);
+        const port = this.gateway?.listening
+            ? this.gateway.publicHttpsPort
+            : want.standard
+              ? 443
+              : want.https;
         return `https://${this.config.dashboardHostname}${port === 443 ? "" : `:${port}`}/`;
     }
 
@@ -302,18 +317,26 @@ export class Engine {
                 ...(this.deps.now ? { now: this.deps.now } : {}),
             });
         }
-        if (this.gateway.listening) {
+        const gw = this.gatewayBinding(config);
+        const key = JSON.stringify(gw);
+        if (this.gateway.listening && this.boundGateway === key) {
             await this.gateway.refreshDefaultCert();
             return;
         }
+        if (this.gateway.listening) await this.gateway.stop(); // ports changed in the API
+        this.boundGateway = null;
         try {
             await this.gateway.start(
                 this.env.GATEWAY_HOST,
-                this.env.GATEWAY_HTTPS_PORT,
-                this.env.GATEWAY_HTTP_PORT,
+                gw.https,
+                gw.http,
+                gw.standard ? { https: 443, http: 80 } : null,
             );
+            this.boundGateway = key;
         } catch (err) {
-            this.log.child({ component: "gateway" }).error({ err }, "cannot start the gateway listeners");
+            this.log
+                .child({ component: "gateway" })
+                .error({ err, https: gw.https, http: gw.http }, "cannot start the gateway listeners");
         }
     }
 
@@ -445,7 +468,9 @@ export class Engine {
                         version: this.sync.appliedConfigVersion,
                         dnsPort: this.dnsPort,
                         proxyPort: this.proxyPort,
-                        gateway: this.gateway?.ports() ?? null,
+                        gateway: this.gateway
+                            ? { ...this.gateway.ports(), standard: this.gateway.standardPorts() }
+                            : null,
                         hostDriver: this.hostDriver.kind,
                     },
                     "engine started",
