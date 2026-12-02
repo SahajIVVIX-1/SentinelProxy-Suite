@@ -194,7 +194,7 @@ const HOSTNAME =
 const systemSchema = z.object({
     set_system_dns_on_start: z.boolean(),
     set_system_proxy_on_start: z.boolean(),
-    kill_switch_mode: z.enum(["off", "full"]),
+    kill_switch_mode: z.enum(["off", "proxy_only", "full"]),
     fail_mode: z.enum(["fail_open", "fail_closed"]),
     log_retention_days: z.coerce.number().int().min(1, "At least 1 day").max(3650, "At most 3650 days"),
     max_log_rows: z.coerce.number().int().min(1000, "At least 1,000").max(100_000_000, "At most 100,000,000"),
@@ -337,15 +337,20 @@ function SettingsCard({ initial }: { initial: SystemSettings }) {
                 >
                     <legend className="px-1 text-sm font-medium">Kill switch</legend>
                     <p className="text-xs text-muted-foreground">
-                        What happens to this host's internet access when the engine is not protecting it.
+                        Windows Firewall rules that stop traffic from bypassing SentinelProxy on this
+                        computer. The engine itself, this computer (loopback) and the local network are always
+                        allowed.
                     </p>
                     <RadioGroup
                         value={killSwitch}
                         onValueChange={(v) => {
                             if (v === "full") setConfirmFull(true);
-                            else form.setValue("kill_switch_mode", "off", { shouldDirty: true });
+                            else
+                                form.setValue("kill_switch_mode", v as SystemForm["kill_switch_mode"], {
+                                    shouldDirty: true,
+                                });
                         }}
-                        className="grid gap-2 sm:grid-cols-2"
+                        className="grid gap-2 sm:grid-cols-3"
                         aria-label="Kill switch mode"
                     >
                         <label
@@ -356,7 +361,25 @@ function SettingsCard({ initial }: { initial: SystemSettings }) {
                             <span className="text-sm">
                                 <span className="font-medium">Off</span> (default)
                                 <span className="block text-xs text-muted-foreground">
-                                    Traffic flows normally if the engine stops.
+                                    No firewall rules. Programs that ignore the proxy reach the internet
+                                    directly.
+                                </span>
+                            </span>
+                        </label>
+                        <label
+                            htmlFor="ks-proxy"
+                            className="flex cursor-pointer gap-3 rounded-lg border p-3 has-[[data-state=checked]]:border-primary/50 has-[[data-state=checked]]:bg-primary/5"
+                        >
+                            <RadioGroupItem
+                                id="ks-proxy"
+                                value="proxy_only"
+                                aria-label="Proxy only"
+                                className="mt-0.5"
+                            />
+                            <span className="text-sm">
+                                <span className="font-medium">Proxy only</span>
+                                <span className="block text-xs text-muted-foreground">
+                                    Web traffic (ports 80 and 443) can only leave through the proxy.
                                 </span>
                             </span>
                         </label>
@@ -368,7 +391,7 @@ function SettingsCard({ initial }: { initial: SystemSettings }) {
                             <span className="text-sm">
                                 <span className="font-medium">Full</span>
                                 <span className="block text-xs text-muted-foreground">
-                                    Blocks all outbound traffic on this host via Windows Firewall.
+                                    Blocks all other outbound traffic on this host.
                                 </span>
                             </span>
                         </label>
@@ -376,8 +399,9 @@ function SettingsCard({ initial }: { initial: SystemSettings }) {
                     {killSwitch === "full" ? (
                         <p className="flex items-start gap-2 text-xs font-medium text-blocked" role="alert">
                             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                            "Full" blocks ALL outbound traffic on this computer, including remote access,
-                            updates and this console from other devices, until it is turned off locally.
+                            "Full" blocks all outbound traffic on this computer except SentinelProxy itself
+                            and the local network: remote-access tools, updates and other programs are cut
+                            off. With "fail closed" this stays in place while the engine is stopped.
                         </p>
                     ) : null}
                 </fieldset>
@@ -434,7 +458,7 @@ function SettingsCard({ initial }: { initial: SystemSettings }) {
                 open={confirmFull}
                 onOpenChange={setConfirmFull}
                 title="Turn the kill switch to FULL?"
-                description="When engaged it blocks all outbound traffic on this host (Windows Firewall). You may lose remote access to this machine. Save the form afterwards to apply."
+                description="It blocks all outbound traffic on this host except SentinelProxy, loopback and the local network (Windows Firewall). You may lose remote access to this machine. Save the form afterwards to apply."
                 confirmText="FULL"
                 confirmLabel="Set to full"
                 onConfirm={() => {

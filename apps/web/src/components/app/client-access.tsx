@@ -108,8 +108,9 @@ function ClientAccessCard({ initial, canEdit }: { initial: SystemSettings; canEd
                                     <span className="text-sm">
                                         <span className="font-medium">Known devices only</span>
                                         <span className="block text-xs text-muted-foreground">
-                                            Devices with a policy assignment (Policies) or a login device
-                                            binding (Users). This computer is always allowed.
+                                            Devices in the ranges below that also have a policy assignment
+                                            (Policies) or a login device binding (Users). This computer is
+                                            always allowed.
                                         </span>
                                     </span>
                                 </label>
@@ -121,7 +122,7 @@ function ClientAccessCard({ initial, canEdit }: { initial: SystemSettings; canEd
                         error={e.allowed_client_cidrs?.message}
                         description={
                             mode === "allowlist"
-                                ? "Not used while only known devices are allowed."
+                                ? "Known devices must also be inside these ranges."
                                 : "Default: private IPv4 ranges, loopback and IPv6 unique-local."
                         }
                     >
