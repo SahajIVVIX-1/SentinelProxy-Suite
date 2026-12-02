@@ -3,8 +3,8 @@
  * End-to-end check of the v2 engine against the real API (`pnpm e2e:engine`): DNS, the proxy and the
  * HTTPS dashboard gateway.
  *
- * Safety: everything runs on 127.0.0.1 with high/random ports (DNS 15353 UDP/TCP, proxy 18080, gateway
- * 18443/18081) and a temporary DATA_DIR named "demo" with a temporary test CA (never data/certs). The
+ * Safety: everything runs on 127.0.0.1 with the dev ports from shared/ports.json (DNS 5959 UDP/TCP,
+ * proxy 5960, gateway 5961/5962; the API on a random port) and a temporary DATA_DIR named "demo" with a temporary test CA (never data/certs). The
  * only DNS upstream is a local fake server and the only web destination a local HTTP server, so nothing
  * leaves this machine. The host driver is the dry run: no system setting (DNS adapters, proxy,
  * firewall, certificate store) is touched.
@@ -18,7 +18,7 @@
  *   5. a profile assigned to 127.0.0.1 blocks out of schedule
  *   6. /engine/status: online, no drift
  *   7. proxy (curl -x): allowed -> 200, blocklisted -> 403 + event, private destination -> 403
- *   8. gateway: HTTPS login via sentinel.local:18443 -> Secure cookies, /auth/me, live WebSocket
+ *   8. gateway: HTTPS login via sentinel.local:<dev_gateway_https> -> Secure cookies, /auth/me, live WebSocket
  * Prints a JSON summary; exit code 1 if any check fails.
  */
 import { execFile, spawn, spawnSync } from "node:child_process";
@@ -34,11 +34,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DNS_PORT = 15353;
+const PORTS = JSON.parse(readFileSync(path.join(root, "shared", "ports.json"), "utf8"));
+const DNS_PORT = PORTS.dev_dns;
 const DNS_HOST = "127.0.0.1";
-const PROXY_PORT = 18080;
-const GATEWAY_HTTPS_PORT = 18443;
-const GATEWAY_HTTP_PORT = 18081;
+const PROXY_PORT = PORTS.dev_proxy;
+const GATEWAY_HTTPS_PORT = PORTS.dev_gateway_https;
+const GATEWAY_HTTP_PORT = PORTS.dev_gateway_http;
 const results = {};
 const failures = [];
 const children = new Set();
@@ -87,7 +88,7 @@ function curl(args) {
     });
 }
 
-/** HTTPS through the engine's gateway as https://sentinel.local:18443 (test CA trusted). */
+/** HTTPS through the engine's gateway as https://sentinel.local:<dev_gateway_https> (test CA trusted). */
 function gatewayRequest(caPem, method, p, headers = {}, body) {
     return new Promise((resolve, reject) => {
         const req = https.request(

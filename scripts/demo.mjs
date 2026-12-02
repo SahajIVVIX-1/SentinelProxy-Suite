@@ -5,7 +5,8 @@
  *   1. DATA_DIR=data/demo (gitignored), with its own throwaway SESSION_SECRET / ENGINE_API_TOKEN
  *   2. sentinel-api db upgrade
  *   3. demo accounts demo-admin / demo-viewer (passwords generated once into data/demo/credentials.txt)
- *   4. API on 127.0.0.1:8000, fake engine at 15 events/s, Vite dev server on 127.0.0.1:5173
+ *   4. API, fake engine at 15 events/s, Vite dev server, on 127.0.0.1 with the `api` / `web_dev`
+ *      ports from shared/ports.json
  *
  * Never touches data/sentinel.db, the real engine, or the host's network settings.
  *
@@ -21,11 +22,12 @@ import { parseArgs } from "node:util";
 import concurrently from "concurrently";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PORTS = JSON.parse(readFileSync(path.join(root, "shared", "ports.json"), "utf8"));
 const { values: args } = parseArgs({
   options: {
     "data-dir": { type: "string", default: path.join(root, "data", "demo") },
-    "api-port": { type: "string", default: "8000" },
-    "web-port": { type: "string", default: "5173" },
+    "api-port": { type: "string", default: String(PORTS.api) },
+    "web-port": { type: "string", default: String(PORTS.web_dev) },
     rate: { type: "string", default: "15" },
     seed: { type: "string" },
     fresh: { type: "boolean", default: false },
@@ -96,7 +98,7 @@ step("Preparing demo accounts", uv("sentinel-api demo-users"));
 const commands = [
   {
     name: "api",
-    command: uv(`uvicorn --factory sentinel_api.main:create_app --host 127.0.0.1 --port ${args["api-port"]}`),
+    command: uv(`sentinel-api serve --host 127.0.0.1 --port ${args["api-port"]}`),
     prefixColor: "cyan",
     env,
   },
@@ -115,7 +117,7 @@ if (!args["no-engine"]) {
 if (!args["no-web"]) {
   // A second, isolated stack (e.g. Playwright on another port) may run next to a normal `pnpm demo`;
   // Vite 8 refuses that by default, so bypass its per-project lock only for non-default ports.
-  const lock = webPort === "5173" ? "" : " --bypass-lock";
+  const lock = webPort === String(PORTS.web_dev) ? "" : " --bypass-lock";
   commands.push({ name: "web", command: `pnpm --filter @sentinel/web exec vite${lock}`, prefixColor: "green", env });
 }
 
