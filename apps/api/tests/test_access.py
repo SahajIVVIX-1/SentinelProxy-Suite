@@ -94,10 +94,10 @@ def _concrete(path: str) -> str:
 def test_route_table_is_what_we_expect() -> None:
     # 4a: 21; 4b: +45 config; 4c: +5 engine contract, +1 engine status, +5 logs, +2 stats, +1 self-audit
     # 5a: + GET /stats/clients; 5b: + blocklists/check, adaptive/evaluate, upstreams reorder + test,
-    # system/ca-certificate, system/about, audit/events/export
-    assert len(ALL_ROUTES) == 88
+    # system/ca-certificate, system/about, audit/events/export; 6c-pre: + GET/PATCH gateway/settings
+    assert len(ALL_ROUTES) == 90
     assert set(PUBLIC) <= set(ALL_ROUTES) and set(ALL_ROUTES) >= ENGINE_CONTRACT
-    assert len(PROTECTED) == 79
+    assert len(PROTECTED) == 81
     assert len(CONFIG_READS) == 21
     assert len(CONFIG_WRITES) == 29
     assert len(ADMIN_ROUTES) == 44
