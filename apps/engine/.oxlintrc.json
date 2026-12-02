@@ -1,0 +1,20 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["typescript", "import", "vitest", "node"],
+    "categories": {
+        "correctness": "error",
+        "suspicious": "warn"
+    },
+    "rules": {
+        "no-console": "error",
+        "vitest/require-mock-type-parameters": "off",
+        "import/no-unassigned-import": "off"
+    },
+    "ignorePatterns": ["dist", "coverage", "src/control/api-schema.d.ts"],
+    "overrides": [
+        {
+            "files": ["scripts/**", "src/cli.ts"],
+            "rules": { "no-console": "off" }
+        }
+    ]
+}

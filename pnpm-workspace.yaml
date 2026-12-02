@@ -1,7 +1,10 @@
 packages:
   - apps/engine
+  # apps/engine-legacy is reference only (v1 code, removed at the end of Step 6b): not built or tested.
   - apps/web
 
 # Native deps whose install scripts may run (sqlite3 downloads/builds its binding).
 allowBuilds:
+  # esbuild (used by tsx for the engine's dev mode) verifies its platform binary on install.
+  esbuild: true
   sqlite3: true

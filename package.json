@@ -11,17 +11,22 @@
     "e2e:web": "pnpm --filter @sentinel/web e2e",
     "lint:web": "pnpm --filter @sentinel/web lint && pnpm --filter @sentinel/web check:api",
     "demo": "node scripts/demo.mjs",
+    "dev:engine": "pnpm --filter @sentinel/engine dev",
+    "build:engine": "pnpm --filter @sentinel/engine build",
     "start:engine": "pnpm --filter @sentinel/engine start",
-    "check:requires": "node scripts/check-requires.js",
+    "check:requires": "node scripts/check-requires.js apps/engine-legacy",
     "secrets:generate": "node scripts/gen-secrets.js",
-    "ca:generate": "node apps/engine/scripts/generate-ca.js",
+    "ca:generate": "pnpm --filter @sentinel/engine exec tsx src/cli.ts ca-generate --env-file-if-exists ../../.env --dir ../../data/certs/root",
     "test:engine": "pnpm --filter @sentinel/engine test",
+    "lint:engine": "pnpm --filter @sentinel/engine lint && pnpm --filter @sentinel/engine check:api",
+    "e2e:engine": "node scripts/e2e-engine-dns.mjs",
+    "bench:engine": "pnpm --filter @sentinel/engine bench",
     "dev:api": "uv --directory apps/api run uvicorn --factory sentinel_api.main:create_app --reload --host 127.0.0.1 --port 8000",
     "test:api": "uv --directory apps/api run pytest --cov=sentinel_api --cov-report=term-missing:skip-covered",
     "lint:api": "uv --directory apps/api run ruff check . && uv --directory apps/api run ruff format --check . && uv --directory apps/api run mypy"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "license": "MIT",
   "devDependencies": {
