@@ -12,7 +12,6 @@ covered by a blocklist entry (exact or parent) are never (re)suggested.
 
 from __future__ import annotations
 
-from collections import OrderedDict, deque
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -23,12 +22,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_api.core.clock import clock
 from sentinel_api.core.domains import candidate_parents, try_normalize
-from sentinel_api.core.heuristics import match_suspicious_tld, match_tracker_keyword
+from sentinel_api.core.heuristics import (
+    MAX_TRACKED_NAMES,
+    NxBurstWindow,
+    match_suspicious_tld,
+    match_tracker_keyword,
+)
 from sentinel_api.models.config import AdaptiveSuggestion, BlocklistEntry, SuggestionStatus
 from sentinel_api.schemas.config import AdaptiveSettings
 from sentinel_api.schemas.engine import DnsAction, DnsQueryEvent
 
-MAX_TRACKED_NAMES = 50_000
 LOOKUP_CHUNK = 500
 
 
@@ -50,23 +53,10 @@ class _Candidate:
 
 class AdaptiveAnalyzer:
     def __init__(self, max_names: int = MAX_TRACKED_NAMES) -> None:
-        self._nx: OrderedDict[str, deque[datetime]] = OrderedDict()
-        self._max_names = max_names
+        self._nx = NxBurstWindow(max_names)
 
     def _nx_burst(self, name: str, ts: datetime, window: timedelta, threshold: int) -> int | None:
-        times = self._nx.get(name)
-        if times is None:
-            times = deque()
-            self._nx[name] = times
-            if len(self._nx) > self._max_names:
-                self._nx.popitem(last=False)  # forget the least recently seen name
-        else:
-            self._nx.move_to_end(name)
-        times.append(ts)
-        cutoff = ts - window
-        while times and times[0] < cutoff:
-            times.popleft()
-        return len(times) if len(times) >= threshold else None
+        return self._nx.hit(name, ts, window, threshold)
 
     def candidates(
         self, events: Iterable[DnsQueryEvent], settings: AdaptiveSettings

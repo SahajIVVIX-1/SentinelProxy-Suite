@@ -1,0 +1,7068 @@
+{
+ "description": "Shared rule vectors; apps/api (pytest) and apps/engine (Vitest) must agree 100%. Regenerate with shared/test-vectors/generate_rules.py.",
+ "normalize": [
+  {
+   "input": "example.com",
+   "expected": "example.com"
+  },
+  {
+   "input": "Example.COM",
+   "expected": "example.com"
+  },
+  {
+   "input": "EXAMPLE.co.UK",
+   "expected": "example.co.uk"
+  },
+  {
+   "input": "example.com.",
+   "expected": "example.com"
+  },
+  {
+   "input": "*.example.com",
+   "expected": "example.com"
+  },
+  {
+   "input": ".example.com",
+   "expected": "example.com"
+  },
+  {
+   "input": "  example.com  ",
+   "expected": "example.com"
+  },
+  {
+   "input": "*.Sub.Example.com.",
+   "expected": "sub.example.com"
+  },
+  {
+   "input": "a.b",
+   "expected": "a.b"
+  },
+  {
+   "input": "1.2.3.4.example",
+   "expected": "1.2.3.4.example"
+  },
+  {
+   "input": "xn--bcher-kva.example",
+   "expected": "xn--bcher-kva.example"
+  },
+  {
+   "input": "xn--53h.us",
+   "expected": "xn--53h.us"
+  },
+  {
+   "input": "a-b.example",
+   "expected": "a-b.example"
+  },
+  {
+   "input": "a--b.example",
+   "expected": "a--b.example"
+  },
+  {
+   "input": "123.example",
+   "expected": "123.example"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+   "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com"
+  },
+  {
+   "input": "bücher.example",
+   "expected": "xn--bcher-kva.example"
+  },
+  {
+   "input": "BÜCHER.example",
+   "expected": "xn--bcher-kva.example"
+  },
+  {
+   "input": "münchen.de",
+   "expected": "xn--mnchen-3ya.de"
+  },
+  {
+   "input": "MÜNCHEN.DE.",
+   "expected": "xn--mnchen-3ya.de"
+  },
+  {
+   "input": "faß.de",
+   "expected": "xn--fa-hia.de"
+  },
+  {
+   "input": "straße.example",
+   "expected": "xn--strae-oqa.example"
+  },
+  {
+   "input": "äöü.de",
+   "expected": "xn--4ca0bs.de"
+  },
+  {
+   "input": "例え.jp",
+   "expected": "xn--r8jz45g.jp"
+  },
+  {
+   "input": "例え.テスト",
+   "expected": "xn--r8jz45g.xn--zckzah"
+  },
+  {
+   "input": "пример.рф",
+   "expected": "xn--e1afmkfd.xn--p1ai"
+  },
+  {
+   "input": "*.пример.рф",
+   "expected": "xn--e1afmkfd.xn--p1ai"
+  },
+  {
+   "input": "δοκιμή.example",
+   "expected": "xn--jxalpdlp.example"
+  },
+  {
+   "input": "مثال.example",
+   "expected": "xn--mgbh0fb.example"
+  },
+  {
+   "input": "ｅｘａｍｐｌｅ.com",
+   "expected": "example.com"
+  },
+  {
+   "input": "例え。jp",
+   "expected": "xn--r8jz45g.jp"
+  },
+  {
+   "input": "",
+   "expected": null
+  },
+  {
+   "input": "   ",
+   "expected": null
+  },
+  {
+   "input": ".",
+   "expected": null
+  },
+  {
+   "input": "*.",
+   "expected": null
+  },
+  {
+   "input": "localhost",
+   "expected": null
+  },
+  {
+   "input": "com",
+   "expected": null
+  },
+  {
+   "input": "192.168.1.1",
+   "expected": null
+  },
+  {
+   "input": "1.2.3.4",
+   "expected": null
+  },
+  {
+   "input": "999.1.1.1",
+   "expected": null
+  },
+  {
+   "input": "::1",
+   "expected": null
+  },
+  {
+   "input": "2001:db8::1",
+   "expected": null
+  },
+  {
+   "input": "http://example.com",
+   "expected": null
+  },
+  {
+   "input": "example.com/path",
+   "expected": null
+  },
+  {
+   "input": "example.com:443",
+   "expected": null
+  },
+  {
+   "input": "user@example.com",
+   "expected": null
+  },
+  {
+   "input": "exa mple.com",
+   "expected": null
+  },
+  {
+   "input": "ex\tample.com",
+   "expected": null
+  },
+  {
+   "input": "-example.com",
+   "expected": null
+  },
+  {
+   "input": "example-.com",
+   "expected": null
+  },
+  {
+   "input": "exa_mple.com",
+   "expected": null
+  },
+  {
+   "input": "_dmarc.example.com",
+   "expected": null
+  },
+  {
+   "input": "example.123",
+   "expected": null
+  },
+  {
+   "input": "example..com",
+   "expected": null
+  },
+  {
+   "input": "..example.com",
+   "expected": null
+  },
+  {
+   "input": "example.com..",
+   "expected": null
+  },
+  {
+   "input": "*.*.example.com",
+   "expected": null
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+   "expected": null
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+   "expected": null
+  },
+  {
+   "input": "☕.us",
+   "expected": null
+  }
+ ],
+ "tracker": [
+  {
+   "domain": "ads.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "ads"
+  },
+  {
+   "domain": "my-ads.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "ads"
+  },
+  {
+   "domain": "x-ads-y.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "ads"
+  },
+  {
+   "domain": "a--ads.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "ads"
+  },
+  {
+   "domain": "ADS.Example.COM",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "ads"
+  },
+  {
+   "domain": "ads.example.com.",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "ads"
+  },
+  {
+   "domain": "example.ads",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "ads"
+  },
+  {
+   "domain": "downloads.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "uploads.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "adsl.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "roads.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "track.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "track"
+  },
+  {
+   "domain": "tracker.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "soundtrack.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "racetrack.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "pixel-cdn.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "pixel"
+  },
+  {
+   "domain": "pixels.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "analytics.google.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "analytics"
+  },
+  {
+   "domain": "google-analytics.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "analytics"
+  },
+  {
+   "domain": "telemetry.microsoft.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "telemetry"
+  },
+  {
+   "domain": "pixel.ads.example",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": "ads"
+  },
+  {
+   "domain": "www.example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "example.com",
+   "keywords": [
+    "ads",
+    "track",
+    "pixel",
+    "analytics",
+    "telemetry"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "ads.example.com",
+   "keywords": [
+    " ADS "
+   ],
+   "expected": "ads"
+  },
+  {
+   "domain": "ads.example.com",
+   "keywords": [],
+   "expected": null
+  },
+  {
+   "domain": "ads.example.com",
+   "keywords": [
+    "",
+    "  "
+   ],
+   "expected": null
+  },
+  {
+   "domain": "beacon.example.com",
+   "keywords": [
+    "beacon"
+   ],
+   "expected": "beacon"
+  },
+  {
+   "domain": "x.metrics-collector.io",
+   "keywords": [
+    "metrics",
+    "collector"
+   ],
+   "expected": "metrics"
+  },
+  {
+   "domain": "x.metrics-collector.io",
+   "keywords": [
+    "collector",
+    "metrics"
+   ],
+   "expected": "collector"
+  }
+ ],
+ "tld": [
+  {
+   "domain": "evil.zip",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": "zip"
+  },
+  {
+   "domain": "EVIL.ZIP",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": "zip"
+  },
+  {
+   "domain": "evil.zip.",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": "zip"
+  },
+  {
+   "domain": "a.b.c.top",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": "top"
+  },
+  {
+   "domain": "example.tk",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": "tk"
+  },
+  {
+   "domain": "example.co.tk",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": "tk"
+  },
+  {
+   "domain": "zip.example.com",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "example.topper",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "example.com",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": null
+  },
+  {
+   "domain": "example.xyz",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": "xyz"
+  },
+  {
+   "domain": "top",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": "top"
+  },
+  {
+   "domain": "example.gq",
+   "tlds": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "link",
+    "click",
+    "quest",
+    "gq",
+    "tk"
+   ],
+   "expected": "gq"
+  },
+  {
+   "domain": "example.top",
+   "tlds": [
+    " .Top "
+   ],
+   "expected": "top"
+  },
+  {
+   "domain": "example.xyz",
+   "tlds": [
+    ".xyz"
+   ],
+   "expected": "xyz"
+  },
+  {
+   "domain": "example.top",
+   "tlds": [],
+   "expected": null
+  }
+ ],
+ "blocklist": [
+  {
+   "entries": [
+    "ads.example",
+    "doubleclick.net",
+    "tracker.example.co.uk",
+    "example.org",
+    "sub.example.org"
+   ],
+   "cases": [
+    {
+     "domain": "ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "x.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "a.b.c.d.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "ADS.EXAMPLE",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "x.ads.example.",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "badads.example",
+     "expected": null
+    },
+    {
+     "domain": "downloads.example",
+     "expected": null
+    },
+    {
+     "domain": "ads.example.org",
+     "expected": "example.org"
+    },
+    {
+     "domain": "ads.example.com",
+     "expected": null
+    },
+    {
+     "domain": "example",
+     "expected": null
+    },
+    {
+     "domain": "doubleclick.net",
+     "expected": "doubleclick.net"
+    },
+    {
+     "domain": "ad.doubleclick.net",
+     "expected": "doubleclick.net"
+    },
+    {
+     "domain": "notdoubleclick.net",
+     "expected": null
+    },
+    {
+     "domain": "doubleclick.net.evil.com",
+     "expected": null
+    },
+    {
+     "domain": "net",
+     "expected": null
+    },
+    {
+     "domain": "tracker.example.co.uk",
+     "expected": "tracker.example.co.uk"
+    },
+    {
+     "domain": "a.tracker.example.co.uk",
+     "expected": "tracker.example.co.uk"
+    },
+    {
+     "domain": "example.co.uk",
+     "expected": null
+    },
+    {
+     "domain": "co.uk",
+     "expected": null
+    },
+    {
+     "domain": "example.org",
+     "expected": "example.org"
+    },
+    {
+     "domain": "www.example.org",
+     "expected": "example.org"
+    },
+    {
+     "domain": "sub.example.org",
+     "expected": "sub.example.org"
+    },
+    {
+     "domain": "a.sub.example.org",
+     "expected": "sub.example.org"
+    },
+    {
+     "domain": "other.example.org",
+     "expected": "example.org"
+    },
+    {
+     "domain": "subexample.org",
+     "expected": null
+    },
+    {
+     "domain": "l0.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.l16.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.l16.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.l16.l17.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.l16.l17.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.l16.l17.l18.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.l16.l17.l18.ads-example.com",
+     "expected": null
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.l16.l17.l18.l19.ads.example",
+     "expected": "ads.example"
+    },
+    {
+     "domain": "l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.l16.l17.l18.l19.ads-example.com",
+     "expected": null
+    }
+   ]
+  },
+  {
+   "entries": [],
+   "cases": [
+    {
+     "domain": "ads.example",
+     "expected": null
+    },
+    {
+     "domain": "example.com",
+     "expected": null
+    }
+   ]
+  }
+ ],
+ "schedule": [
+  {
+   "name": "school Asia/Kolkata 2026-12-07T07:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-07T02:29:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-07T08:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-07T02:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-07T11:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-07T06:29:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-07T12:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-07T06:30:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-07T12:30",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-07T07:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-07T13:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-07T07:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-07T20:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-07T15:29:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-07T21:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-07T15:30:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-07T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-06T18:30:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-11T21:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-11T16:29:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-11T22:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-11T16:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-11T23:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-11T18:29:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-12T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-11T18:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-12T01:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-11T20:29:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-12T02:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-11T20:30:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-12T09:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-12T04:29:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-12T23:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-12T18:29:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-13T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-12T18:30:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Asia/Kolkata 2026-12-13T12:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-13T06:30:00Z",
+   "expected": false
+  },
+  {
+   "name": "school UTC 2026-12-07T07:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-07T07:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "school UTC 2026-12-07T08:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-07T08:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school UTC 2026-12-07T11:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-07T11:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school UTC 2026-12-07T12:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-07T12:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school UTC 2026-12-07T12:30",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-07T12:30:00Z",
+   "expected": false
+  },
+  {
+   "name": "school UTC 2026-12-07T13:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-07T13:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school UTC 2026-12-07T20:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-07T20:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school UTC 2026-12-07T21:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-07T21:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school UTC 2026-12-07T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-07T00:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school UTC 2026-12-11T21:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-11T21:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "school UTC 2026-12-11T22:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-11T22:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school UTC 2026-12-11T23:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-11T23:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school UTC 2026-12-12T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-12T00:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school UTC 2026-12-12T01:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-12T01:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school UTC 2026-12-12T02:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-12T02:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school UTC 2026-12-12T09:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-12T09:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "school UTC 2026-12-12T23:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-12T23:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school UTC 2026-12-13T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-13T00:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school UTC 2026-12-13T12:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "UTC",
+   "at": "2026-12-13T12:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Europe/London 2026-12-07T07:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-07T07:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Europe/London 2026-12-07T08:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-07T08:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Europe/London 2026-12-07T11:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-07T11:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Europe/London 2026-12-07T12:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-07T12:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Europe/London 2026-12-07T12:30",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-07T12:30:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Europe/London 2026-12-07T13:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-07T13:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Europe/London 2026-12-07T20:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-07T20:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Europe/London 2026-12-07T21:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-07T21:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Europe/London 2026-12-07T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-07T00:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Europe/London 2026-12-11T21:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-11T21:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Europe/London 2026-12-11T22:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-11T22:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Europe/London 2026-12-11T23:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-11T23:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Europe/London 2026-12-12T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-12T00:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Europe/London 2026-12-12T01:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-12T01:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Europe/London 2026-12-12T02:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-12T02:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Europe/London 2026-12-12T09:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-12T09:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Europe/London 2026-12-12T23:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-12T23:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school Europe/London 2026-12-13T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-13T00:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school Europe/London 2026-12-13T12:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "Europe/London",
+   "at": "2026-12-13T12:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school America/New_York 2026-12-07T07:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-07T12:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "school America/New_York 2026-12-07T08:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-07T13:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school America/New_York 2026-12-07T11:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-07T16:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school America/New_York 2026-12-07T12:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-07T17:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school America/New_York 2026-12-07T12:30",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-07T17:30:00Z",
+   "expected": false
+  },
+  {
+   "name": "school America/New_York 2026-12-07T13:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-07T18:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school America/New_York 2026-12-07T20:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-08T01:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school America/New_York 2026-12-07T21:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-08T02:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school America/New_York 2026-12-07T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-07T05:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school America/New_York 2026-12-11T21:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-12T02:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "school America/New_York 2026-12-11T22:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-12T03:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school America/New_York 2026-12-11T23:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-12T04:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school America/New_York 2026-12-12T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-12T05:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "school America/New_York 2026-12-12T01:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-12T06:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school America/New_York 2026-12-12T02:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-12T07:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school America/New_York 2026-12-12T09:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-12T14:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "school America/New_York 2026-12-12T23:59",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-13T04:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "school America/New_York 2026-12-13T00:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-13T05:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "school America/New_York 2026-12-13T12:00",
+   "schedule": {
+    "mon": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "tue": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "wed": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "thu": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     }
+    ],
+    "fri": [
+     {
+      "start": "08:00",
+      "end": "12:00"
+     },
+     {
+      "start": "13:00",
+      "end": "21:00"
+     },
+     {
+      "start": "22:00",
+      "end": "24:00"
+     }
+    ],
+    "sat": [
+     {
+      "start": "00:00",
+      "end": "02:00"
+     },
+     {
+      "start": "10:00",
+      "end": "24:00"
+     }
+    ],
+    "sun": []
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-13T17:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "empty 2026-12-13T03:00",
+   "schedule": {},
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-12T21:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "only empty days 2026-12-13T03:00",
+   "schedule": {
+    "mon": [],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-12T21:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "empty 2026-12-09T15:00",
+   "schedule": {},
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-09T09:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "only empty days 2026-12-09T15:00",
+   "schedule": {
+    "mon": [],
+    "sun": []
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-09T09:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "zone matters (Kolkata)",
+   "schedule": {
+    "mon": [
+     {
+      "start": "07:00",
+      "end": "08:00"
+     }
+    ]
+   },
+   "timezone": "Asia/Kolkata",
+   "at": "2026-12-07T02:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "zone matters (New York)",
+   "schedule": {
+    "mon": [
+     {
+      "start": "07:00",
+      "end": "08:00"
+     }
+    ]
+   },
+   "timezone": "America/New_York",
+   "at": "2026-12-07T02:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "spring forward 2026-03-08T05:59:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "01:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "America/New_York",
+   "at": "2026-03-08T05:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "spring forward 2026-03-08T06:00:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "01:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "America/New_York",
+   "at": "2026-03-08T06:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "spring forward 2026-03-08T06:59:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "01:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "America/New_York",
+   "at": "2026-03-08T06:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "spring forward 2026-03-08T07:00:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "01:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "America/New_York",
+   "at": "2026-03-08T07:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "spring forward 2026-03-08T07:30:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "01:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "America/New_York",
+   "at": "2026-03-08T07:30:00Z",
+   "expected": false
+  },
+  {
+   "name": "fall back 2026-11-01T04:59:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "01:00",
+      "end": "02:00"
+     }
+    ]
+   },
+   "timezone": "America/New_York",
+   "at": "2026-11-01T04:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "fall back 2026-11-01T05:30:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "01:00",
+      "end": "02:00"
+     }
+    ]
+   },
+   "timezone": "America/New_York",
+   "at": "2026-11-01T05:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "fall back 2026-11-01T06:30:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "01:00",
+      "end": "02:00"
+     }
+    ]
+   },
+   "timezone": "America/New_York",
+   "at": "2026-11-01T06:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "fall back 2026-11-01T07:00:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "01:00",
+      "end": "02:00"
+     }
+    ]
+   },
+   "timezone": "America/New_York",
+   "at": "2026-11-01T07:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "london dst 2026-03-29T00:59:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "02:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "Europe/London",
+   "at": "2026-03-29T00:59:00Z",
+   "expected": false
+  },
+  {
+   "name": "london dst 2026-03-29T01:00:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "02:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "Europe/London",
+   "at": "2026-03-29T01:00:00Z",
+   "expected": true
+  },
+  {
+   "name": "london dst 2026-03-29T01:59:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "02:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "Europe/London",
+   "at": "2026-03-29T01:59:00Z",
+   "expected": true
+  },
+  {
+   "name": "london dst 2026-03-29T02:00:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "02:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "Europe/London",
+   "at": "2026-03-29T02:00:00Z",
+   "expected": false
+  },
+  {
+   "name": "lord howe 2026-10-03T15:29:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "02:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "Australia/Lord_Howe",
+   "at": "2026-10-03T15:29:00Z",
+   "expected": false
+  },
+  {
+   "name": "lord howe 2026-10-03T15:30:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "02:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "Australia/Lord_Howe",
+   "at": "2026-10-03T15:30:00Z",
+   "expected": true
+  },
+  {
+   "name": "lord howe 2026-10-03T16:29:00Z",
+   "schedule": {
+    "sun": [
+     {
+      "start": "02:00",
+      "end": "03:00"
+     }
+    ]
+   },
+   "timezone": "Australia/Lord_Howe",
+   "at": "2026-10-03T16:29:00Z",
+   "expected": false
+  }
+ ],
+ "nx_burst": [
+  {
+   "name": "three within ten minutes",
+   "window_minutes": 10,
+   "threshold": 3,
+   "max_names": 100,
+   "hits": [
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:00:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:01:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:02:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:03:00Z"
+    }
+   ],
+   "expected": [
+    null,
+    null,
+    3,
+    4
+   ]
+  },
+  {
+   "name": "old hits leave the window",
+   "window_minutes": 10,
+   "threshold": 3,
+   "max_names": 100,
+   "hits": [
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:00:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:01:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:15:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:16:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:17:00Z"
+    }
+   ],
+   "expected": [
+    null,
+    null,
+    null,
+    null,
+    3
+   ]
+  },
+  {
+   "name": "a hit exactly at the window edge still counts",
+   "window_minutes": 10,
+   "threshold": 2,
+   "max_names": 100,
+   "hits": [
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:00:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:10:00Z"
+    }
+   ],
+   "expected": [
+    null,
+    2
+   ]
+  },
+  {
+   "name": "names are counted separately",
+   "window_minutes": 10,
+   "threshold": 2,
+   "max_names": 100,
+   "hits": [
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:00:00Z"
+    },
+    {
+     "name": "b.example",
+     "ts": "2026-12-01T10:01:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:02:00Z"
+    },
+    {
+     "name": "b.example",
+     "ts": "2026-12-01T10:03:00Z"
+    }
+   ],
+   "expected": [
+    null,
+    null,
+    2,
+    2
+   ]
+  },
+  {
+   "name": "least recently seen name is forgotten",
+   "window_minutes": 10,
+   "threshold": 2,
+   "max_names": 2,
+   "hits": [
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:00:00Z"
+    },
+    {
+     "name": "b.example",
+     "ts": "2026-12-01T10:01:00Z"
+    },
+    {
+     "name": "c.example",
+     "ts": "2026-12-01T10:02:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:03:00Z"
+    }
+   ],
+   "expected": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "touching a name keeps it",
+   "window_minutes": 10,
+   "threshold": 2,
+   "max_names": 2,
+   "hits": [
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:00:00Z"
+    },
+    {
+     "name": "b.example",
+     "ts": "2026-12-01T10:01:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:02:00Z"
+    },
+    {
+     "name": "c.example",
+     "ts": "2026-12-01T10:03:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:04:00Z"
+    }
+   ],
+   "expected": [
+    null,
+    null,
+    2,
+    null,
+    3
+   ]
+  },
+  {
+   "name": "threshold one",
+   "window_minutes": 1,
+   "threshold": 1,
+   "max_names": 10,
+   "hits": [
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:00:00Z"
+    },
+    {
+     "name": "a.example",
+     "ts": "2026-12-01T10:05:00Z"
+    }
+   ],
+   "expected": [
+    1,
+    1
+   ]
+  }
+ ]
+}
