@@ -144,6 +144,10 @@ class EngineStatus(Base):
     host_drift: Mapped[list[dict[str, Any]]] = mapped_column(
         JSON, nullable=False, default=list, server_default="[]"
     )
+    # Host changes waiting for confirmation (trial mode), as last reported; and the trial id the
+    # dashboard confirmed (handed to the engine in the next heartbeat ack).
+    host_trial: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    host_trial_confirm: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Last state the scheduler published (to detect online -> offline transitions).
     online_state: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     state_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)

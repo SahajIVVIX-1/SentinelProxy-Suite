@@ -590,6 +590,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/engine/host-trial/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** (UI, admin) keep the host changes the engine applied on trial (else undone at the deadline) */
+        post: operations["confirm_host_trial_api_v1_engine_host_trial_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/engine/status": {
         parameters: {
             query?: never;
@@ -1879,6 +1896,7 @@ export interface components {
             drift: components["schemas"]["DriftItem"][];
             /** Engine Version */
             engine_version: string | null;
+            host_trial?: components["schemas"]["HostTrialOut"] | null;
             /** Last Errors */
             last_errors: string[];
             /** Last Heartbeat At */
@@ -2070,6 +2088,7 @@ export interface components {
             engine_version: string;
             /** Host Drift */
             host_drift?: components["schemas"]["HostDrift"][];
+            host_trial?: components["schemas"]["HostTrial"] | null;
             /** Last Errors */
             last_errors?: string[];
             /** Uptime Seconds */
@@ -2077,6 +2096,11 @@ export interface components {
         };
         /** HeartbeatAck */
         HeartbeatAck: {
+            /**
+             * Confirm Host Trial
+             * @description Keep the host changes of this trial (confirmed in the dashboard)
+             */
+            confirm_host_trial?: string | null;
             desired: components["schemas"]["DesiredState"];
             /**
              * Received At
@@ -2097,6 +2121,42 @@ export interface components {
             field: string;
             /** Message */
             message: string;
+        };
+        /**
+         * HostTrial
+         * @description Host changes the engine applied on trial: undone at `deadline` unless confirmed.
+         */
+        HostTrial: {
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            deadline: string;
+            /** Id */
+            id: string;
+            /** Parts */
+            parts: ("dns" | "proxy" | "killSwitch")[];
+        };
+        /** HostTrialConfirm */
+        HostTrialConfirm: {
+            /** Id */
+            id: string;
+        };
+        /** HostTrialOut */
+        HostTrialOut: {
+            /** Confirm Requested */
+            confirm_requested: boolean;
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            deadline: string;
+            /** Id */
+            id: string;
+            /** Parts */
+            parts: ("dns" | "proxy" | "killSwitch")[];
+            /** Seconds Left */
+            seconds_left: number;
         };
         /** IngestResult */
         IngestResult: {
@@ -6832,6 +6892,91 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_host_trial_api_v1_engine_host_trial_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostTrialConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineStatusOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description no pending trial with this id, or it already expired */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Request Entity Too Large */
             413: {

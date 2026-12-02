@@ -378,6 +378,62 @@ async def test_offline_transition_audited_once(app: FastAPI, engine_client: Any,
     assert [m["data"]["online"] for m in messages] == [True, False]
 
 
+async def test_host_trial_confirm_round_trip(
+    engine_client: Any, viewer_client: Any, admin_client: Any, db: AsyncSession
+) -> None:
+    deadline = (clock.now() + timedelta(seconds=180)).isoformat()
+    trial = {"id": "t-1", "deadline": deadline, "parts": ["dns"]}
+    confirm = {"id": "t-1"}
+    # no trial reported yet
+    assert (await admin_client.post("/api/v1/engine/host-trial/confirm", json=confirm)).status_code == 409
+
+    ack = await engine_client.post("/api/v1/engine/heartbeat", json={**HEARTBEAT, "host_trial": trial})
+    assert ack.json()["confirm_host_trial"] is None
+    status = (await viewer_client.get("/api/v1/engine/status")).json()
+    assert status["host_trial"] == {
+        "id": "t-1",
+        "deadline": status["host_trial"]["deadline"],
+        "seconds_left": 180,
+        "parts": ["dns"],
+        "confirm_requested": False,
+    }
+    # viewers may not confirm; a wrong id is refused
+    assert (await viewer_client.post("/api/v1/engine/host-trial/confirm", json=confirm)).status_code == 403
+    wrong = await admin_client.post("/api/v1/engine/host-trial/confirm", json={"id": "t-0"})
+    assert wrong.status_code == 409 and wrong.json()["error"]["code"] == "no_pending_trial"
+
+    ok = await admin_client.post("/api/v1/engine/host-trial/confirm", json=confirm)
+    assert ok.status_code == 200 and ok.json()["host_trial"]["confirm_requested"] is True
+    assert (
+        await db.scalar(
+            select(func.count(AuditEvent.id)).where(AuditEvent.action == "engine.host_trial.confirm")
+        )
+    ) == 1
+    # the next heartbeat hands the confirmation to the engine ...
+    ack = await engine_client.post("/api/v1/engine/heartbeat", json={**HEARTBEAT, "host_trial": trial})
+    assert ack.json()["confirm_host_trial"] == "t-1"
+    # ... and once the engine reports no trial, it is forgotten
+    ack = await engine_client.post("/api/v1/engine/heartbeat", json=HEARTBEAT)
+    assert ack.json()["confirm_host_trial"] is None
+    assert (await viewer_client.get("/api/v1/engine/status")).json()["host_trial"] is None
+    # a new trial does not inherit the old confirmation
+    ack = await engine_client.post(
+        "/api/v1/engine/heartbeat", json={**HEARTBEAT, "host_trial": {**trial, "id": "t-2"}}
+    )
+    assert ack.json()["confirm_host_trial"] is None
+
+    clock.advance(timedelta(seconds=181))
+    await engine_client.post(
+        "/api/v1/engine/heartbeat", json={**HEARTBEAT, "host_trial": {**trial, "id": "t-2"}}
+    )
+    late = await admin_client.post("/api/v1/engine/host-trial/confirm", json={"id": "t-2"})
+    assert late.status_code == 409 and late.json()["error"]["code"] == "trial_expired"
+    bad = {**trial, "parts": ["firewall"]}
+    assert (
+        await engine_client.post("/api/v1/engine/heartbeat", json={**HEARTBEAT, "host_trial": bad})
+    ).status_code == 422
+
+
 # ------------------------------------------------------------------ 2c. SSE
 
 

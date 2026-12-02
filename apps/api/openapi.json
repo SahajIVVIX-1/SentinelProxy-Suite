@@ -1862,6 +1862,16 @@
             ],
             "title": "Engine Version"
           },
+          "host_trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HostTrialOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_errors": {
             "items": {
               "type": "string"
@@ -2398,6 +2408,16 @@
             "title": "Host Drift",
             "type": "array"
           },
+          "host_trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HostTrial"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_errors": {
             "items": {
               "maxLength": 500,
@@ -2423,6 +2443,18 @@
       },
       "HeartbeatAck": {
         "properties": {
+          "confirm_host_trial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Keep the host changes of this trial (confirmed in the dashboard)",
+            "title": "Confirm Host Trial"
+          },
           "desired": {
             "$ref": "#/components/schemas/DesiredState"
           },
@@ -2485,6 +2517,102 @@
           "message"
         ],
         "title": "HostDrift",
+        "type": "object"
+      },
+      "HostTrial": {
+        "additionalProperties": false,
+        "description": "Host changes the engine applied on trial: undone at `deadline` unless confirmed.",
+        "properties": {
+          "deadline": {
+            "format": "date-time",
+            "title": "Deadline",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "enum": [
+                "dns",
+                "proxy",
+                "killSwitch"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Parts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "deadline",
+          "parts"
+        ],
+        "title": "HostTrial",
+        "type": "object"
+      },
+      "HostTrialConfirm": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "HostTrialConfirm",
+        "type": "object"
+      },
+      "HostTrialOut": {
+        "properties": {
+          "confirm_requested": {
+            "title": "Confirm Requested",
+            "type": "boolean"
+          },
+          "deadline": {
+            "format": "date-time",
+            "title": "Deadline",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "enum": [
+                "dns",
+                "proxy",
+                "killSwitch"
+              ],
+              "type": "string"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "seconds_left": {
+            "title": "Seconds Left",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "deadline",
+          "seconds_left",
+          "parts",
+          "confirm_requested"
+        ],
+        "title": "HostTrialOut",
         "type": "object"
       },
       "IngestResult": {
@@ -10039,6 +10167,100 @@
           }
         },
         "summary": "Engine liveness + applied state",
+        "tags": [
+          "engine"
+        ]
+      }
+    },
+    "/api/v1/engine/host-trial/confirm": {
+      "post": {
+        "operationId": "confirm_host_trial_api_v1_engine_host_trial_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostTrialConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "no pending trial with this id, or it already expired"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "(UI, admin) keep the host changes the engine applied on trial (else undone at the deadline)",
         "tags": [
           "engine"
         ]

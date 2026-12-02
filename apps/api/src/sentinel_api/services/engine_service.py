@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import math
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_api.core.clock import clock
 from sentinel_api.core.config import Settings
+from sentinel_api.core.errors import AppError
 from sentinel_api.models.audit_event import AuditResult
 from sentinel_api.models.events import EngineStatus
+from sentinel_api.models.user import User
 from sentinel_api.schemas.config import DnsSettings, KillSwitchMode, ProxySettings, SystemSettings
 from sentinel_api.schemas.engine import (
     BlocklistVersions,
@@ -18,6 +22,7 @@ from sentinel_api.schemas.engine import (
     EngineStatusOut,
     Heartbeat,
     HeartbeatAck,
+    HostTrialOut,
 )
 from sentinel_api.services import audit_service
 from sentinel_api.services.config_service import get_settings, get_versions
@@ -70,6 +75,11 @@ async def record_heartbeat(
     row.counters = dict(beat.counters)
     row.last_errors = list(beat.last_errors)
     row.host_drift = [d.model_dump() for d in beat.host_drift]
+    row.host_trial = beat.host_trial.model_dump(mode="json") if beat.host_trial else None
+    trial_id = beat.host_trial.id if beat.host_trial else None
+    if row.host_trial_confirm != trial_id:
+        row.host_trial_confirm = None  # that trial ended (kept, undone or replaced)
+    confirm = row.host_trial_confirm
     if not was_online:
         row.online_state, row.state_changed_at = True, now
         audit_service.record(
@@ -84,7 +94,7 @@ async def record_heartbeat(
     await db.commit()
     if hub is not None:
         hub.publish("engine.status", (await build_status(db, settings)).model_dump(mode="json"))
-    return HeartbeatAck(received_at=now, desired=desired)
+    return HeartbeatAck(received_at=now, desired=desired, confirm_host_trial=confirm)
 
 
 async def compute_drift(db: AsyncSession, row: EngineStatus, desired: DesiredState) -> list[DriftItem]:
@@ -157,6 +167,54 @@ async def compute_drift(db: AsyncSession, row: EngineStatus, desired: DesiredSta
     return drift
 
 
+def trial_out(row: EngineStatus | None, online: bool) -> HostTrialOut | None:
+    t = row.host_trial if row is not None else None
+    if not t or not online:
+        return None
+    deadline = datetime.fromisoformat(str(t["deadline"]))
+    return HostTrialOut(
+        id=str(t["id"]),
+        deadline=deadline,
+        seconds_left=max(0, math.ceil((deadline - clock.now()).total_seconds())),
+        parts=list(t.get("parts") or []),
+        confirm_requested=row is not None and row.host_trial_confirm == t["id"],
+    )
+
+
+async def confirm_trial(
+    db: AsyncSession,
+    trial_id: str,
+    *,
+    actor: User,
+    ctx: RequestContext,
+    settings: Settings,
+    hub: Hub | None,
+) -> EngineStatusOut:
+    """Keep the host changes of a pending trial; the engine gets it with its next heartbeat ack."""
+    row = await db.get(EngineStatus, 1, populate_existing=True)
+    trial = trial_out(row, is_online(row, settings))
+    if row is None or trial is None or trial.id != trial_id:
+        raise AppError(409, "no_pending_trial", "There are no host changes waiting for confirmation")
+    if trial.seconds_left <= 0:
+        raise AppError(409, "trial_expired", "Too late: the engine is undoing these changes")
+    row.host_trial_confirm = trial_id
+    audit_service.record(
+        db,
+        action="engine.host_trial.confirm",
+        result=AuditResult.SUCCESS,
+        actor=actor,
+        ctx=ctx,
+        target_type="engine",
+        target_id=trial_id,
+        details={"parts": trial.parts, "seconds_left": trial.seconds_left},
+    )
+    await db.commit()
+    status = await build_status(db, settings)
+    if hub is not None:
+        hub.publish("engine.status", status.model_dump(mode="json"))
+    return status
+
+
 async def build_status(db: AsyncSession, settings: Settings) -> EngineStatusOut:
     row = await db.get(EngineStatus, 1, populate_existing=True)
     desired = await desired_state(db)
@@ -204,6 +262,7 @@ async def build_status(db: AsyncSession, settings: Settings) -> EngineStatusOut:
         applied_blocklist_versions=row.applied_blocklist_versions or {},
         desired=desired,
         drift=drift,
+        host_trial=trial_out(row, online),
     )
 
 

@@ -19,7 +19,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from sentinel_api.api.deps import DbDep, SettingsDep, UserDep
+from sentinel_api.api.deps import AdminDep, CtxDep, DbDep, SettingsDep, UserDep
 from sentinel_api.core import security
 from sentinel_api.core.config import Settings
 from sentinel_api.core.errors import AppError
@@ -31,6 +31,7 @@ from sentinel_api.schemas.engine import (
     EventBatch,
     Heartbeat,
     HeartbeatAck,
+    HostTrialConfirm,
     IngestResult,
 )
 from sentinel_api.services import engine_service, ingest_service, snapshot_service
@@ -295,3 +296,22 @@ status_router = APIRouter(prefix="/engine", tags=["engine"])
 )
 async def engine_status(_: UserDep, db: DbDep, settings: SettingsDep) -> EngineStatusOut:
     return await engine_service.build_status(db, settings)
+
+
+@status_router.post(
+    "/host-trial/confirm",
+    response_model=EngineStatusOut,
+    summary="(UI, admin) keep the host changes the engine applied on trial (else undone at the deadline)",
+    responses={409: {"description": "no pending trial with this id, or it already expired"}},
+)
+async def confirm_host_trial(
+    principal: AdminDep,
+    body: HostTrialConfirm,
+    request: Request,
+    db: DbDep,
+    ctx: CtxDep,
+    settings: SettingsDep,
+) -> EngineStatusOut:
+    return await engine_service.confirm_trial(
+        db, body.id, actor=principal.user, ctx=ctx, settings=settings, hub=_hub(request)
+    )

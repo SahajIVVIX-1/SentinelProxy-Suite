@@ -173,6 +173,19 @@ class HostDrift(BaseModel):
     message: Annotated[str, Field(min_length=1, max_length=300)]
 
 
+TrialPart = Literal["dns", "proxy", "killSwitch"]
+
+
+class HostTrial(BaseModel):
+    """Host changes the engine applied on trial: undone at `deadline` unless confirmed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: Annotated[str, Field(min_length=1, max_length=64)]
+    deadline: AwareDatetime
+    parts: list[TrialPart] = Field(min_length=1, max_length=3)
+
+
 class Heartbeat(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -186,6 +199,7 @@ class Heartbeat(BaseModel):
     )
     last_errors: list[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=20)
     host_drift: list[HostDrift] = Field(default_factory=list, max_length=20)
+    host_trial: HostTrial | None = None
 
 
 class DesiredState(BaseModel):
@@ -196,6 +210,23 @@ class DesiredState(BaseModel):
 class HeartbeatAck(BaseModel):
     received_at: datetime
     desired: DesiredState
+    confirm_host_trial: str | None = Field(
+        default=None, description="Keep the host changes of this trial (confirmed in the dashboard)"
+    )
+
+
+class HostTrialOut(BaseModel):
+    id: str
+    deadline: datetime
+    seconds_left: int
+    parts: list[TrialPart]
+    confirm_requested: bool
+
+
+class HostTrialConfirm(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: Annotated[str, Field(min_length=1, max_length=64)]
 
 
 class DriftItem(BaseModel):
@@ -218,6 +249,7 @@ class EngineStatusOut(BaseModel):
     applied_blocklist_versions: dict[str, int]
     desired: DesiredState
     drift: list[DriftItem]
+    host_trial: HostTrialOut | None = None
 
 
 # ------------------------------------------------------------------ logs
