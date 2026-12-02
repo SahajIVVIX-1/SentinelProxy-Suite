@@ -122,7 +122,10 @@ def test_settings_defaults(tmp_path: Path) -> None:
     s = Settings(session_secret="s" * 40, data_dir=tmp_path, _env_file=None)  # type: ignore[call-arg]
     assert s.resolved_database_url.endswith("/sentinel.db")
     assert s.session_idle_minutes == 30 and s.session_absolute_hours == 12
-    assert s.trusted_proxy_networks == ()
+    # loopback by default: the engine's HTTPS gateway (Step 6b); an empty value trusts no one
+    assert [str(n) for n in s.trusted_proxy_networks] == ["127.0.0.1/32", "::1/128"]
+    none = Settings(session_secret="s" * 40, trusted_proxies="", _env_file=None)  # type: ignore[call-arg]
+    assert none.trusted_proxy_networks == ()
     rel = Settings(session_secret="s" * 40, data_dir=Path("data"), _env_file=None)  # type: ignore[call-arg]
     assert rel.data_dir.is_absolute() and rel.data_dir.name == "data"
     nets = Settings(session_secret="s" * 40, trusted_proxies="10.0.0.1, 192.168.0.0/16", _env_file=None)  # type: ignore[call-arg]
