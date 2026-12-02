@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api, must } from "@/lib/api/client";
 import { keys, type LogFilterParams, STALE } from "@/lib/api/keys";
@@ -97,6 +97,16 @@ export function useEngineStatus() {
         staleTime: STALE.engine,
         // Heartbeats stop silently when the engine dies; re-check so "online" ages out.
         refetchInterval: 15_000,
+    });
+}
+
+/** "Keep these changes": the engine keeps the host changes of this trial (next heartbeat ack). */
+export function useHostTrialConfirm() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (id: string) =>
+            must(await api.POST("/api/v1/engine/host-trial/confirm", { body: { id } })),
+        onSuccess: (status) => queryClient.setQueryData(keys.engine.status(), status),
     });
 }
 

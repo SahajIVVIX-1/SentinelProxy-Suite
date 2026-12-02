@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Mono, ToneBadge } from "@/components/data/cells";
 import { GatewaySection } from "@/components/app/gateway-settings";
+import { HostTrialBanner } from "@/components/app/host-trial";
 import { ConfirmDialog } from "@/components/data/confirm-dialog";
 import { FormField, SaveBar, SectionCard, SwitchRow, UnsavedChangesDialog } from "@/components/data/form";
 import { PageHeader } from "@/components/data/page-header";
@@ -69,6 +70,7 @@ export default function SystemPage() {
                 title="System"
                 description="Engine health, host settings, the security self-audit and versions."
             />
+            <HostTrialBanner />
             <EngineCard />
             <SettingsSection />
             <GatewaySection />

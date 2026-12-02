@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { GatewaySection } from "@/components/app/gateway-settings";
+import { HostTrialBanner, partsLabel } from "@/components/app/host-trial";
 import { ScheduleEditor } from "@/components/data/schedule-editor";
 import { moveItem, SortableList } from "@/components/data/sortable-list";
 import { TagInput } from "@/components/data/tag-input";
@@ -333,5 +334,94 @@ describe("GatewaySection", () => {
         await userEvent.click(screen.getByRole("button", { name: /Save changes/ }));
         expect(await screen.findByText("The block page only works with 80/443")).toBeVisible();
         expect(patches[0]).toMatchObject({ https_port: 5965, use_standard_ports: false });
+    });
+});
+
+describe("HostTrialBanner", () => {
+    const me = (role: string) =>
+        http.get("*/api/v1/auth/me", () =>
+            HttpResponse.json({
+                user: {
+                    id: 1,
+                    username: role,
+                    role,
+                    disabled: false,
+                    created_at: "",
+                    updated_at: "",
+                    last_login_at: null,
+                    password_changed_at: null,
+                    has_password: true,
+                },
+                session: {},
+            }),
+        );
+    const status = (trial: Record<string, unknown> | null) => ({
+        online: true,
+        last_heartbeat_at: new Date().toISOString(),
+        seconds_since_heartbeat: 1,
+        engine_version: "2.0.0-dev",
+        uptime_seconds: 10,
+        components: {},
+        counters: {},
+        last_errors: [],
+        applied_config_version: 1,
+        applied_blocklist_versions: {},
+        desired: { config_version: 1, blocklist_versions: { dns: 0, proxy: 0 } },
+        drift: [],
+        host_trial: trial,
+    });
+
+    it("names the parts", () => {
+        expect(partsLabel(["dns"])).toBe("system DNS");
+        expect(partsLabel(["dns", "proxy", "killSwitch"])).toBe("system DNS, system proxy and kill switch");
+    });
+
+    it("shows the countdown and keeps the changes", async () => {
+        document.cookie = "sp_csrf=t; path=/";
+        const trial = {
+            id: "t-1",
+            deadline: new Date(Date.now() + 125_000).toISOString(),
+            seconds_left: 125,
+            parts: ["dns"],
+            confirm_requested: false,
+        };
+        const posted: unknown[] = [];
+        server.use(
+            me("admin"),
+            http.get("*/api/v1/engine/status", () => HttpResponse.json(status(trial))),
+            http.post("*/api/v1/engine/host-trial/confirm", async ({ request }) => {
+                posted.push(await request.json());
+                return HttpResponse.json(status({ ...trial, confirm_requested: true }));
+            }),
+        );
+        renderRoute(<HostTrialBanner />, { path: "/system", route: "/system" });
+        expect(await screen.findByText(/changed this computer's system DNS/)).toBeVisible();
+        expect(screen.getByText(/undone automatically in 2:0[45]/)).toBeVisible();
+        await userEvent.click(await screen.findByRole("button", { name: /Keep these changes/ }));
+        expect(await screen.findByText(/Confirmed\. The engine keeps the changes/)).toBeVisible();
+        expect(posted).toEqual([{ id: "t-1" }]);
+        expect(screen.getByRole("button", { name: /Keep these changes/ })).toBeDisabled();
+    });
+
+    it("viewers see the notice without the button; nothing pending shows nothing", async () => {
+        const trial = {
+            id: "t-2",
+            deadline: new Date(Date.now() + 60_000).toISOString(),
+            seconds_left: 60,
+            parts: ["proxy"],
+            confirm_requested: false,
+        };
+        server.use(
+            me("viewer"),
+            http.get("*/api/v1/engine/status", () => HttpResponse.json(status(trial))),
+        );
+        const { unmount } = renderRoute(<HostTrialBanner />, { path: "/system", route: "/system" });
+        expect(await screen.findByText(/An admin can keep them/)).toBeVisible();
+        expect(screen.queryByRole("button", { name: /Keep these changes/ })).toBeNull();
+        unmount();
+        server.use(http.get("*/api/v1/engine/status", () => HttpResponse.json(status(null))));
+        const { container } = renderRoute(<HostTrialBanner />, { path: "/system", route: "/system" });
+        await new Promise((r) => setTimeout(r, 50));
+        expect(container.querySelector("[role=alert]")).toBeNull();
     });
 });
