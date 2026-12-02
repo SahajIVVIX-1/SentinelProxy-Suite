@@ -8,6 +8,7 @@
  * sentinel-engine restore [--emergency] [--dry-run]
  *                                  put the host back from DATA_DIR/host-state/journal.json; --emergency
  *                                  without a journal: DHCP DNS everywhere, proxy off, rules removed
+ * sentinel-engine stop             graceful stop of a running `supervise` (host restored per fail_mode)
  * sentinel-engine confirm [<id>]   keep the host changes on trial (otherwise undone at the deadline)
  * sentinel-engine status           host state (read-only): journal, trial, adapters' DNS, proxies
  * sentinel-engine check            validate the environment, reach the API, inspect the local cache
@@ -31,6 +32,7 @@ import type { HostDriver } from "./system/driver.js";
 import { describeDns, selectAdapters } from "./system/driver.js";
 import { Journal } from "./system/journal.js";
 import { PART_LABEL, secondsLeft, TrialStore } from "./system/trial.js";
+import { RunDir } from "./system/stop-request.js";
 import { emergencyReset, type RestoreReport, restoreFromJournal } from "./system/restore.js";
 import { type ChildHandle, Supervisor } from "./system/supervisor.js";
 import { type Command, execRunner, formatCommand, planningRunner, WindowsDriver } from "./system/windows.js";
@@ -323,8 +325,46 @@ async function supervise(forwarded: string[]): Promise<number> {
     });
     for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK"] as const)
         process.on(sig, () => void supervisor.stop());
-    log.info({ hostDriver: kind, dataDir }, "supervisor started");
-    return supervisor.run();
+    const run = new RunDir(dataDir);
+    await run.announce({ pid: process.pid, startedAt: new Date().toISOString(), hostDriver: kind });
+    const poll = setInterval(() => {
+        void run.takeStopRequest().then((yes) => {
+            if (!yes) return;
+            log.info("stop requested (`sentinel-engine stop`)");
+            void supervisor.stop();
+        });
+    }, 1000);
+    poll.unref();
+    log.info({ hostDriver: kind, dataDir, pid: process.pid }, "supervisor started");
+    try {
+        return await supervisor.run();
+    } finally {
+        clearInterval(poll);
+        await run.clear().catch(() => {});
+    }
+}
+
+/** `stop`: ask the running supervisor to stop gracefully and wait until it has. */
+async function stop(): Promise<number> {
+    const run = new RunDir(path.resolve(process.env.DATA_DIR || "data"));
+    const info = await run.running();
+    if (!info) {
+        console.log("No running supervisor (nothing to stop).");
+        return EXIT.OK;
+    }
+    await run.requestStop();
+    console.log(`Stop requested (supervisor pid ${info.pid}, host driver ${info.hostDriver}); waiting...`);
+    for (let i = 0; i < 120; i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        if (!(await run.running())) {
+            console.log("Stopped. Check the host with `sentinel-engine status`.");
+            return EXIT.OK;
+        }
+    }
+    console.error(
+        "The supervisor is still running after 60 s. Check its log; `sentinel-engine restore` if needed.",
+    );
+    return EXIT.FAILURE;
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -358,6 +398,8 @@ async function main(argv: string[]): Promise<number> {
             return restore(args.slice(1));
         case "check":
             return check();
+        case "stop":
+            return stop();
         case "confirm":
             return confirm(args.slice(1));
         case "status":
@@ -370,7 +412,7 @@ async function main(argv: string[]): Promise<number> {
             return EXIT.OK;
         default:
             console.error(
-                "usage: sentinel-engine [run|supervise|restore|confirm|status|check|ca-generate|version] [--dev | --production] [--env-file <path>]",
+                "usage: sentinel-engine [run|supervise|stop|restore|confirm|status|check|ca-generate|version] [--dev | --production] [--env-file <path>]",
             );
             return EXIT.BAD_ENV;
     }

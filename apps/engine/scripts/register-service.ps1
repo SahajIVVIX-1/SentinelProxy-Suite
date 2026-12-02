@@ -12,7 +12,8 @@
     v1 registered node.exe as a Windows service, which cannot start without a service wrapper
     (AUDIT #51). A scheduled task needs no wrapper.
 
-    Stop the engine:  Stop-ScheduledTask -TaskName 'SentinelProxy Engine'
+    Stop the engine:  node apps\engine\dist\cli.js stop --env-file .env   (graceful: restores the host)
+                      Stop-ScheduledTask alone kills the supervisor without restoring anything.
     Start it:         Start-ScheduledTask -TaskName 'SentinelProxy Engine'
 
 .PARAMETER Uninstall
@@ -40,6 +41,7 @@ $node = (Get-Command node.exe -ErrorAction Stop).Source
 if ($Uninstall) {
     if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
         if ($PSCmdlet.ShouldProcess($TaskName, 'stop and unregister')) {
+            if (Test-Path $cli) { & $node $cli stop --env-file-if-exists $envFile }  # graceful first
             Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
             Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
             Write-Output "Removed scheduled task '$TaskName'."

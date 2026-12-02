@@ -76,8 +76,12 @@ from the local CA. The API itself listens on 127.0.0.1:5953 only (`pnpm start:ap
 ## Stop
 
 ```powershell
-Stop-ScheduledTask -TaskName 'SentinelProxy Engine'   # or Ctrl+C in the supervise/run terminal
+node apps\engine\dist\cli.js stop --env-file .env   # or Ctrl+C in the supervise/run terminal
 ```
+
+`stop` asks the running supervisor (DATA_DIR/run/supervisor.json) to stop and waits until it has.
+Do not use `Stop-ScheduledTask` or `Stop-Process` alone: Windows terminates the process hard, so nothing
+is restored (run `sentinel-engine restore` afterwards if that happened).
 
 A graceful stop restores the host first (fail_open) while DNS and the proxy still answer, then closes
 the listeners. With fail_closed the settings stay (see below). Remove the task with
