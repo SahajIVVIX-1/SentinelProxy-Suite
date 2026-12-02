@@ -319,6 +319,25 @@ describe("decide pipeline", () => {
         expect(ask(c, "example.com", "::1").action).toBe("allow");
     });
 
+    it("1. access: allowlist needs BOTH an allowed range and a known device", () => {
+        const c = cfg({
+            system: { access_mode: "allowlist", allowed_client_cidrs: ["192.168.1.0/24"] },
+            access: { allowed_macs: ["aa:bb:cc:dd:ee:99"] },
+        });
+        // known device (bound MAC) but outside the ranges → refused
+        expect(ask(c, "example.com", "10.9.9.9", "aa:bb:cc:dd:ee:99")).toMatchObject({
+            action: "refuse",
+            rule: "allowlist",
+        });
+        // inside the ranges but unknown → refused
+        expect(ask(c, "example.com", "192.168.1.77").action).toBe("refuse");
+        // inside and known → allowed
+        expect(ask(c, "example.com", "192.168.1.77", "aa:bb:cc:dd:ee:99").action).toBe("allow");
+        expect(ask(c, "example.com", "192.168.1.50").action).toBe("allow"); // assignment by IP, in range
+        // loopback is always allowed, even outside the ranges
+        expect(ask(c, "example.com", "127.0.0.1").action).toBe("allow");
+    });
+
     it("2. SafeSearch rewrites before the blocklist, globally or per profile", () => {
         const global = cfg({ safesearch: { enabled: true } });
         expect(ask(global, "WWW.GOOGLE.COM.")).toMatchObject({

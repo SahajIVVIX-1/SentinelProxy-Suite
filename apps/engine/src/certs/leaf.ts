@@ -71,10 +71,16 @@ export class LeafIssuer {
             : this.caCert.generateSubjectKeyIdentifier().getBytes();
     }
 
-    /** Issue a fresh certificate (no cache). */
-    async issue(hostname: string, { now = new Date() }: { now?: Date } = {}): Promise<LeafCert> {
+    /**
+     * Issue a fresh certificate (no cache). `altNames` adds further DNS names or IP addresses to the
+     * subjectAltName (the gateway's dashboard certificate also covers the LAN IP).
+     */
+    async issue(
+        hostname: string,
+        { now = new Date(), altNames = [] }: { now?: Date; altNames?: readonly string[] } = {},
+    ): Promise<LeafCert> {
         const host = normalizeHost(hostname);
-        const ip = isIP(host) !== 0;
+        const names = [...new Set([host, ...altNames.map(normalizeHost)].filter(Boolean))];
         const { publicKey, privateKey } = await generateKeyPairAsync("rsa", {
             modulusLength: this.keyBits,
             publicKeyEncoding: { type: "spki", format: "pem" },
@@ -95,7 +101,10 @@ export class LeafIssuer {
             { name: "basicConstraints", cA: false },
             { name: "keyUsage", critical: true, digitalSignature: true, keyEncipherment: true },
             { name: "extKeyUsage", serverAuth: true },
-            { name: "subjectAltName", altNames: [ip ? { type: 7, ip: host } : { type: 2, value: host }] },
+            {
+                name: "subjectAltName",
+                altNames: names.map((n) => (isIP(n) ? { type: 7, ip: n } : { type: 2, value: n })),
+            },
             { name: "subjectKeyIdentifier" },
             { name: "authorityKeyIdentifier", keyIdentifier: this.caKeyId },
         ]);
@@ -109,27 +118,33 @@ export class LeafIssuer {
         };
     }
 
-    /** A cached certificate for the host, or a newly issued (and cached) one. */
+    /**
+     * A cached certificate for the host, or a newly issued (and cached) one. `issued` is true only for
+     * the one caller whose request started the issuance (concurrent callers share it), so exactly one
+     * cert_issued event is produced per real issuance.
+     */
     async getOrIssue(
         hostname: string,
-        { now = new Date() }: { now?: Date } = {},
-    ): Promise<{ cert: LeafCert; fromCache: boolean }> {
+        { now = new Date(), altNames = [] }: { now?: Date; altNames?: readonly string[] } = {},
+    ): Promise<{ cert: LeafCert; fromCache: boolean; issued: boolean }> {
         const host = normalizeHost(hostname);
-        const cached = this.cache.get(host);
+        const key = [host, ...altNames.map(normalizeHost)].join(",");
+        const cached = this.cache.get(key);
         if (cached && new Date(cached.validityEnd).getTime() - now.getTime() > RENEW_BEFORE_MS) {
-            this.cache.delete(host); // most recently used
-            this.cache.set(host, cached);
-            return { cert: cached, fromCache: true };
+            this.cache.delete(key); // most recently used
+            this.cache.set(key, cached);
+            return { cert: cached, fromCache: true, issued: false };
         }
-        let pending = this.inFlight.get(host);
+        let pending = this.inFlight.get(key);
+        const issued = !pending;
         if (!pending) {
-            pending = this.issue(host, { now }).finally(() => this.inFlight.delete(host));
-            this.inFlight.set(host, pending);
+            pending = this.issue(host, { now, altNames }).finally(() => this.inFlight.delete(key));
+            this.inFlight.set(key, pending);
         }
         const fresh = await pending;
-        this.cache.delete(host);
-        this.cache.set(host, fresh);
+        this.cache.delete(key);
+        this.cache.set(key, fresh);
         while (this.cache.size > this.cacheSize) this.cache.delete(this.cache.keys().next().value!);
-        return { cert: fresh, fromCache: false };
+        return { cert: fresh, fromCache: false, issued };
     }
 }

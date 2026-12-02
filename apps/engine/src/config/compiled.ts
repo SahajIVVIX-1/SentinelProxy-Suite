@@ -54,6 +54,23 @@ export interface CompiledConfig {
         cidrs: BlockList;
         allowedMacs: Set<string>;
     };
+    proxy: {
+        enabled: boolean;
+        port: number;
+        tlsInterception: boolean;
+        /** Hosts (and their subdomains) tunnelled without interception. */
+        noIntercept: Set<string>;
+        allowedPorts: Set<number>;
+        blockPrivateDestinations: boolean;
+        logMode: "host_only" | "full_url";
+        safeSearch: boolean;
+    };
+    host: {
+        setSystemDns: boolean;
+        setSystemProxy: boolean;
+        killSwitch: "off" | "proxy_only" | "full";
+        failMode: "fail_open" | "fail_closed";
+    };
     dashboardHostname: string;
     raw: ConfigSnapshot;
 }
@@ -93,6 +110,18 @@ export const DEFAULT_CLIENT_CIDRS = [
     "fc00::/7",
 ];
 
+/** True when the host or one of its parent domains is in the set. */
+export function suffixIn(set: ReadonlySet<string>, host: string): boolean {
+    if (set.size === 0) return false;
+    let h = host;
+    for (;;) {
+        if (set.has(h)) return true;
+        const dot = h.indexOf(".");
+        if (dot < 0) return false;
+        h = h.slice(dot + 1);
+    }
+}
+
 /** Throws if the snapshot is unusable (the caller keeps the previous configuration). */
 export function compileConfig(snapshot: ConfigSnapshot): CompiledConfig {
     const dns = snapshot.dns.settings;
@@ -111,10 +140,8 @@ export function compileConfig(snapshot: ConfigSnapshot): CompiledConfig {
     const upstreams = snapshot.dns.upstreams
         .filter((u) => u.enabled && u.selected && (u.protocol ?? "udp") === "udp")
         .map((u) => ({ id: u.id, name: u.name, address: u.address, port: u.port }));
-    const system = snapshot.system as ConfigSnapshot["system"] & {
-        access_mode?: "lan_open" | "allowlist";
-        allowed_client_cidrs?: string[];
-    };
+    const system = snapshot.system;
+    const proxy = snapshot.proxy;
     return {
         version: snapshot.version,
         dns: {
@@ -150,7 +177,23 @@ export function compileConfig(snapshot: ConfigSnapshot): CompiledConfig {
             cidrs: cidrList(system.allowed_client_cidrs ?? DEFAULT_CLIENT_CIDRS),
             allowedMacs: new Set((snapshot.access?.allowed_macs ?? []).map((m) => m.toLowerCase())),
         },
-        dashboardHostname: normalizeQname(snapshot.system.dashboard_hostname ?? "sentinel.local"),
+        proxy: {
+            enabled: proxy.enabled ?? true,
+            port: proxy.port ?? 5309,
+            tlsInterception: proxy.tls_interception ?? false,
+            noIntercept: new Set((proxy.no_intercept_hosts ?? []).map(normalizeQname)),
+            allowedPorts: new Set(proxy.allowed_connect_ports ?? [80, 443, 8443]),
+            blockPrivateDestinations: proxy.block_private_destinations ?? true,
+            logMode: proxy.log_mode === "full_url" ? "full_url" : "host_only",
+            safeSearch: proxy.safesearch_enabled ?? true,
+        },
+        host: {
+            setSystemDns: system.set_system_dns_on_start ?? true,
+            setSystemProxy: system.set_system_proxy_on_start ?? true,
+            killSwitch: system.kill_switch_mode ?? "off",
+            failMode: system.fail_mode ?? "fail_open",
+        },
+        dashboardHostname: normalizeQname(system.dashboard_hostname ?? "sentinel.local"),
         raw: snapshot,
     };
 }

@@ -84,3 +84,59 @@ export function engineLogEvent(
         message: message.slice(0, 2000) || "error",
     };
 }
+
+export interface ProxyRequestFields {
+    clientIp: string;
+    clientMac: string | null;
+    method: string;
+    host: string;
+    port: number;
+    path?: string | null;
+    status?: number | null;
+    bytesIn?: number;
+    bytesOut?: number;
+    intercepted?: boolean;
+    action: ProxyRequestEvent["action"];
+    reason?: string | null;
+    latencyMs?: number | null;
+}
+
+export function proxyRequestEvent(f: ProxyRequestFields, now: number = Date.now()): ProxyRequestEvent {
+    return {
+        type: "proxy_request",
+        uuid: uuidv7(now),
+        ts: new Date(now).toISOString(),
+        client_ip: f.clientIp,
+        client_mac: f.clientMac,
+        method: clip(f.method.toUpperCase(), 16) || "GET",
+        host: clip(f.host || "unknown", 253)!,
+        port: f.port,
+        path: clip(f.path, 2048),
+        status: f.status ?? null,
+        bytes_in: Math.max(0, Math.trunc(f.bytesIn ?? 0)),
+        bytes_out: Math.max(0, Math.trunc(f.bytesOut ?? 0)),
+        intercepted: f.intercepted ?? false,
+        action: f.action,
+        reason: clip(f.reason, 64),
+        latency_ms:
+            f.latencyMs == null ? null : Math.min(600_000, Math.max(0, Math.round(f.latencyMs * 100) / 100)),
+    };
+}
+
+/** Only real issuances are reported; cache hits produce nothing (AUDIT #43). */
+export function certIssuedEvent(
+    host: string,
+    serial: string,
+    notAfter: string,
+    now: number = Date.now(),
+): CertIssuedEvent {
+    return {
+        type: "cert_issued",
+        uuid: uuidv7(now),
+        ts: new Date(now).toISOString(),
+        host: clip(host, 253)!,
+        serial: serial.slice(0, 64),
+        not_after: notAfter,
+        cache_hit: false,
+    };
+}
