@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { ClientAccessSection } from "@/components/app/client-access";
 import { Mono, ToneBadge } from "@/components/data/cells";
 import { ConfirmDialog } from "@/components/data/confirm-dialog";
 import {
@@ -59,6 +60,7 @@ export default function DnsPage() {
             />
             {canEdit ? null : <ReadOnlyBanner />}
             <SettingsSection canEdit={canEdit} />
+            <ClientAccessSection canEdit={canEdit} />
             <UpstreamsSection canEdit={canEdit} />
             <SafeSearchSection canEdit={canEdit} />
         </div>

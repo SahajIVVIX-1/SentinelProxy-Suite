@@ -195,6 +195,7 @@ const systemSchema = z.object({
     set_system_dns_on_start: z.boolean(),
     set_system_proxy_on_start: z.boolean(),
     kill_switch_mode: z.enum(["off", "full"]),
+    fail_mode: z.enum(["fail_open", "fail_closed"]),
     log_retention_days: z.coerce.number().int().min(1, "At least 1 day").max(3650, "At most 3650 days"),
     max_log_rows: z.coerce.number().int().min(1000, "At least 1,000").max(100_000_000, "At most 100,000,000"),
     dashboard_hostname: z.string().trim().regex(HOSTNAME, "A host name like sentinel.local"),
@@ -204,10 +205,24 @@ const FIELDS = [
     "set_system_dns_on_start",
     "set_system_proxy_on_start",
     "kill_switch_mode",
+    "fail_mode",
     "log_retention_days",
     "max_log_rows",
     "dashboard_hostname",
 ] as const;
+
+/** Only the fields this form edits (client access lives on the DNS page). */
+function pickSystemForm(s: SystemSettings): SystemForm {
+    return {
+        set_system_dns_on_start: s.set_system_dns_on_start,
+        set_system_proxy_on_start: s.set_system_proxy_on_start,
+        kill_switch_mode: s.kill_switch_mode,
+        fail_mode: s.fail_mode,
+        log_retention_days: s.log_retention_days,
+        max_log_rows: s.max_log_rows,
+        dashboard_hostname: s.dashboard_hostname,
+    };
+}
 
 function SettingsSection() {
     const settings = useSystemSettings();
@@ -220,8 +235,7 @@ function SettingsSection() {
 function SettingsCard({ initial }: { initial: SystemSettings }) {
     const m = useSystemMutations();
     const values = useMemo(() => {
-        const { kill_switch_enabled: _ignored, ...rest } = initial;
-        return rest as SystemForm;
+        return pickSystemForm(initial);
     }, [initial]);
     const form = useForm<SystemForm, unknown, SystemForm>({
         resolver: zodResolver(systemSchema) as never,
@@ -233,11 +247,11 @@ function SettingsCard({ initial }: { initial: SystemSettings }) {
     const blocker = useUnsavedGuard(dirty);
     const e = form.formState.errors;
     const killSwitch = form.watch("kill_switch_mode");
+    const failMode = form.watch("fail_mode");
     const submit = form.handleSubmit((v) =>
         m.settings.mutate(v, {
             onSuccess: (saved) => {
-                const { kill_switch_enabled: _ignored, ...rest } = saved;
-                form.reset(rest as SystemForm);
+                form.reset(pickSystemForm(saved));
                 toast.success("System settings saved");
             },
             onError: (err) => applyApiErrors(err, form.setError, FIELDS),
@@ -366,6 +380,47 @@ function SettingsCard({ initial }: { initial: SystemSettings }) {
                             updates and this console from other devices, until it is turned off locally.
                         </p>
                     ) : null}
+                </fieldset>
+                <fieldset className="grid min-w-0 gap-3 rounded-lg border p-4">
+                    <legend className="px-1 text-sm font-medium">If the engine stops</legend>
+                    <p className="text-xs text-muted-foreground">
+                        What devices using SentinelProxy experience while the engine is not running.
+                    </p>
+                    <RadioGroup
+                        value={failMode}
+                        onValueChange={(v) =>
+                            form.setValue("fail_mode", v as SystemForm["fail_mode"], { shouldDirty: true })
+                        }
+                        className="grid gap-2 sm:grid-cols-2"
+                        aria-label="Fail mode"
+                    >
+                        <label
+                            htmlFor="fm-open"
+                            className="flex cursor-pointer gap-3 rounded-lg border p-3 has-[[data-state=checked]]:border-primary/50 has-[[data-state=checked]]:bg-primary/5"
+                        >
+                            <RadioGroupItem id="fm-open" value="fail_open" className="mt-0.5" />
+                            <span className="text-sm">
+                                <span className="font-medium">Fail open</span> (default)
+                                <span className="block text-xs text-muted-foreground">
+                                    This host's DNS and proxy settings are restored, so the internet keeps
+                                    working, unfiltered.
+                                </span>
+                            </span>
+                        </label>
+                        <label
+                            htmlFor="fm-closed"
+                            className="flex cursor-pointer gap-3 rounded-lg border p-3 has-[[data-state=checked]]:border-blocked/50 has-[[data-state=checked]]:bg-blocked/5"
+                        >
+                            <RadioGroupItem id="fm-closed" value="fail_closed" className="mt-0.5" />
+                            <span className="text-sm">
+                                <span className="font-medium">Fail closed</span>
+                                <span className="block text-xs text-muted-foreground">
+                                    Settings stay pointed at SentinelProxy, so nothing resolves until the
+                                    engine is back. Nothing is ever unfiltered.
+                                </span>
+                            </span>
+                        </label>
+                    </RadioGroup>
                 </fieldset>
                 <SaveBar
                     dirty={dirty}

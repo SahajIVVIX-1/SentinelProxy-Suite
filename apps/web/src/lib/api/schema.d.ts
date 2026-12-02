@@ -1173,6 +1173,19 @@ export interface components {
              */
             schema_revision: string | null;
         };
+        /**
+         * AccessMode
+         * @enum {string}
+         */
+        AccessMode: "lan_open" | "allowlist";
+        /** AccessSnapshot */
+        AccessSnapshot: {
+            /**
+             * Allowed Macs
+             * @description Distinct MACs on the login allowlist (used with access_mode=allowlist, with assignments)
+             */
+            allowed_macs: string[];
+        };
         /** AdaptiveSettings */
         AdaptiveSettings: {
             /**
@@ -1526,6 +1539,7 @@ export interface components {
          * @description Everything the engine needs, at one consistent config version (blocklist entries excluded).
          */
         ConfigSnapshot: {
+            access: components["schemas"]["AccessSnapshot"];
             adaptive: components["schemas"]["AdaptiveSnapshot"];
             blocklists: components["schemas"]["BlocklistsSnapshot"];
             dns: components["schemas"]["DnsSnapshot"];
@@ -1975,6 +1989,11 @@ export interface components {
             /** Events */
             events: (components["schemas"]["DnsQueryEvent"] | components["schemas"]["ProxyRequestEvent"] | components["schemas"]["CertIssuedEvent"] | components["schemas"]["EngineLogEvent"])[];
         };
+        /**
+         * FailMode
+         * @enum {string}
+         */
+        FailMode: "fail_open" | "fail_closed";
         /** Heartbeat */
         Heartbeat: {
             applied_blocklist_versions?: components["schemas"]["BlocklistVersions"];
@@ -2488,7 +2507,7 @@ export interface components {
             safesearch_enabled: boolean;
             /**
              * Tls Interception
-             * @default true
+             * @default false
              */
             tls_interception: boolean;
         };
@@ -2821,11 +2840,17 @@ export interface components {
         SuggestionStatus: "pending" | "accepted" | "dismissed";
         /** SystemSettings */
         SystemSettings: {
+            /** @default lan_open */
+            access_mode: components["schemas"]["AccessMode"];
+            /** Allowed Client Cidrs */
+            allowed_client_cidrs?: string[];
             /**
              * Dashboard Hostname
              * @default sentinel.local
              */
             dashboard_hostname: string;
+            /** @default fail_open */
+            fail_mode: components["schemas"]["FailMode"];
             /** @default off */
             kill_switch_mode: components["schemas"]["KillSwitchMode"];
             /**
@@ -2851,11 +2876,17 @@ export interface components {
         };
         /** SystemSettingsOut */
         SystemSettingsOut: {
+            /** @default lan_open */
+            access_mode: components["schemas"]["AccessMode"];
+            /** Allowed Client Cidrs */
+            allowed_client_cidrs?: string[];
             /**
              * Dashboard Hostname
              * @default sentinel.local
              */
             dashboard_hostname: string;
+            /** @default fail_open */
+            fail_mode: components["schemas"]["FailMode"];
             /**
              * Kill Switch Enabled
              * @description Derived: kill_switch_mode != 'off'
@@ -2886,8 +2917,12 @@ export interface components {
         };
         /** SystemSettingsPatch */
         SystemSettingsPatch: {
+            access_mode?: components["schemas"]["AccessMode"] | null;
+            /** Allowed Client Cidrs */
+            allowed_client_cidrs?: string[] | null;
             /** Dashboard Hostname */
             dashboard_hostname?: string | null;
+            fail_mode?: components["schemas"]["FailMode"] | null;
             kill_switch_mode?: components["schemas"]["KillSwitchMode"] | null;
             /** Log Retention Days */
             log_retention_days?: number | null;

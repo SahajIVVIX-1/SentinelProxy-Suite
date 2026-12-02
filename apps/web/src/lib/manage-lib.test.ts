@@ -213,3 +213,15 @@ describe("keysForConfigAction", () => {
         expect(keysForConfigAction(null).length).toBeGreaterThan(5);
     });
 });
+
+describe("client access CIDRs", () => {
+    it("accepts IPv4/IPv6 prefixes and explains bad input", async () => {
+        const { cidrProblem } = await import("@/components/app/client-access");
+        expect(cidrProblem("192.168.1.0/24")).toBeNull();
+        expect(cidrProblem("fc00::/7")).toBeNull();
+        expect(cidrProblem("10.0.0.0/33")).toMatch(/0–32/);
+        expect(cidrProblem("fd00::/129")).toMatch(/0–128/);
+        expect(cidrProblem("10.0.0.0")).toMatch(/address\/prefix/);
+        expect(cidrProblem("example.com/8")).toMatch(/Not an IP/);
+    });
+});
