@@ -79,6 +79,22 @@ export function localHostResponse(query: Packet, ip: string | null): Packet {
     return reply(query, RCODE.NOERROR, [], true);
 }
 
+/** in-addr.arpa name for an IPv4 address ("192.168.1.5" → "5.1.168.192.in-addr.arpa"). */
+export function reverseName(ipv4: string): string {
+    return `${ipv4.split(".").reverse().join(".")}.in-addr.arpa`;
+}
+
+/** PTR for this host (127.0.0.1 and its LAN IPv4) → the dashboard hostname, as v1 did. */
+export function localPtrResponse(query: Packet, hostname: string): Packet {
+    const q = query.questions![0]!;
+    return reply(
+        query,
+        RCODE.NOERROR,
+        [{ name: q.name, type: "PTR", class: "IN", ttl: BLOCK_TTL, data: hostname } as Answer],
+        true,
+    );
+}
+
 /**
  * SafeSearch: CNAME the question to the provider's safe host, plus that host's A/AAAA answers when the
  * caller could resolve them (otherwise the client follows the CNAME itself).

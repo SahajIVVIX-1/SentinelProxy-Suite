@@ -682,6 +682,35 @@ describe("CONNECT", () => {
     });
 });
 
+describe("dashboard through the proxy", () => {
+    it("routes the dashboard hostname to the local gateway, even with private destinations blocked", async () => {
+        over = {
+            proxy: {
+                block_private_destinations: true,
+                tls_interception: true,
+                allowed_connect_ports: [80, 443],
+            },
+        };
+        const leaf = (await upstreamCa.issuer.getOrIssue("sentinel.local")).cert;
+        const gw = https.createServer({ key: leaf.key, cert: leaf.cert }, echoHandler(seen));
+        const gwPort = await listen(gw);
+        const p = proxy as unknown as { d: { dashboard?: () => unknown } };
+        p.d.dashboard = () => ({ httpsPort: gwPort, httpPort: plainPort });
+        const c = await connectVia(proxyPort, "sentinel.local:443");
+        expect(c.status).toBe(200);
+        // tunnelled, not intercepted: the client sees the gateway's own certificate
+        const r = await httpsOver(c.socket, "sentinel.local", [upstreamCa.certPem], "/login");
+        expect(r.status).toBe(200);
+        expect(JSON.parse(r.body).url).toBe("/login");
+        c.socket.destroy();
+        const plainReply = await viaProxy(proxyPort, "http://sentinel.local/");
+        expect(plainReply.status).toBe(200);
+        expect(resolveCalls).not.toContain("sentinel.local"); // never resolved, never refused
+        expect(events.filter((e) => e.type === "cert_issued")).toHaveLength(0);
+        await closeServer(gw);
+    });
+});
+
 describe("proxy lifecycle", () => {
     it("answers 503 until a configuration exists and stops cleanly", async () => {
         const p = new ProxyServer({ state: () => null, emit: () => {}, log: silentLogger });

@@ -52,6 +52,11 @@ export interface ProxyDeps {
     /** CA certificates trusted for upstream TLS; default: the OS store. */
     trustStore?: () => readonly string[];
     dashboardUrl?: () => string | null;
+    /**
+     * The dashboard gateway's local ports. Requests for the dashboard hostname go straight to it on
+     * 127.0.0.1 (never intercepted, never refused as a private destination).
+     */
+    dashboard?: () => { httpsPort: number | null; httpPort: number | null } | null;
     now?: () => number;
     upstreamTimeoutMs?: number;
 }
@@ -66,6 +71,8 @@ interface Target {
     safeSearch: boolean;
     intercepted: boolean;
     address: ResolvedAddress | null;
+    /** The port actually connected to (differs from `port` only for the dashboard gateway). */
+    connectPort: number;
     /** Set when an intercepted tunnel exists only to show a block/refusal page. */
     page: { status: number; info: PageInfo } | null;
 }
@@ -275,6 +282,27 @@ export class ProxyServer {
         );
     }
 
+    private isDashboard(host: string, config: CompiledConfig): boolean {
+        return host === config.dashboardHostname && !!this.d.dashboard?.();
+    }
+
+    /** Resolve once and check (guards.ts); the dashboard hostname goes to the local gateway instead. */
+    private async destination(
+        host: string,
+        port: number,
+        config: CompiledConfig,
+    ): Promise<{ address: ResolvedAddress; port: number }> {
+        const dash = this.d.dashboard?.();
+        if (dash && host === config.dashboardHostname) {
+            const local = port === 80 ? dash.httpPort : dash.httpsPort;
+            if (local) return { address: { address: "127.0.0.1", family: 4 }, port: local };
+        }
+        return {
+            address: await resolveDestination(host, port, this.destinationPolicy(config), this.d.resolve),
+            port,
+        };
+    }
+
     private destinationPolicy(config: CompiledConfig) {
         return {
             allowedPorts: config.proxy.allowedPorts,
@@ -325,6 +353,7 @@ export class ProxyServer {
             safeSearch: ev.safeSearch,
             intercepted: false,
             address: null,
+            connectPort: 0,
             page: null,
         };
         const denied = this.denial(target);
@@ -388,12 +417,9 @@ export class ProxyServer {
         if (!address) {
             try {
                 if (!config) throw new DestinationError("resolve_failed", "no configuration");
-                address = await resolveDestination(
-                    t.host,
-                    t.port,
-                    this.destinationPolicy(config),
-                    this.d.resolve,
-                );
+                const dest = await this.destination(t.host, t.port, config);
+                address = dest.address;
+                t.connectPort = dest.port;
             } catch (err) {
                 this.destinationFailed(res, t, method, path, err);
                 return;
@@ -411,7 +437,7 @@ export class ProxyServer {
         const base = {
             host: address.address,
             family: address.family,
-            port: t.port,
+            port: t.connectPort || t.port,
             method,
             path,
             headers,
@@ -517,7 +543,10 @@ export class ProxyServer {
         const { config } = ev;
         const issuer = this.d.issuer?.() ?? null;
         const canIntercept =
-            config.proxy.tlsInterception && issuer !== null && !suffixIn(config.proxy.noIntercept, auth.host);
+            config.proxy.tlsInterception &&
+            issuer !== null &&
+            !suffixIn(config.proxy.noIntercept, auth.host) &&
+            !this.isDashboard(auth.host, config);
         const target: Target = {
             scheme: "https",
             host: auth.host,
@@ -528,6 +557,7 @@ export class ProxyServer {
             safeSearch: ev.safeSearch,
             intercepted: canIntercept,
             address: null,
+            connectPort: 0,
             page: null,
         };
 
@@ -555,12 +585,9 @@ export class ProxyServer {
 
         let address: ResolvedAddress;
         try {
-            address = await resolveDestination(
-                auth.host,
-                auth.port,
-                this.destinationPolicy(config),
-                this.d.resolve,
-            );
+            const dest = await this.destination(auth.host, auth.port, config);
+            address = dest.address;
+            target.connectPort = dest.port;
         } catch (err) {
             const code = err instanceof DestinationError ? err.code : "resolve_failed";
             const notFound = code === "resolve_failed";
@@ -592,7 +619,11 @@ export class ProxyServer {
     private tunnel(socket: Duplex, head: Buffer, t: Target): void {
         this.counters.proxy_tunnels++;
         const started = this.now();
-        const up = net.connect({ host: t.address!.address, port: t.port, family: t.address!.family });
+        const up = net.connect({
+            host: t.address!.address,
+            port: t.connectPort || t.port,
+            family: t.address!.family,
+        });
         this.track(up);
         let bytesIn = 0;
         let bytesOut = 0;
@@ -661,7 +692,7 @@ export class ProxyServer {
         headers.host = t.port === 443 ? t.host : `${t.host}:${t.port}`;
         const up = tls.connect({
             host: t.address.address,
-            port: t.port,
+            port: t.connectPort || t.port,
             ...(isIP(t.host) ? {} : { servername: t.host }),
             secureContext: this.interceptor.upstreamContext(),
             rejectUnauthorized: true,
@@ -701,6 +732,7 @@ export class ProxyServer {
             safeSearch: false,
             intercepted: false,
             address: null,
+            connectPort: 0,
             page: null,
         };
         if (this.denial(t)) {
@@ -714,12 +746,9 @@ export class ProxyServer {
             return;
         }
         try {
-            t.address = await resolveDestination(
-                host,
-                port,
-                this.destinationPolicy(ev.config),
-                this.d.resolve,
-            );
+            const dest = await this.destination(host, port, ev.config);
+            t.address = dest.address;
+            t.connectPort = dest.port;
         } catch (err) {
             socket.end(
                 plainResponse("403 Forbidden", `${err instanceof Error ? err.message : String(err)}\n`),
@@ -728,7 +757,7 @@ export class ProxyServer {
         }
         const headers = stripHopByHop(req.headers, { keepUpgrade: true });
         headers.host = url.host;
-        const up = net.connect({ host: t.address.address, port, family: t.address.family });
+        const up = net.connect({ host: t.address.address, port: t.connectPort, family: t.address.family });
         this.upgradeThrough(up, "connect", req, socket, head, headers, t, url.pathname + url.search);
     }
 

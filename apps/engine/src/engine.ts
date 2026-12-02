@@ -152,6 +152,7 @@ export class Engine {
             arp: this.arp,
             issuer: () => this.issuer,
             dashboardUrl: () => this.dashboardUrl(),
+            dashboard: () => (this.gateway?.listening ? this.gateway.ports() : null),
             ...(deps.resolve ? { resolve: deps.resolve } : {}),
             ...(deps.trustStore ? { trustStore: deps.trustStore } : {}),
             ...(deps.now ? { now: deps.now } : {}),

@@ -342,6 +342,13 @@ describe("dns server", () => {
         expect(p.flag_aa).toBe(true);
     });
 
+    it("answers PTR for 127.0.0.1 and this host's LAN IP with the dashboard hostname (v1 parity)", async () => {
+        for (const name of ["1.0.0.127.in-addr.arpa", "5.1.168.192.in-addr.arpa"]) {
+            const p = dnsPacket.decode(await udpAsk(port, query(name, "PTR")));
+            expect(p.answers?.[0]).toMatchObject({ type: "PTR", data: "sentinel.local" });
+        }
+    });
+
     it("truncates large UDP answers so the client retries over TCP", async () => {
         upstreamSrv.setBehaviour((q) => {
             const name = q.questions![0]!.name;

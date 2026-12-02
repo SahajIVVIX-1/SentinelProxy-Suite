@@ -20,6 +20,8 @@ import { ResolveError, type Resolver } from "./resolver.js";
 import {
     blockedResponse,
     localHostResponse,
+    localPtrResponse,
+    reverseName,
     notImplementedResponse,
     refusedResponse,
     rewriteResponse,
@@ -158,6 +160,14 @@ export class DnsService {
         ) => void,
     ): Promise<Buffer> {
         const qname = normalizeQname(q.name);
+        if (q.type === "PTR" && qname) {
+            const lan = this.deps.lanIps().v4;
+            if (qname === "1.0.0.127.in-addr.arpa" || (lan && qname === reverseName(lan))) {
+                this.counters.dns_allowed++;
+                report({ action: "allowed", reason: "local", rcode: "NOERROR" });
+                return encode(localPtrResponse(query, state.config.dashboardHostname));
+            }
+        }
         if (qname && qname === state.config.dashboardHostname) {
             this.counters.dns_allowed++;
             const loop = clientIp.startsWith("127.") || clientIp === "::1";
