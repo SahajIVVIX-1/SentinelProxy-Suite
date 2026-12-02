@@ -2006,6 +2006,8 @@ export interface components {
             };
             /** Engine Version */
             engine_version: string;
+            /** Host Drift */
+            host_drift?: components["schemas"]["HostDrift"][];
             /** Last Errors */
             last_errors?: string[];
             /** Uptime Seconds */
@@ -2019,6 +2021,20 @@ export interface components {
              * Format: date-time
              */
             received_at: string;
+        };
+        /**
+         * HostDrift
+         * @description One difference between this computer and the desired state (system DNS, proxy, kill switch).
+         */
+        HostDrift: {
+            /** Actual */
+            actual?: string | null;
+            /** Desired */
+            desired?: string | null;
+            /** Field */
+            field: string;
+            /** Message */
+            message: string;
         };
         /** IngestResult */
         IngestResult: {
@@ -2068,9 +2084,12 @@ export interface components {
         JobStatus: "queued" | "running" | "succeeded" | "failed";
         /**
          * KillSwitchMode
+         * @description Windows Firewall rules the engine keeps in place (named SentinelProxy-*), so traffic cannot
+         *     bypass it. The engine's own node.exe, loopback and the LAN are always exempt (unlike v1's
+         *     block-everything rule, AUDIT #11).
          * @enum {string}
          */
-        KillSwitchMode: "off" | "full";
+        KillSwitchMode: "off" | "proxy_only" | "full";
         /**
          * ListFormat
          * @enum {string}

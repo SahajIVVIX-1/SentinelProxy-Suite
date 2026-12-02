@@ -41,9 +41,52 @@ export const EnvSchema = z.object({
     API_TIMEOUT_MS: z.coerce.number().int().min(500).max(120_000).default(10_000),
     /** Look up client MACs in the OS neighbour (ARP) table. */
     ARP_ENABLED: bool.default(true),
+
+    /** "production" = started as the Windows service (supervise); changes the SYSTEM_DRIVER default. */
+    ENGINE_ENV: z.enum(["development", "production"]).default("development"),
+    /** Address the HTTP/HTTPS proxy binds. */
+    PROXY_HOST: z.string().min(1).default("0.0.0.0"),
+    /** Overrides proxy.port from the API (development uses 18080). */
+    PROXY_PORT: port.optional(),
+    /** The HTTPS dashboard gateway (reverse proxy to the API) and the block-page listeners. */
+    GATEWAY_ENABLED: bool.default(true),
+    GATEWAY_HOST: z.string().min(1).default("0.0.0.0"),
+    GATEWAY_HTTPS_PORT: port.default(443),
+    GATEWAY_HTTP_PORT: port.default(80),
+    /** Root CA (sentinel-root-ca.crt/.key) for interception and the gateway. Default DATA_DIR/certs/root. */
+    CA_DIR: z.string().min(1).optional(),
+    /** Decrypts the CA key. Without it, interception and the HTTPS gateway stay off (logged). */
+    CA_PASSPHRASE: z.string().optional(),
+    /** windows = really change system DNS/proxy/firewall; dryrun = log the commands only. */
+    SYSTEM_DRIVER: z.enum(["dryrun", "windows"]).optional(),
+    /** Comma-separated adapter names whose DNS is managed (default: active physical Ethernet/Wi-Fi). */
+    SYSTEM_ADAPTERS: z
+        .string()
+        .transform((v) =>
+            v
+                .split(",")
+                .map((n) => n.trim())
+                .filter(Boolean),
+        )
+        .default([]),
+    /** How often the host reconciler re-checks the system settings for drift. */
+    HOST_RECONCILE_SECONDS: z.coerce.number().min(5).max(3600).default(60),
 });
 
-export type Env = z.infer<typeof EnvSchema> & { dataDir: string };
+export type Env = z.infer<typeof EnvSchema> & {
+    dataDir: string;
+    caDir: string;
+    systemDriver: "dryrun" | "windows";
+};
+
+/** Ports used by `pnpm dev:engine` (`run --dev`) when the variables are not set: never 53/80/443. */
+export const DEV_DEFAULTS: Readonly<Record<string, string>> = {
+    DNS_PORT: "15353",
+    PROXY_PORT: "18080",
+    GATEWAY_HTTPS_PORT: "18443",
+    GATEWAY_HTTP_PORT: "18081",
+    SYSTEM_DRIVER: "dryrun",
+};
 
 export class EnvError extends Error {
     constructor(readonly issues: string[]) {
@@ -52,7 +95,7 @@ export class EnvError extends Error {
     }
 }
 
-/** Parse and validate; never echoes the token. */
+/** Parse and validate; never echoes the token or the CA passphrase. */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const picked: Record<string, string | undefined> = {};
     for (const key of Object.keys(EnvSchema.shape)) {
@@ -63,5 +106,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     if (!parsed.success) {
         throw new EnvError(parsed.error.issues.map((i) => `${i.path.join(".") || "env"}: ${i.message}`));
     }
-    return { ...parsed.data, dataDir: path.resolve(parsed.data.DATA_DIR) };
+    const dataDir = path.resolve(parsed.data.DATA_DIR);
+    return {
+        ...parsed.data,
+        dataDir,
+        caDir: path.resolve(parsed.data.CA_DIR ?? path.join(dataDir, "certs", "root")),
+        // the real Windows driver only when asked for, or when started as the production service
+        systemDriver:
+            parsed.data.SYSTEM_DRIVER ?? (parsed.data.ENGINE_ENV === "production" ? "windows" : "dryrun"),
+    };
 }

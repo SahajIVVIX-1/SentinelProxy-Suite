@@ -2,7 +2,7 @@
     "name": "@sentinel/engine",
     "version": "2.0.0-dev",
     "private": true,
-    "description": "SentinelProxy v2 engine: filtering DNS server and (6b) HTTPS proxy, driven by the control-plane API",
+    "description": "SentinelProxy v2 engine: filtering DNS server, HTTP/HTTPS proxy, dashboard gateway and host reconciler, driven by the control-plane API",
     "type": "module",
     "engines": {
         "node": ">=24"
@@ -12,7 +12,7 @@
     },
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
-        "dev": "tsx watch src/cli.ts run",
+        "dev": "tsx watch src/cli.ts run --dev",
         "start": "node dist/cli.js run",
         "gen:api": "openapi-typescript ../api/openapi.json -o src/control/api-schema.d.ts",
         "check:api": "node scripts/check-api-types.mjs",
@@ -21,7 +21,9 @@
         "format": "prettier --write .",
         "test": "vitest run --coverage",
         "test:watch": "vitest",
-        "bench": "node --expose-gc --import tsx scripts/bench.ts"
+        "bench": "node --expose-gc --import tsx scripts/bench.ts",
+        "supervise": "node dist/cli.js supervise",
+        "restore": "node dist/cli.js restore"
     },
     "dependencies": {
         "dns-packet": "^5.6.1",

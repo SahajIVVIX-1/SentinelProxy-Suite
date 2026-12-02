@@ -17,7 +17,19 @@ export function createLogger(
         level,
         base: { app: "sentinel-engine" },
         timestamp: pino.stdTimeFunctions.isoTime,
-        redact: { paths: ["token", "*.token", "authorization", "*.authorization"], censor: "[redacted]" },
+        redact: {
+            paths: [
+                "token",
+                "*.token",
+                "authorization",
+                "*.authorization",
+                "passphrase",
+                "*.passphrase",
+                "CA_PASSPHRASE",
+                "*.CA_PASSPHRASE",
+            ],
+            censor: "[redacted]",
+        },
         hooks: {
             logMethod(args, method, levelNumber) {
                 if (sink && levelNumber >= 40) {

@@ -2,7 +2,7 @@
   "name": "sentinelproxy-suite",
   "version": "2.0.0-dev",
   "private": true,
-  "description": "SentinelProxy monorepo: engine (proxy + DNS), control-plane API, and web console",
+  "description": "SentinelProxy monorepo: engine (DNS, proxy, gateway, host control), control-plane API, and web console",
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev:web": "pnpm --filter @sentinel/web dev",
@@ -14,6 +14,8 @@
     "dev:engine": "pnpm --filter @sentinel/engine dev",
     "build:engine": "pnpm --filter @sentinel/engine build",
     "start:engine": "pnpm --filter @sentinel/engine start",
+    "supervise:engine": "pnpm --filter @sentinel/engine supervise",
+    "restore:engine": "pnpm --filter @sentinel/engine restore",
     "check:requires": "node scripts/check-requires.js apps/engine-legacy",
     "secrets:generate": "node scripts/gen-secrets.js",
     "ca:generate": "pnpm --filter @sentinel/engine exec tsx src/cli.ts ca-generate --env-file-if-exists ../../.env --dir ../../data/certs/root",

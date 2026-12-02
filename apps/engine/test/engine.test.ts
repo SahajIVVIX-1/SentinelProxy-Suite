@@ -1,5 +1,5 @@
 /** The whole engine against a fake API and a fake upstream (random ports, temp DATA_DIR). */
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Writable } from "node:stream";
@@ -7,6 +7,8 @@ import dnsPacket from "dns-packet";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Env } from "../src/config/env.js";
 import { Engine } from "../src/engine.js";
+import { DryRunDriver } from "../src/system/dryrun.js";
+import { makeCa, TEST_PASSPHRASE } from "./helpers/net.js";
 import { type FakeApi, makeSnapshot, startFakeApi, TOKEN, upstream, waitFor } from "./helpers/fake-api.js";
 import { type FakeUpstream, query, startFakeUpstream, udpAsk } from "./helpers/fake-upstream.js";
 
@@ -34,6 +36,17 @@ const env = (over: Partial<Env> = {}): Env => ({
     UPSTREAM_TIMEOUT_MS: 1000,
     API_TIMEOUT_MS: 2000,
     ARP_ENABLED: false,
+    ENGINE_ENV: "development",
+    PROXY_HOST: "127.0.0.1",
+    PROXY_PORT: 0 as never, // random port
+    GATEWAY_ENABLED: false,
+    GATEWAY_HOST: "127.0.0.1",
+    GATEWAY_HTTPS_PORT: 0 as never,
+    GATEWAY_HTTP_PORT: 0 as never,
+    SYSTEM_ADAPTERS: [],
+    HOST_RECONCILE_SECONDS: 60,
+    caDir: path.join(dir, "ca"),
+    systemDriver: "dryrun",
     ...over,
 });
 
@@ -136,6 +149,85 @@ describe("engine", () => {
         ).toHaveLength(1);
         await waitFor(() => (api.heartbeats.at(-1)?.last_errors as string[] | undefined)?.length, 3000);
         expect(api.heartbeats.at(-1)!.last_errors).toContain("dns: upstream 1.2.3.4 timed out");
+    });
+
+    it("runs the proxy, reconciles the (dry-run) host, reports drift, restores on stop (fail_open)", async () => {
+        const host = new DryRunDriver(null);
+        const original = structuredClone(host.host);
+        api.setConfig({
+            proxy: { enabled: true },
+            system: {
+                set_system_dns_on_start: true,
+                set_system_proxy_on_start: true,
+                kill_switch_mode: "proxy_only",
+            },
+        });
+        const engine = new Engine(env(), { logDestination: sinkStream, hostDriver: host });
+        engines.push(engine);
+        await engine.start(100);
+        expect(engine.proxy.listening).toBe(true);
+        const proxyPort = engine.proxyPort!;
+        // the proxy answers (origin-form request → the "this is a proxy" page) and the host points at it
+        const res = await fetch(`http://127.0.0.1:${proxyPort}/`);
+        expect(res.status).toBe(400);
+        expect(host.host.winInet).toMatchObject({ enable: true, server: `127.0.0.1:${proxyPort}` });
+        expect(host.host.rules.length).toBe(6);
+        // DNS is on a random high port, so system DNS is (correctly) not applied
+        expect(host.host.adapters[0]!.dns.v4).toEqual({ mode: "dhcp" });
+        await waitFor(
+            () => api.heartbeats.some((h) => (h.components as Record<string, boolean>).system_proxy_applied),
+            3000,
+        );
+        const hb = api.heartbeats.findLast(
+            (h) => (h.components as Record<string, boolean>).system_proxy_applied,
+        )!;
+        expect(hb.components).toMatchObject({
+            proxy_listening: true,
+            system_proxy_applied: true,
+            system_dns_applied: false,
+            kill_switch_active: true,
+        });
+        expect((hb.host_drift as Array<{ message: string }>)[0]!.message).toContain(
+            "Windows can only use DNS servers on port 53",
+        );
+        expect(engine.dashboardUrl()).toMatch(/^https:\/\/sentinel\.local(:\d+)?\/$/);
+
+        // turning the system proxy off via the API restores that part
+        api.setConfig({ system: { set_system_proxy_on_start: false } });
+        await waitFor(() => !host.host.winInet.enable, 5000);
+        await engine.stop();
+        expect(host.host).toEqual(original);
+        expect(host.commands.some((c) => c.file === "netsh" && c.args[0] === "winhttp")).toBe(true);
+    });
+
+    it("loads the root CA for the HTTPS gateway; reports a missing CA instead of creating one", async () => {
+        const caDir = path.join(dir, "ca");
+        await makeCa(caDir);
+        const engine = new Engine(env({ GATEWAY_ENABLED: true, CA_PASSPHRASE: TEST_PASSPHRASE, caDir }), {
+            logDestination: sinkStream,
+        });
+        engines.push(engine);
+        await engine.start(100);
+        expect(engine.gateway?.listening).toBe(true);
+        expect(engine.issuer).not.toBeNull();
+        const port = engine.gateway!.ports().https!;
+        expect(engine.dashboardUrl()).toBe(`https://sentinel.local:${port}/`);
+        await engine.stop();
+
+        const missing = new Engine(
+            env({ GATEWAY_ENABLED: true, CA_PASSPHRASE: TEST_PASSPHRASE, caDir: path.join(dir, "nope") }),
+            { logDestination: sinkStream },
+        );
+        engines.push(missing);
+        await missing.start(100);
+        expect(missing.gateway).toBeNull();
+        expect(logs.join("")).toContain("cannot load the root CA");
+        expect(existsSync(path.join(dir, "nope"))).toBe(false); // never generated implicitly
+        const nopass = new Engine(env({ GATEWAY_ENABLED: true }), { logDestination: sinkStream });
+        engines.push(nopass);
+        await nopass.start(100);
+        expect(logs.join("")).toContain("CA_PASSPHRASE is not set");
+        expect(logs.join("")).not.toContain(TEST_PASSPHRASE);
     });
 
     it("waits for the API when there is no cache, then starts", async () => {

@@ -1,3 +1,4 @@
 dist
 coverage
 src/control/api-schema.d.ts
+test/fixtures
