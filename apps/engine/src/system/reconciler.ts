@@ -9,6 +9,8 @@
  *  - System proxy: WinINET (per user) and WinHTTP (machine) point at 127.0.0.1:<proxy port>.
  *  - Kill switch: killswitch.ts.
  *  - Every first change of a setting is journaled before it is made (journal.ts).
+ *  - Trial mode (trial.ts): a new host change must be confirmed in time, or it is undone and kept
+ *    undone until the setting is turned off and on again.
  * On a graceful stop: fail_open restores the journal; fail_closed leaves everything in place.
  */
 import type { Logger } from "../util/log.js";
@@ -26,6 +28,7 @@ import {
 import type { FailMode, Journal } from "./journal.js";
 import { KS_PREFIX, type KillSwitchMode, killSwitchRules } from "./killswitch.js";
 import { type RestoreReport, restoreFromJournal } from "./restore.js";
+import { PART_LABEL, type PendingTrial, type TrialKeys, type TrialPart, type TrialStore } from "./trial.js";
 
 export interface HostDesired {
     systemDns: boolean;
@@ -55,6 +58,8 @@ export interface HostStatus {
     killSwitchActive: boolean;
     drift: HostDriftItem[];
     checkedAt: string | null;
+    /** The host changes waiting for confirmation (trial mode), if any. */
+    trial: PendingTrial | null;
 }
 
 export interface ReconcilerOptions {
@@ -66,6 +71,8 @@ export interface ReconcilerOptions {
     /** SYSTEM_ADAPTERS: explicit adapter names (default: active physical Ethernet/Wi-Fi). */
     adapterNames?: readonly string[];
     now?: () => Date;
+    /** Trial mode; without it every change is applied for good at once. */
+    trial?: TrialStore;
 }
 
 const LOOPBACK_DNS: DnsSetting = { mode: "static", servers: ["127.0.0.1"] };
@@ -80,6 +87,7 @@ export class HostReconciler {
         killSwitchActive: false,
         drift: [],
         checkedAt: null,
+        trial: null,
     };
     private chain: Promise<unknown> = Promise.resolve();
     /** What this process has applied, to tell "changed outside SentinelProxy" from a first apply. */
@@ -124,8 +132,34 @@ export class HostReconciler {
                 killSwitchActive: false,
                 drift,
                 checkedAt: this.now(),
+                trial: this.status.trial,
             };
             return this.status;
+        }
+        let trial: PendingTrial | null = null;
+        if (this.o.trial) {
+            const decision = await this.o.trial.gate(this.trialKeys(d));
+            trial = decision.pending;
+            const seconds = this.o.trial.seconds;
+            for (const p of decision.expiredNow)
+                log.warn(
+                    { part: p },
+                    `trial expired: the ${PART_LABEL[p]} change was not confirmed within ${seconds} s; undoing it`,
+                );
+            if (decision.started.length)
+                log.warn(
+                    { parts: decision.started, id: trial?.id, deadline: trial?.deadline },
+                    `trial started (${decision.started.map((p) => PART_LABEL[p]).join(", ")}): keep it with ` +
+                        `\`sentinel-engine confirm\` or "Keep these changes" in the dashboard within ${seconds} s, or it is undone`,
+                );
+            for (const p of decision.suppressed)
+                add(
+                    `trial.${p}`,
+                    "confirmed",
+                    "undone",
+                    `the ${PART_LABEL[p]} change was not confirmed in time and was undone; turn the setting off and on again to retry`,
+                );
+            d = this.suppress(d, decision.suppressed);
         }
 
         const dns = await this.reconcileDns(d, add).catch((err: unknown) => {
@@ -146,9 +180,42 @@ export class HostReconciler {
             killSwitchActive: ks,
             drift,
             checkedAt: this.now(),
+            trial,
         };
         if (drift.length) log.warn({ drift: drift.map((x) => x.message) }, "host drift");
         return this.status;
+    }
+
+    /** Part -> key of the settings it would apply (absent: the part changes nothing). */
+    private trialKeys(d: HostDesired): TrialKeys {
+        const keys: TrialKeys = {};
+        if (d.systemDns && d.dnsPort === 53)
+            keys.dns = JSON.stringify({ server: "127.0.0.1", adapters: this.o.adapterNames ?? [] });
+        if (d.systemProxy && d.proxyPort !== null)
+            keys.proxy = JSON.stringify({ server: `127.0.0.1:${d.proxyPort}`, bypass: d.proxyBypass });
+        if (d.killSwitch !== "off") keys.killSwitch = d.killSwitch;
+        return keys;
+    }
+
+    private suppress(d: HostDesired, parts: TrialPart[]): HostDesired {
+        if (!parts.length) return d;
+        return {
+            ...d,
+            systemDns: parts.includes("dns") ? false : d.systemDns,
+            systemProxy: parts.includes("proxy") ? false : d.systemProxy,
+            killSwitch: parts.includes("killSwitch") ? "off" : d.killSwitch,
+        };
+    }
+
+    /** Keep the host changes on trial (all of them, or only trial `id`). Returns what was kept. */
+    async confirm(id?: string): Promise<TrialPart[] | null> {
+        if (!this.o.trial) return null;
+        const parts = await this.o.trial.confirm(id);
+        if (parts) {
+            this.o.log.info({ parts, id }, "trial confirmed: the host changes are kept");
+            this.status = { ...this.status, trial: null };
+        }
+        return parts;
     }
 
     private now(): string {

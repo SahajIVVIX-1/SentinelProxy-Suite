@@ -28,6 +28,7 @@ import type { HostDriver } from "./system/driver.js";
 import { DryRunDriver } from "./system/dryrun.js";
 import { Journal } from "./system/journal.js";
 import { type HostDesired, HostReconciler } from "./system/reconciler.js";
+import { TrialStore } from "./system/trial.js";
 import { dnsSelfTest } from "./system/selftest.js";
 import { WindowsDriver } from "./system/windows.js";
 import { certIssuedEvent, engineLogEvent } from "./telemetry/events.js";
@@ -76,6 +77,8 @@ export class Engine {
     private boundProxyPort: number | null = null;
     private boundGateway: string | null = null;
     private hostTimer: NodeJS.Timeout | null = null;
+    private trialTimer: NodeJS.Timeout | null = null;
+    readonly trial: TrialStore | null;
     private caChecked = false;
     private readonly lastForwarded = new Map<string, number>();
     private lanIps: { v4: string | null; v6: string | null };
@@ -168,6 +171,8 @@ export class Engine {
                 ? new WindowsDriver()
                 : new DryRunDriver(this.log.child({ component: "host-dryrun" })));
         this.journal = Journal.forDataDir(env.dataDir, this.hostDriver.kind);
+        this.trial =
+            env.HOST_TRIAL_SECONDS > 0 ? new TrialStore(this.journal.dir, env.HOST_TRIAL_SECONDS) : null;
         this.host = new HostReconciler({
             driver: this.hostDriver,
             journal: this.journal,
@@ -181,13 +186,17 @@ export class Engine {
                         dashboardHostname: this.config?.dashboardHostname ?? "sentinel.local",
                     })),
             adapterNames: env.SYSTEM_ADAPTERS,
+            ...(this.trial ? { trial: this.trial } : {}),
         });
         this.heartbeat = new HeartbeatLoop({
             client: this.client,
             log: this.log.child({ component: "heartbeat" }),
             intervalMs: env.HEARTBEAT_SECONDS * 1000,
             build: () => this.heartbeatBody(),
-            onAck: (ack) => this.sync.onDesired(ack.desired),
+            onAck: (ack) => {
+                this.sync.onDesired(ack.desired);
+                if (ack.confirm_host_trial) void this.confirmTrial(ack.confirm_host_trial, "dashboard");
+            },
         });
     }
 
@@ -361,9 +370,36 @@ export class Engine {
         await this.proxyReconcile;
         const desired = this.hostDesired();
         if (!desired || this.stopping) return;
+        const before = this.host.status.trial?.id ?? null;
         await this.host
             .reconcile(desired)
             .catch((err: unknown) => this.log.error({ err }, "host reconcile failed"));
+        // report a new or ended trial at once, so the dashboard shows the button in time
+        if ((this.host.status.trial?.id ?? null) !== before) void this.heartbeat.beat();
+    }
+
+    /** Keep the host changes on trial (from `sentinel-engine confirm` or the dashboard). */
+    async confirmTrial(id: string | undefined, source: "cli" | "dashboard"): Promise<boolean> {
+        const parts = await this.host.confirm(id);
+        if (!parts) {
+            this.log.warn(
+                { id, source },
+                "trial confirmation ignored: no pending trial with this id (expired?)",
+            );
+            return false;
+        }
+        this.log.info({ id, source, parts }, "host changes confirmed");
+        void this.heartbeat.beat();
+        return true;
+    }
+
+    /** Every second: take a confirmation request from the CLI, and undo an expired trial on time. */
+    private async checkTrial(): Promise<void> {
+        if (!this.trial || this.stopping) return;
+        const requested = await this.trial.takeRequest();
+        if (requested) await this.confirmTrial(requested === "*" ? undefined : requested, "cli");
+        const pending = this.host.status.trial;
+        if (pending && Date.parse(pending.deadline) <= Date.now()) await this.reconcileHost();
     }
 
     /** Start, stop or move the DNS listener to match dns.enabled / listen_port (DNS_PORT overrides). */
@@ -430,6 +466,9 @@ export class Engine {
             ),
             last_errors: this.errors.list(),
             host_drift: hs.drift.slice(0, 20),
+            host_trial: hs.trial
+                ? { id: hs.trial.id, deadline: hs.trial.deadline, parts: hs.trial.parts }
+                : null,
         };
     }
 
@@ -462,6 +501,17 @@ export class Engine {
                     this.env.HOST_RECONCILE_SECONDS * 1000,
                 );
                 this.hostTimer.unref();
+                if (this.trial) {
+                    let busy = false;
+                    this.trialTimer = setInterval(() => {
+                        if (busy) return;
+                        busy = true;
+                        void this.checkTrial()
+                            .catch((err: unknown) => this.log.warn({ err }, "trial check failed"))
+                            .finally(() => (busy = false));
+                    }, 1000);
+                    this.trialTimer.unref();
+                }
                 this.log.info(
                     {
                         source,
@@ -490,6 +540,7 @@ export class Engine {
         this.stopping = true;
         this.log.info("engine stopping");
         if (this.hostTimer) clearInterval(this.hostTimer);
+        if (this.trialTimer) clearInterval(this.trialTimer);
         await this.sync.stop();
         await this.dnsReconcile;
         await this.proxyReconcile;

@@ -8,6 +8,10 @@
  *  - Graceful stop (Ctrl+C, SIGTERM, service stop): the child is asked to stop over IPC (Windows has
  *    no SIGTERM), so it restores the host itself per fail_mode. The supervisor checks afterwards and
  *    restores whatever is left (fail_open only).
+ *  - Trial watchdog: while the child runs, the trial file is checked every few seconds. A host change
+ *    still unconfirmed well past its deadline means the engine did not undo it itself (stuck), so the
+ *    supervisor kills it and restores the host from the journal, whatever the fail_mode. The restarted
+ *    engine then sees the expired trial and keeps the change undone.
  */
 import type { Logger } from "../util/log.js";
 import type { FailMode } from "./journal.js";
@@ -34,6 +38,12 @@ export interface SupervisorOptions {
     backoffMs?: (crashNumber: number) => number;
     /** How long a graceful stop may take before the child is killed. */
     stopTimeoutMs?: number;
+    /** Deadline (ms epoch) of the pending host-change trial, or null. */
+    trialDeadline?: () => Promise<number | null>;
+    /** How long past the deadline the engine has to undo the change itself (default 30 s). */
+    trialGraceMs?: number;
+    /** How often the trial is checked (default 5 s). */
+    trialCheckMs?: number;
 }
 
 export const EXIT_BAD_ENV = 2;
@@ -44,6 +54,8 @@ export class Supervisor {
     private readonly crashes: number[] = [];
     starts = 0;
     restores = 0;
+    trialKills = 0;
+    private trialRestore: Promise<void> | null = null;
     private wake: (() => void) | null = null;
 
     constructor(private readonly o: SupervisorOptions) {}
@@ -86,7 +98,11 @@ export class Supervisor {
             this.starts++;
             this.child = this.o.spawn();
             this.o.log.info({ start: this.starts }, "engine started by the supervisor");
+            const stopWatch = this.watchTrial(this.child);
             const { code, signal } = await this.child.exited;
+            stopWatch();
+            await this.trialRestore; // the watchdog restores first; the crash path below finds nothing left
+            this.trialRestore = null;
             this.child = null;
             const failMode = await this.o.failMode();
 
@@ -124,6 +140,39 @@ export class Supervisor {
             this.o.log.info({ delayMs: delay }, "restarting the engine");
             await this.sleep(delay);
         }
+    }
+
+    /** Starts the trial watchdog for one child; returns its stop function. */
+    private watchTrial(child: ChildHandle): () => void {
+        const deadlineOf = this.o.trialDeadline;
+        if (!deadlineOf) return () => {};
+        const grace = this.o.trialGraceMs ?? 30_000;
+        let busy = false;
+        let fired = false;
+        const timer = setInterval(() => {
+            if (busy || fired || this.stopping) return;
+            busy = true;
+            void deadlineOf()
+                .then(async (deadline) => {
+                    if (deadline === null || this.now < deadline + grace) return;
+                    fired = true;
+                    this.trialKills++;
+                    this.o.log.error(
+                        { overdueMs: this.now - deadline },
+                        "host-change trial overdue and not undone by the engine: killing it and restoring the host",
+                    );
+                    this.trialRestore = (async () => {
+                        child.kill();
+                        await child.exited;
+                        await this.restore("trial expired (watchdog)");
+                    })();
+                    await this.trialRestore;
+                })
+                .catch((err: unknown) => this.o.log.warn({ err }, "trial check failed"))
+                .finally(() => (busy = false));
+        }, this.o.trialCheckMs ?? 5000);
+        timer.unref();
+        return () => clearInterval(timer);
     }
 
     /** Graceful stop: ask the child, kill it after the timeout. */

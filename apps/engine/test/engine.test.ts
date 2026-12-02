@@ -47,6 +47,7 @@ const env = (over: Partial<Env> = {}): Env => ({
     GATEWAY_HTTP_PORT: 0 as never,
     SYSTEM_ADAPTERS: [],
     HOST_RECONCILE_SECONDS: 60,
+    HOST_TRIAL_SECONDS: 0, // trial mode has its own tests
     caDir: path.join(dir, "ca"),
     systemDriver: "dryrun",
     ...over,
@@ -200,6 +201,45 @@ describe("engine", () => {
         await engine.stop();
         expect(host.host).toEqual(original);
         expect(host.commands.some((c) => c.file === "netsh" && c.args[0] === "winhttp")).toBe(true);
+    });
+
+    it("trial mode: reports the pending change, keeps it when the dashboard confirms, undoes it otherwise", async () => {
+        const host = new DryRunDriver(null);
+        const original = structuredClone(host.host);
+        api.setConfig({ proxy: { enabled: true }, system: { set_system_proxy_on_start: true } });
+        const engine = new Engine(env({ HOST_TRIAL_SECONDS: 2 }), {
+            logDestination: sinkStream,
+            hostDriver: host,
+        });
+        engines.push(engine);
+        await engine.start(100);
+        expect(host.host.winInet.enable).toBe(true);
+        await waitFor(() => api.heartbeats.some((h) => h.host_trial), 3000);
+        const trial = api.heartbeats.findLast((h) => h.host_trial)!.host_trial as {
+            id: string;
+            parts: string[];
+        };
+        expect(trial.parts).toEqual(["proxy"]);
+        // not confirmed: undone at the deadline (checked every second), and reported
+        await waitFor(() => !host.host.winInet.enable, 5000);
+        expect(host.host).toEqual(original);
+        await waitFor(() => api.heartbeats.at(-1)!.host_trial === null, 3000);
+        expect(logs.join("")).toContain("trial expired");
+        // off and on again: a new trial, confirmed via the heartbeat ack this time
+        api.setConfig({ system: { set_system_proxy_on_start: false } });
+        await waitFor(() => engine.compiled?.host.setSystemProxy === false, 3000);
+        await engine.reconcileHost();
+        api.setConfig({ system: { set_system_proxy_on_start: true } });
+        await waitFor(() => host.host.winInet.enable, 5000);
+        const second = engine.host.status.trial!;
+        expect(second.id).not.toBe(trial.id);
+        api.confirmHostTrial = second.id;
+        await waitFor(() => engine.host.status.trial === null, 3000);
+        await new Promise((r) => setTimeout(r, 2500)); // past the old deadline: still applied
+        expect(host.host.winInet.enable).toBe(true);
+        expect(logs.join("")).toContain("host changes confirmed");
+        await engine.stop();
+        expect(host.host).toEqual(original);
     });
 
     it("loads the root CA for the HTTPS gateway; reports a missing CA instead of creating one", async () => {

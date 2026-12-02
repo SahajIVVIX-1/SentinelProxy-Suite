@@ -75,6 +75,8 @@ export const EnvSchema = z.object({
         .default([]),
     /** How often the host reconciler re-checks the system settings for drift. */
     HOST_RECONCILE_SECONDS: z.coerce.number().min(5).max(3600).default(60),
+    /** Trial mode: a new host change is undone unless confirmed within this many seconds (0 = off). */
+    HOST_TRIAL_SECONDS: z.coerce.number().int().min(0).max(3600).default(180),
 });
 
 export type Env = z.infer<typeof EnvSchema> & {

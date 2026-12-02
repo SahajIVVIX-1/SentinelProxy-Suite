@@ -118,6 +118,8 @@ export interface FakeApi {
     /** 0 = up, 503 = answer 503, -1 = destroy connections */
     down: number;
     streamBlocked: boolean;
+    /** Handed to the engine in the next heartbeat ack (the dashboard's "Keep these changes"). */
+    confirmHostTrial: string | null;
     setConfig(over: DeepPartial<ConfigSnapshot> | Record<string, unknown>): void;
     setList(target: "dns" | "proxy", domains: string[]): void;
     emit(event: string, data: unknown): void;
@@ -139,6 +141,7 @@ export async function startFakeApi(initial: ConfigSnapshot = makeSnapshot()): Pr
         requests: [],
         down: 0,
         streamBlocked: false,
+        confirmHostTrial: null,
         get streams() {
             return streams.size;
         },
@@ -244,6 +247,7 @@ export async function startFakeApi(initial: ConfigSnapshot = makeSnapshot()): Pr
                     config_version: api.snapshot.version,
                     blocklist_versions: { dns: api.lists.dns.version, proxy: api.lists.proxy.version },
                 },
+                confirm_host_trial: api.confirmHostTrial,
             });
         }
         send(404, { error: { code: "not_found" } });

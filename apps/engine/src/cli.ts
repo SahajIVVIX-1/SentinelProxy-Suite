@@ -8,6 +8,8 @@
  * sentinel-engine restore [--emergency] [--dry-run]
  *                                  put the host back from DATA_DIR/host-state/journal.json; --emergency
  *                                  without a journal: DHCP DNS everywhere, proxy off, rules removed
+ * sentinel-engine confirm [<id>]   keep the host changes on trial (otherwise undone at the deadline)
+ * sentinel-engine status           host state (read-only): journal, trial, adapters' DNS, proxies
  * sentinel-engine check            validate the environment, reach the API, inspect the local cache
  * sentinel-engine ca-generate --dir <dir> [--force]   create the root CA (CA_PASSPHRASE)
  * sentinel-engine version
@@ -26,7 +28,9 @@ import { LocalCache } from "./control/local-cache.js";
 import { EXIT, runEngine } from "./main.js";
 import { DryRunDriver } from "./system/dryrun.js";
 import type { HostDriver } from "./system/driver.js";
+import { describeDns, selectAdapters } from "./system/driver.js";
 import { Journal } from "./system/journal.js";
+import { PART_LABEL, secondsLeft, TrialStore } from "./system/trial.js";
 import { emergencyReset, type RestoreReport, restoreFromJournal } from "./system/restore.js";
 import { type ChildHandle, Supervisor } from "./system/supervisor.js";
 import { type Command, execRunner, formatCommand, planningRunner, WindowsDriver } from "./system/windows.js";
@@ -181,6 +185,106 @@ async function restore(args: string[]): Promise<number> {
     }
 }
 
+function trialSeconds(): number {
+    const n = Number(process.env.HOST_TRIAL_SECONDS ?? 180);
+    return Number.isInteger(n) && n >= 0 ? n : 180;
+}
+
+/** The real host's trial store (the Windows driver's host-state directory). */
+function realTrial(): TrialStore {
+    const dataDir = path.resolve(process.env.DATA_DIR || "data");
+    return new TrialStore(Journal.forDataDir(dataDir, "windows").dir, trialSeconds());
+}
+
+/** `confirm [<id>]`: ask the running engine to keep the host changes on trial. */
+async function confirm(args: string[]): Promise<number> {
+    const trial = realTrial();
+    const pending = await trial.pending();
+    if (!pending) {
+        console.log("No host changes are waiting for confirmation.");
+        return EXIT.OK;
+    }
+    const id = args[0] ?? pending.id;
+    if (id !== pending.id) {
+        console.error(`The pending trial is ${pending.id}, not ${id}.`);
+        return EXIT.FAILURE;
+    }
+    const left = secondsLeft(pending);
+    if (left <= 0) {
+        console.error("Too late: the deadline has passed and the engine is undoing these changes.");
+        return EXIT.FAILURE;
+    }
+    await trial.requestConfirm(id);
+    // the engine takes the request within a second and records the parts as confirmed
+    for (let i = 0; i < 50; i++) {
+        await new Promise((r) => setTimeout(r, 200));
+        const t = await trial.load();
+        if (t?.pending?.id !== id) {
+            const kept = pending.parts.filter((p) => t?.confirmed[p] !== undefined);
+            if (kept.length === pending.parts.length) {
+                console.log(`Kept: ${kept.map((p) => PART_LABEL[p]).join(", ")}.`);
+                return EXIT.OK;
+            }
+            console.error("The trial ended without confirmation (expired?). Check `sentinel-engine status`.");
+            return EXIT.FAILURE;
+        }
+    }
+    console.error(
+        `The engine did not take the confirmation (is it running?). It undoes the changes in ${secondsLeft(pending)} s.`,
+    );
+    return EXIT.FAILURE;
+}
+
+/** `status`: read-only view of what SentinelProxy changed on this computer. */
+async function status(): Promise<number> {
+    if (process.platform !== "win32") {
+        console.error("status reads Windows settings and only runs on Windows");
+        return EXIT.FAILURE;
+    }
+    const dataDir = path.resolve(process.env.DATA_DIR || "data");
+    const journal = Journal.forDataDir(dataDir, "windows");
+    const trial = realTrial();
+    const driver = new WindowsDriver(execRunner);
+    const j = await journal.load().catch((err: unknown) => {
+        console.error(`journal unreadable: ${err instanceof Error ? err.message : String(err)}`);
+        return null;
+    });
+    console.log(
+        j
+            ? `Journal: ${journal.file} (since ${j.createdAt}): SentinelProxy has changed this computer`
+            : "Journal: none (SentinelProxy has not changed this computer)",
+    );
+    console.log(`Fail mode on engine death: ${await journal.loadFailMode()}`);
+    const t = await trial.load();
+    const p = await trial.pending();
+    if (p)
+        console.log(
+            `Trial: ${p.parts.map((x) => PART_LABEL[x]).join(", ")} waiting for confirmation, ` +
+                `${secondsLeft(p)} s left (id ${p.id}); run \`sentinel-engine confirm\` to keep`,
+        );
+    else console.log("Trial: nothing waiting for confirmation");
+    const listParts = (o: Record<string, string | undefined> | undefined) =>
+        Object.keys(o ?? {})
+            .map((k) => PART_LABEL[k as keyof typeof PART_LABEL])
+            .join(", ") || "none";
+    console.log(`Confirmed: ${listParts(t?.confirmed)}; undone (not confirmed): ${listParts(t?.reverted)}`);
+    const adapters = await driver.listAdapters();
+    const managed = new Set(selectAdapters(adapters, []).map((a) => a.guid));
+    for (const a of adapters.filter((x) => x.status === "Up" || managed.has(x.guid)))
+        console.log(
+            `Adapter ${a.name}${managed.has(a.guid) ? " (managed)" : ""}: IPv4 DNS ${describeDns(a.dns.v4)}, IPv6 DNS ${describeDns(a.dns.v6)}`,
+        );
+    const inet = await driver.getWinInetProxy();
+    console.log(
+        `WinINET proxy: ${inet.enable ? `on ${inet.server ?? ""}` : "off"}${inet.autoConfigUrl ? ` (PAC ${inet.autoConfigUrl})` : ""}`,
+    );
+    const http = await driver.getWinHttpProxy();
+    console.log(`WinHTTP proxy: ${http.mode === "proxy" ? http.server : http.mode}`);
+    const rules = (await driver.listFirewallRules()).filter((r) => r.name.startsWith("SentinelProxy-"));
+    console.log(`Firewall rules (SentinelProxy-*): ${rules.length}`);
+    return EXIT.OK;
+}
+
 /** `supervise`: the engine as a child process, restarted and host-restored by the Supervisor. */
 async function supervise(forwarded: string[]): Promise<number> {
     const log = createLogger(process.env.LOG_LEVEL?.toLowerCase() === "debug" ? "debug" : "info").child({
@@ -211,6 +315,11 @@ async function supervise(forwarded: string[]): Promise<number> {
         restore: () => restoreFromJournal(driver, journal),
         failMode: () => journal.loadFailMode(),
         log,
+        trialDeadline: async () => {
+            if (trialSeconds() === 0) return null;
+            const p = await new TrialStore(journal.dir, trialSeconds()).pending();
+            return p ? Date.parse(p.deadline) : null;
+        },
     });
     for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK"] as const)
         process.on(sig, () => void supervisor.stop());
@@ -249,6 +358,10 @@ async function main(argv: string[]): Promise<number> {
             return restore(args.slice(1));
         case "check":
             return check();
+        case "confirm":
+            return confirm(args.slice(1));
+        case "status":
+            return status();
         case "ca-generate":
             return caGenerate(args.slice(1));
         case "version":
@@ -257,7 +370,7 @@ async function main(argv: string[]): Promise<number> {
             return EXIT.OK;
         default:
             console.error(
-                "usage: sentinel-engine [run|supervise|restore|check|ca-generate|version] [--dev | --production] [--env-file <path>]",
+                "usage: sentinel-engine [run|supervise|restore|confirm|status|check|ca-generate|version] [--dev | --production] [--env-file <path>]",
             );
             return EXIT.BAD_ENV;
     }
