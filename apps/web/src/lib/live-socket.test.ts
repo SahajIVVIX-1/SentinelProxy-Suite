@@ -27,8 +27,8 @@ beforeEach(() => FakeSocket.reset());
 
 describe("helpers", () => {
     it("builds ws/wss URLs from the page location", () => {
-        expect(defaultLiveUrl({ protocol: "http:", host: "127.0.0.1:5173" })).toBe(
-            "ws://127.0.0.1:5173/api/v1/ws",
+        expect(defaultLiveUrl({ protocol: "http:", host: "127.0.0.1:5957" })).toBe(
+            "ws://127.0.0.1:5957/api/v1/ws",
         );
         expect(defaultLiveUrl({ protocol: "https:", host: "sentinel.local" })).toBe(
             "wss://sentinel.local/api/v1/ws",

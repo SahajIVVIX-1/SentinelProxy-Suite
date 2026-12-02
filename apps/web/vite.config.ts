@@ -1,17 +1,22 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-const apiTarget = process.env.SENTINEL_API_URL ?? "http://127.0.0.1:8000";
-const webPort = Number(process.env.SENTINEL_WEB_PORT ?? 5173);
+// Every default port comes from shared/ports.json (the single source of truth).
+const PORTS = JSON.parse(
+    readFileSync(path.resolve(import.meta.dirname, "../../shared/ports.json"), "utf8"),
+) as { api: number; web_dev: number };
+const apiTarget = process.env.SENTINEL_API_URL ?? `http://127.0.0.1:${PORTS.api}`;
+const webPort = Number(process.env.SENTINEL_WEB_PORT ?? PORTS.web_dev);
 
 export default defineConfig({
     plugins: [react(), tailwindcss()],
-    // One dependency cache per dev-server port: a second, isolated stack (Playwright on 5174) must not
-    // re-optimise into the same directory as a running `pnpm demo` (that crashed both servers).
-    cacheDir: webPort === 5173 ? "node_modules/.vite" : `node_modules/.vite-${webPort}`,
+    // One dependency cache per dev-server port: a second, isolated stack (Playwright on web_e2e) must
+    // not re-optimise into the same directory as a running `pnpm demo` (that crashed both servers).
+    cacheDir: webPort === PORTS.web_dev ? "node_modules/.vite" : `node_modules/.vite-${webPort}`,
     resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
     server: {
         host: "127.0.0.1",

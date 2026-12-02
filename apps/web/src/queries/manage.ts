@@ -23,6 +23,7 @@ export type UpstreamInput = S["UpstreamCreate"];
 export type Rewrite = S["RewriteOut"];
 export type ProxySettings = S["ProxySettings"];
 export type SystemSettings = S["SystemSettingsOut"];
+export type GatewaySettings = S["GatewaySettingsOut"];
 export type AdminUser = S["UserAdminOut"];
 export type AuditEvent = S["AuditEventOut"];
 export type MacEntry = S["MacEntryOut"];
@@ -434,6 +435,14 @@ export function useSystemSettings() {
     });
 }
 
+export function useGatewaySettings() {
+    return useQuery({
+        queryKey: keys.gateway.settings(),
+        queryFn: async () => must(await api.GET("/api/v1/gateway/settings")),
+        ...config,
+    });
+}
+
 export function useSelfAudit(enabled = true) {
     return useQuery({
         queryKey: keys.system.selfAudit(),
@@ -476,7 +485,13 @@ export function useSystemMutations() {
         settings: useMutation({
             mutationFn: async (body: S["SystemSettingsPatch"]) =>
                 must(await api.PATCH("/api/v1/system/settings", { body, headers: silent() })),
-            onSuccess: () => invalidate(keys.system.all, keys.engine.all),
+            // the dashboard URL (gateway) is derived from the hostname
+            onSuccess: () => invalidate(keys.system.all, keys.engine.all, keys.gateway.all),
+        }),
+        gateway: useMutation({
+            mutationFn: async (body: S["GatewaySettingsPatch"]) =>
+                must(await api.PATCH("/api/v1/gateway/settings", { body, headers: silent() })),
+            onSuccess: () => invalidate(keys.gateway.all, keys.engine.all),
         }),
     };
 }

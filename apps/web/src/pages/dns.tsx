@@ -42,6 +42,7 @@ import {
     type Upstream,
     type UpstreamTestResult,
     useDnsSettings,
+    useGatewaySettings,
     useNetworkMutations,
     useSafeSearch,
     useUpstreams,
@@ -106,6 +107,8 @@ function SettingsSection({ canEdit }: { canEdit: boolean }) {
 
 function SettingsCard({ initial, canEdit }: { initial: DnsSettings; canEdit: boolean }) {
     const m = useNetworkMutations();
+    // block_page needs the gateway on 80/443 (the API refuses it otherwise)
+    const standardPorts = useGatewaySettings().data?.use_standard_ports ?? false;
     const values = useMemo(() => ({ ...initial }) as SettingsForm, [initial]);
     const form = useForm<SettingsForm, unknown, SettingsForm>({
         resolver: zodResolver(settingsSchema) as never,
@@ -181,7 +184,15 @@ function SettingsCard({ initial, canEdit }: { initial: DnsSettings; canEdit: boo
                                 />
                             )}
                         </FormField>
-                        <FormField label="Blocked answer" error={e.block_response?.message}>
+                        <FormField
+                            label="Blocked answer"
+                            error={e.block_response?.message}
+                            description={
+                                standardPorts
+                                    ? undefined
+                                    : "The block page needs the dashboard gateway on the standard ports 80/443 (System → Dashboard gateway): browsers only connect there."
+                            }
+                        >
                             {(p) => (
                                 <Controller
                                     control={form.control}
@@ -196,8 +207,13 @@ function SettingsCard({ initial, canEdit }: { initial: DnsSettings; canEdit: boo
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="block_page">
-                                                    Block page (server IP)
+                                                <SelectItem
+                                                    value="block_page"
+                                                    disabled={!standardPorts && field.value !== "block_page"}
+                                                >
+                                                    {standardPorts
+                                                        ? "Block page (server IP)"
+                                                        : "Block page (needs ports 80/443)"}
                                                 </SelectItem>
                                                 <SelectItem value="nxdomain">NXDOMAIN</SelectItem>
                                                 <SelectItem value="null_ip">0.0.0.0 / ::</SelectItem>

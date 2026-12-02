@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { GatewaySection } from "@/components/app/gateway-settings";
 import { ScheduleEditor } from "@/components/data/schedule-editor";
 import { moveItem, SortableList } from "@/components/data/sortable-list";
 import { TagInput } from "@/components/data/tag-input";
@@ -227,6 +228,14 @@ describe("viewer mode", () => {
                     cache_max_ttl_seconds: 86400,
                 }),
             ),
+            http.get("*/api/v1/gateway/settings", () =>
+                HttpResponse.json({
+                    https_port: 5955,
+                    http_port: 5956,
+                    use_standard_ports: false,
+                    dashboard_url: "https://sentinel.local:5955/",
+                }),
+            ),
             http.get("*/api/v1/dns/upstreams", () =>
                 HttpResponse.json([
                     {
@@ -266,5 +275,63 @@ describe("viewer mode", () => {
         expect(screen.queryByRole("button", { name: /Move Cloudflare/ })).toBeNull();
         expect(screen.getByRole("switch", { name: /rewrite for www.google.com/ })).toBeDisabled();
         expect(screen.queryByRole("button", { name: /Save changes/ })).toBeNull();
+        // block_page without the standard ports is explained
+        expect(
+            await screen.findByText(/block page needs the dashboard gateway on the standard ports/),
+        ).toBeVisible();
+    });
+});
+
+describe("GatewaySection", () => {
+    it("shows the dashboard address, saves ports and shows the API's block_page refusal", async () => {
+        document.cookie = "sp_csrf=t; path=/";
+        let current = {
+            https_port: 5955,
+            http_port: 5956,
+            use_standard_ports: true,
+            dashboard_url: "https://sentinel.local/",
+        };
+        const patches: unknown[] = [];
+        server.use(
+            http.get("*/api/v1/gateway/settings", () => HttpResponse.json(current)),
+            http.patch("*/api/v1/gateway/settings", async ({ request }) => {
+                const body = (await request.json()) as Record<string, unknown>;
+                patches.push(body);
+                if (body.use_standard_ports === false) {
+                    return HttpResponse.json(
+                        {
+                            error: {
+                                code: "validation_error",
+                                message: "Invalid settings",
+                                details: [
+                                    {
+                                        loc: ["body", "use_standard_ports"],
+                                        msg: "The block page only works with 80/443",
+                                        type: "block_page_ports",
+                                    },
+                                ],
+                            },
+                        },
+                        { status: 422 },
+                    );
+                }
+                current = { ...current, ...body, dashboard_url: "https://sentinel.local/" };
+                return HttpResponse.json(current);
+            }),
+        );
+        renderRoute(<GatewaySection />, { path: "/system", route: "/system" });
+        expect(await screen.findByText("https://sentinel.local/")).toBeInTheDocument();
+        const httpsPort = screen.getByLabelText("HTTPS port");
+        await userEvent.clear(httpsPort);
+        await userEvent.type(httpsPort, "5956");
+        await userEvent.click(screen.getByRole("button", { name: /Save changes/ }));
+        expect(await screen.findByText("Must differ from the HTTPS port")).toBeVisible();
+        expect(patches).toHaveLength(0);
+        await userEvent.clear(httpsPort);
+        await userEvent.type(httpsPort, "5965");
+        await userEvent.click(screen.getByRole("switch", { name: /standard ports 443 and 80/ }));
+        await userEvent.click(screen.getByRole("button", { name: /Save changes/ }));
+        expect(await screen.findByText("The block page only works with 80/443")).toBeVisible();
+        expect(patches[0]).toMatchObject({ https_port: 5965, use_standard_ports: false });
     });
 });

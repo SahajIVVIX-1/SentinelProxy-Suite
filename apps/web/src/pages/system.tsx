@@ -14,6 +14,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Mono, ToneBadge } from "@/components/data/cells";
+import { GatewaySection } from "@/components/app/gateway-settings";
 import { ConfirmDialog } from "@/components/data/confirm-dialog";
 import { FormField, SaveBar, SectionCard, SwitchRow, UnsavedChangesDialog } from "@/components/data/form";
 import { PageHeader } from "@/components/data/page-header";
@@ -70,6 +71,7 @@ export default function SystemPage() {
             />
             <EngineCard />
             <SettingsSection />
+            <GatewaySection />
             <SelfAuditSection />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <ConfigCard />

@@ -58,6 +58,10 @@ export const keys = {
         all: ["proxy"] as const,
         settings: () => ["proxy", "settings"] as const,
     },
+    gateway: {
+        all: ["gateway"] as const,
+        settings: () => ["gateway", "settings"] as const,
+    },
     system: {
         all: ["system"] as const,
         settings: () => ["system", "settings"] as const,

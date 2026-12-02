@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
@@ -7,9 +8,13 @@ import { defineConfig, devices } from "@playwright/test";
  * throwaway DATA_DIR, started by scripts/demo.mjs. Set E2E_REUSE=1 to use an already running
  * `pnpm demo` on the default ports instead.
  */
+const PORTS = JSON.parse(
+    readFileSync(path.resolve(import.meta.dirname, "../../shared/ports.json"), "utf8"),
+) as { api: number; api_e2e: number; web_dev: number; web_e2e: number };
 const reuse = process.env.E2E_REUSE === "1";
-const apiPort = reuse ? 8000 : 8765;
-const webPort = reuse ? 5173 : 5174;
+// The throwaway stack: web_e2e for Vite, api_e2e for its API.
+const apiPort = reuse ? PORTS.api : PORTS.api_e2e;
+const webPort = reuse ? PORTS.web_dev : PORTS.web_e2e;
 export const E2E_DATA_DIR = reuse
     ? path.resolve(import.meta.dirname, "../../data/demo")
     : (process.env.E2E_DATA_DIR ?? path.join(os.tmpdir(), "sentinel-e2e", "demo"));
