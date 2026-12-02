@@ -22,6 +22,7 @@ from pydantic import (
 
 from sentinel_api.core.domains import InvalidDomainError, ListFormat, normalize_domain
 from sentinel_api.core.heuristics import normalize_tld
+from sentinel_api.core.ports import ports
 from sentinel_api.models.config import (
     AppliesTo,
     JobStatus,
@@ -92,7 +93,9 @@ NameStr = Annotated[str, Field(min_length=1, max_length=64)]
 class BlockResponse(StrEnum):
     NXDOMAIN = "nxdomain"  # name does not exist
     NULL_IP = "null_ip"  # 0.0.0.0 / ::
-    BLOCK_PAGE = "block_page"  # the SentinelProxy server IP, so browsers show the block page (v1 behaviour)
+    # The SentinelProxy server IP, so browsers show the block page. Browsers only connect to 80/443,
+    # so this needs gateway.use_standard_ports (validated across sections in config_service).
+    BLOCK_PAGE = "block_page"
 
 
 class DnsSettings(Strict):
@@ -101,7 +104,7 @@ class DnsSettings(Strict):
 
     enabled: bool = True
     listen_port: Port = 53
-    block_response: BlockResponse = BlockResponse.BLOCK_PAGE
+    block_response: BlockResponse = BlockResponse.NULL_IP
     cache_enabled: bool = True
     cache_max_entries: int = Field(default=10_000, ge=0, le=1_000_000)
     cache_min_ttl_seconds: int = Field(default=0, ge=0, le=86_400)
@@ -226,7 +229,7 @@ ConnectPorts = Annotated[list[Port], Field(max_length=64), AfterValidator(_ports
 
 class ProxySettings(Strict):
     enabled: bool = True
-    port: Port = 5309
+    port: Port = Field(default_factory=lambda: ports().proxy)
     # Off for new installs (Step 6a): decrypting HTTPS is opt-in and needs the CA on every client.
     tls_interception: bool = False
     no_intercept_hosts: DomainList = Field(
@@ -533,6 +536,46 @@ class SuggestionAccept(Strict):
     applies_to: AppliesTo = AppliesTo.DNS
 
 
+# ------------------------------------------------------------------ Gateway
+
+
+class GatewaySettings(Strict):
+    """The engine's HTTPS dashboard gateway. It always listens on https_port/http_port (high ports from
+    shared/ports.json); with use_standard_ports it also listens on 443/80, which DNS block_page needs
+    (browsers only connect to 80/443) and which gives the dashboard a URL without a port."""
+
+    https_port: Port = Field(default_factory=lambda: ports().gateway_https)
+    http_port: Port = Field(default_factory=lambda: ports().gateway_http)
+    use_standard_ports: bool = False
+
+    @model_validator(mode="after")
+    def _distinct(self) -> Self:
+        if self.https_port == self.http_port:
+            raise ValueError("https_port and http_port must differ")
+        if self.use_standard_ports and {self.https_port, self.http_port} & {80, 443}:
+            raise ValueError("with use_standard_ports, https_port/http_port must not be 80 or 443")
+        return self
+
+
+class GatewaySettingsPatch(Strict):
+    https_port: Port | None = None
+    http_port: Port | None = None
+    use_standard_ports: bool | None = None
+
+
+def dashboard_url(hostname: str, gateway: GatewaySettings) -> str:
+    """https://<dashboard_hostname>:<https_port>/ (no port when the standard ports are on)."""
+    port = "" if gateway.use_standard_ports else f":{gateway.https_port}"
+    return f"https://{hostname}{port}/"
+
+
+class GatewaySettingsOut(GatewaySettings):
+    # every field is always present in responses (required in the generated client types)
+    model_config = ConfigDict(extra="ignore", json_schema_serialization_defaults_required=True)
+
+    dashboard_url: str = Field(description="Derived: the dashboard address browsers use")
+
+
 # ------------------------------------------------------------------ System
 
 
@@ -664,6 +707,7 @@ class ConfigSnapshot(BaseModel):
     dns: DnsSnapshot
     safesearch: SafeSearchOut
     proxy: ProxySettings
+    gateway: GatewaySettings
     policies: PoliciesSnapshot
     blocklists: BlocklistsSnapshot
     adaptive: AdaptiveSnapshot

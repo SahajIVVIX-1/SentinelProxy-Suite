@@ -1083,6 +1083,9 @@
           "dns": {
             "$ref": "#/components/schemas/DnsSnapshot"
           },
+          "gateway": {
+            "$ref": "#/components/schemas/GatewaySettings"
+          },
           "generated_at": {
             "format": "date-time",
             "title": "Generated At",
@@ -1111,6 +1114,7 @@
           "dns",
           "safesearch",
           "proxy",
+          "gateway",
           "policies",
           "blocklists",
           "adaptive",
@@ -1486,7 +1490,7 @@
         "properties": {
           "block_response": {
             "$ref": "#/components/schemas/BlockResponse",
-            "default": "block_page"
+            "default": "null_ip"
           },
           "cache_enabled": {
             "default": true,
@@ -2245,6 +2249,109 @@
         ],
         "title": "FailMode",
         "type": "string"
+      },
+      "GatewaySettings": {
+        "additionalProperties": false,
+        "description": "The engine's HTTPS dashboard gateway. It always listens on https_port/http_port (high ports from\nshared/ports.json); with use_standard_ports it also listens on 443/80, which DNS block_page needs\n(browsers only connect to 80/443) and which gives the dashboard a URL without a port.",
+        "properties": {
+          "http_port": {
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Http Port",
+            "type": "integer"
+          },
+          "https_port": {
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Https Port",
+            "type": "integer"
+          },
+          "use_standard_ports": {
+            "default": false,
+            "title": "Use Standard Ports",
+            "type": "boolean"
+          }
+        },
+        "title": "GatewaySettings",
+        "type": "object"
+      },
+      "GatewaySettingsOut": {
+        "properties": {
+          "dashboard_url": {
+            "description": "Derived: the dashboard address browsers use",
+            "title": "Dashboard Url",
+            "type": "string"
+          },
+          "http_port": {
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Http Port",
+            "type": "integer"
+          },
+          "https_port": {
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Https Port",
+            "type": "integer"
+          },
+          "use_standard_ports": {
+            "default": false,
+            "title": "Use Standard Ports",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "https_port",
+          "http_port",
+          "use_standard_ports",
+          "dashboard_url"
+        ],
+        "title": "GatewaySettingsOut",
+        "type": "object"
+      },
+      "GatewaySettingsPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "http_port": {
+            "anyOf": [
+              {
+                "maximum": 65535.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Http Port"
+          },
+          "https_port": {
+            "anyOf": [
+              {
+                "maximum": 65535.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Https Port"
+          },
+          "use_standard_ports": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Use Standard Ports"
+          }
+        },
+        "title": "GatewaySettingsPatch",
+        "type": "object"
       },
       "Heartbeat": {
         "additionalProperties": false,
@@ -3667,7 +3774,6 @@
             "type": "array"
           },
           "port": {
-            "default": 5309,
             "maximum": 65535.0,
             "minimum": 1.0,
             "title": "Port",
@@ -10116,6 +10222,196 @@
         "summary": "Server-Sent Events: config_changed, blocklist_changed, keepalive (15 s)",
         "tags": [
           "engine"
+        ]
+      }
+    },
+    "/api/v1/gateway/settings": {
+      "get": {
+        "operationId": "get_gateway_settings_api_v1_gateway_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewaySettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Get Gateway Settings",
+        "tags": [
+          "gateway"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_gateway_settings_api_v1_gateway_settings_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GatewaySettingsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewaySettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Patch Gateway Settings",
+        "tags": [
+          "gateway"
         ]
       }
     },

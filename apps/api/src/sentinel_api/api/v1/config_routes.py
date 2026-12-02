@@ -30,6 +30,9 @@ from sentinel_api.schemas.config import (
     EntriesRemove,
     EntriesRemoveResult,
     EntryOut,
+    GatewaySettings,
+    GatewaySettingsOut,
+    GatewaySettingsPatch,
     JobOut,
     ProfileCreate,
     ProfileOut,
@@ -53,6 +56,7 @@ from sentinel_api.schemas.config import (
     UpstreamCreate,
     UpstreamOut,
     UpstreamUpdate,
+    dashboard_url,
 )
 from sentinel_api.services import (
     adaptive_service,
@@ -193,6 +197,33 @@ async def patch_proxy_settings(
     body: ProxySettingsPatch, p: AdminDep, db: DbDep, ctx: CtxDep
 ) -> ProxySettings:
     return await config_service.update_settings(db, "proxy", ProxySettings, body, actor=p.user, ctx=ctx)
+
+
+# ================================================================== Gateway
+
+gateway_router = APIRouter(prefix="/gateway", tags=["gateway"])
+
+
+async def _gateway_out(db: DbDep, gateway: GatewaySettings) -> GatewaySettingsOut:
+    system = await config_service.get_settings(db, "system", SystemSettings)
+    return GatewaySettingsOut(
+        **gateway.model_dump(), dashboard_url=dashboard_url(system.dashboard_hostname, gateway)
+    )
+
+
+@gateway_router.get("/settings", response_model=GatewaySettingsOut)
+async def get_gateway_settings(_: UserDep, db: DbDep) -> GatewaySettingsOut:
+    return await _gateway_out(db, await config_service.get_settings(db, "gateway", GatewaySettings))
+
+
+@gateway_router.patch("/settings", response_model=GatewaySettingsOut)
+async def patch_gateway_settings(
+    body: GatewaySettingsPatch, p: AdminDep, db: DbDep, ctx: CtxDep
+) -> GatewaySettingsOut:
+    updated = await config_service.update_settings(
+        db, "gateway", GatewaySettings, body, actor=p.user, ctx=ctx
+    )
+    return await _gateway_out(db, updated)
 
 
 # ================================================================== Policies
@@ -516,6 +547,7 @@ ROUTERS = (
     dns_router,
     safesearch_router,
     proxy_router,
+    gateway_router,
     policies_router,
     blocklists_router,
     jobs_router,

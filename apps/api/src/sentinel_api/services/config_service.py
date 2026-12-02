@@ -21,7 +21,9 @@ from sentinel_api.models.config import ConfigMeta, SettingsDocument
 from sentinel_api.models.user import User
 from sentinel_api.schemas.config import (
     AdaptiveSettings,
+    BlockResponse,
     DnsSettings,
+    GatewaySettings,
     ProxySettings,
     SafeSearchSettings,
     SystemSettings,
@@ -33,6 +35,7 @@ SETTINGS_MODELS: Final[dict[str, type[BaseModel]]] = {
     "dns": DnsSettings,
     "safesearch": SafeSearchSettings,
     "proxy": ProxySettings,
+    "gateway": GatewaySettings,
     "adaptive": AdaptiveSettings,
     "system": SystemSettings,
 }
@@ -124,6 +127,36 @@ async def get_settings[M: BaseModel](db: AsyncSession, key: str, model: type[M])
     return model.model_validate(row.value)
 
 
+BLOCK_PAGE_NEEDS_STANDARD_PORTS: Final = (
+    "The block page only works when the dashboard gateway also listens on the standard ports 80/443 "
+    "(System -> Dashboard gateway -> use standard ports): browsers sent to a blocked name only connect to "
+    "80/443. Turn that on first, or use null_ip / nxdomain."
+)
+
+
+async def _cross_check(db: AsyncSession, key: str, updated: BaseModel) -> None:
+    """Rules that span settings documents (each document validates itself in its model)."""
+    if key == "dns" and isinstance(updated, DnsSettings):
+        block_page = updated.block_response == BlockResponse.BLOCK_PAGE
+        gateway = await get_settings(db, "gateway", GatewaySettings)
+        standard = gateway.use_standard_ports
+        field = "block_response"
+    elif key == "gateway" and isinstance(updated, GatewaySettings):
+        dns = await get_settings(db, "dns", DnsSettings)
+        block_page = dns.block_response == BlockResponse.BLOCK_PAGE
+        standard = updated.use_standard_ports
+        field = "use_standard_ports"
+    else:
+        return
+    if block_page and not standard:
+        raise AppError(
+            422,
+            "validation_error",
+            "Invalid settings",
+            [{"loc": ["body", field], "msg": BLOCK_PAGE_NEEDS_STANDARD_PORTS, "type": "block_page_ports"}],
+        )
+
+
 async def update_settings[M: BaseModel](
     db: AsyncSession,
     key: str,
@@ -151,6 +184,7 @@ async def update_settings[M: BaseModel](
     changes = diff(before, after)
     if not changes:
         return current
+    await _cross_check(db, key, updated)
 
     row = await db.get(SettingsDocument, key)
     if row is None:

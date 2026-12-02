@@ -16,6 +16,7 @@ from sentinel_api.schemas.config import (
     ConfigSnapshot,
     DnsSettings,
     DnsSnapshot,
+    GatewaySettings,
     PoliciesSnapshot,
     ProfileOut,
     ProxySettings,
@@ -52,6 +53,7 @@ async def build_snapshot(db: AsyncSession) -> ConfigSnapshot:
                 rewrites=[RewriteOut.model_validate(r) for r in await dns_service.list_rewrites(db)],
             ),
             proxy=ProxySettings.model_validate(docs["proxy"].model_dump()),
+            gateway=GatewaySettings.model_validate(docs["gateway"].model_dump()),
             policies=PoliciesSnapshot(
                 profiles=[ProfileOut.model_validate(p) for p in await policy_service.list_profiles(db)],
                 assignments=[

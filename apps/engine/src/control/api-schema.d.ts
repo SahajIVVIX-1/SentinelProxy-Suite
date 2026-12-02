@@ -624,6 +624,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gateway/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Gateway Settings */
+        get: operations["get_gateway_settings_api_v1_gateway_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Gateway Settings */
+        patch: operations["patch_gateway_settings_api_v1_gateway_settings_patch"];
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1543,6 +1561,7 @@ export interface components {
             adaptive: components["schemas"]["AdaptiveSnapshot"];
             blocklists: components["schemas"]["BlocklistsSnapshot"];
             dns: components["schemas"]["DnsSnapshot"];
+            gateway: components["schemas"]["GatewaySettings"];
             /**
              * Generated At
              * Format: date-time
@@ -1690,7 +1709,7 @@ export interface components {
          *     upstreams are tried in failover order by `priority`.
          */
         DnsSettings: {
-            /** @default block_page */
+            /** @default null_ip */
             block_response: components["schemas"]["BlockResponse"];
             /**
              * Cache Enabled
@@ -1994,6 +2013,49 @@ export interface components {
          * @enum {string}
          */
         FailMode: "fail_open" | "fail_closed";
+        /**
+         * GatewaySettings
+         * @description The engine's HTTPS dashboard gateway. It always listens on https_port/http_port (high ports from
+         *     shared/ports.json); with use_standard_ports it also listens on 443/80, which DNS block_page needs
+         *     (browsers only connect to 80/443) and which gives the dashboard a URL without a port.
+         */
+        GatewaySettings: {
+            /** Http Port */
+            http_port?: number;
+            /** Https Port */
+            https_port?: number;
+            /**
+             * Use Standard Ports
+             * @default false
+             */
+            use_standard_ports: boolean;
+        };
+        /** GatewaySettingsOut */
+        GatewaySettingsOut: {
+            /**
+             * Dashboard Url
+             * @description Derived: the dashboard address browsers use
+             */
+            dashboard_url: string;
+            /** Http Port */
+            http_port: number;
+            /** Https Port */
+            https_port: number;
+            /**
+             * Use Standard Ports
+             * @default false
+             */
+            use_standard_ports: boolean;
+        };
+        /** GatewaySettingsPatch */
+        GatewaySettingsPatch: {
+            /** Http Port */
+            http_port?: number | null;
+            /** Https Port */
+            https_port?: number | null;
+            /** Use Standard Ports */
+            use_standard_ports?: boolean | null;
+        };
         /** Heartbeat */
         Heartbeat: {
             applied_blocklist_versions?: components["schemas"]["BlocklistVersions"];
@@ -2514,11 +2576,8 @@ export interface components {
             log_mode: components["schemas"]["ProxyLogMode"];
             /** No Intercept Hosts */
             no_intercept_hosts?: string[];
-            /**
-             * Port
-             * @default 5309
-             */
-            port: number;
+            /** Port */
+            port?: number;
             /**
              * Safesearch Enabled
              * @default true
@@ -6903,6 +6962,176 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                     "text/event-stream": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_gateway_settings_api_v1_gateway_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewaySettingsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    patch_gateway_settings_api_v1_gateway_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GatewaySettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewaySettingsOut"];
                 };
             };
             /** @description Unauthorized */

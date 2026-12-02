@@ -9,7 +9,7 @@ v1 files (docs/AUDIT.md section 4), all optional:
   data/dns/adaptive-suggestions.json  {settings:{...}, suggestions:{domain:{...}}, ignored:{...}}
   data/blocklist.db                   table blocklist(domain, type 'proxy'|'dns',
                                       source 'manual'|'file:<name>')
-v1 had no proxy/system settings files (port 5309 and MITM were hard-coded), so those keep v2 defaults.
+v1 had no proxy/system settings files (its proxy port and MITM were hard-coded), so those keep v2 defaults.
 
 Rules: settings documents are imported only if the v2 document does not exist yet (v2 edits are never
 overwritten); rows are matched by natural keys and skipped when present. Invalid data is reported,
@@ -534,6 +534,6 @@ async def import_config(db: AsyncSession, data_dir: Path) -> ConfigImportReport:
     await _import_adaptive(db, dns_dir, report)
     await _import_blocklist(db, data_dir, report)
     report.notes.append(
-        "proxy/system: v1 had no settings files (port 5309 and MITM were hard-coded); v2 defaults kept"
+        "proxy/system: v1 had no settings files (its proxy port and MITM were hard-coded); v2 defaults kept"
     )
     return report

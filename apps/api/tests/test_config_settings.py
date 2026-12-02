@@ -25,6 +25,16 @@ DOCS = [
     ),
     ("/api/v1/safesearch", "safesearch", {"enabled": False}, [{"enabled": "maybe"}]),
     (
+        "/api/v1/gateway/settings",
+        "gateway",
+        {"https_port": 5975, "use_standard_ports": True},
+        [
+            {"https_port": 0},
+            {"https_port": 5956},
+            {"https_port": 443, "use_standard_ports": True},  # check-ports: allow (invalid value)
+        ],
+    ),
+    (
         "/api/v1/proxy/settings",
         "proxy",
         {"allowed_connect_ports": [443, 80, 443], "log_mode": "full_url"},
@@ -123,10 +133,18 @@ async def test_settings_require_csrf(
 
 async def test_defaults(admin_client: Any) -> None:
     dns = (await admin_client.get("/api/v1/dns/settings")).json()
-    assert dns["block_response"] == "block_page" and dns["listen_port"] == 53
+    assert dns["block_response"] == "null_ip" and dns["listen_port"] == 53
     assert "load_balancing" not in dns  # dropped (AUDIT #40)
     proxy = (await admin_client.get("/api/v1/proxy/settings")).json()
     assert proxy["allowed_connect_ports"] == [80, 443, 8443]
+    assert proxy["port"] == 5954  # shared/ports.json
+    gateway = (await admin_client.get("/api/v1/gateway/settings")).json()
+    assert gateway == {
+        "https_port": 5955,
+        "http_port": 5956,
+        "use_standard_ports": False,
+        "dashboard_url": "https://sentinel.local:5955/",
+    }
     assert proxy["block_private_destinations"] is True and proxy["log_mode"] == "host_only"
     system = (await admin_client.get("/api/v1/system/settings")).json()
     assert system["kill_switch_mode"] == "off" and system["kill_switch_enabled"] is False
@@ -153,3 +171,22 @@ async def test_normalization_on_write(admin_client: Any) -> None:
     assert adaptive["suspicious_tlds"] == ["zip", "top"]
     system = (await admin_client.patch("/api/v1/system/settings", json={"kill_switch_mode": "full"})).json()
     assert system["kill_switch_enabled"] is True
+
+
+async def test_block_page_needs_standard_ports(admin_client: Any) -> None:
+    res = await admin_client.patch("/api/v1/dns/settings", json={"block_response": "block_page"})
+    assert res.status_code == 422
+    detail = res.json()["error"]["details"][0]
+    assert detail["loc"] == ["body", "block_response"] and "80/443" in detail["msg"]
+
+    res = await admin_client.patch("/api/v1/gateway/settings", json={"use_standard_ports": True})
+    assert res.json()["dashboard_url"] == "https://sentinel.local/"
+    res = await admin_client.patch("/api/v1/dns/settings", json={"block_response": "block_page"})
+    assert res.status_code == 200 and res.json()["block_response"] == "block_page"
+
+    # turning the standard ports off while the block page depends on them is refused
+    res = await admin_client.patch("/api/v1/gateway/settings", json={"use_standard_ports": False})
+    assert res.status_code == 422
+    assert res.json()["error"]["details"][0]["loc"] == ["body", "use_standard_ports"]
+    snap = (await admin_client.get("/api/v1/config/snapshot")).json()
+    assert snap["gateway"]["use_standard_ports"] is True
