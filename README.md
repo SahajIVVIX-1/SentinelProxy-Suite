@@ -23,7 +23,8 @@ Built with a high-performance architecture, it features dynamic ad-blocking, mal
 - **Control-plane API** (`apps/api`, FastAPI): the single source of truth for configuration, with an audit trail of every change, users and roles, session security, event storage, statistics and a security self-audit.
 - **v2 console** (`apps/web`, React + TypeScript): live DNS/proxy streams, shareable log views, per-client statistics, blocklist and policy management, DNS/proxy/system settings, users and audit, viewer read-only mode; dark and light themes, keyboard and screen-reader friendly.
 - **Blocklists:** URL sources synced on a schedule (SSRF-guarded) or imported files (hosts, domain lists, adblock), custom entries, "check a domain" explains exactly which entry blocks it.
-- **Host reconciliation:** the engine applies the desired system DNS/proxy settings and reports drift; an optional kill switch blocks all outbound traffic when protection stops.
+- **HTTPS dashboard gateway:** `https://sentinel.local` served by the engine with a local-CA certificate, reverse-proxied to the API (Secure cookies, live WebSocket); blocked sites get an explanatory page.
+- **Host reconciliation:** the engine applies the desired system DNS/proxy settings, journals the exact previous state first, reports drift, and restores on stop (fail_open) or keeps them (fail_closed). Kill switch modes `proxy_only` and `full` keep the engine and the LAN working. A supervisor restores the host after a crash; `sentinel-engine restore` and `scripts/emergency-restore.ps1` undo everything.
 - **Safe to try:** `pnpm demo` runs everything with a simulated engine and isolated demo data; it never touches your network settings.
 
 ---
@@ -66,7 +67,7 @@ The first run creates `demo-admin` / `demo-viewer` and prints their generated pa
 
 ## 🛠️ Tech Stack & Architecture
 
-- **[Node.js](https://nodejs.org/) 24 + TypeScript** (`apps/engine`): the v2 data plane, with a UDP+TCP DNS server ([dns-packet](https://github.com/mafintosh/dns-packet)), pino logs, zod-validated settings and [node-forge](https://github.com/digitalbazaar/forge) certificates. It pulls its configuration from the API (ETag + SSE) and reports events and heartbeats back.
+- **[Node.js](https://nodejs.org/) 24 + TypeScript** (`apps/engine`): the v2 data plane: UDP+TCP DNS server ([dns-packet](https://github.com/mafintosh/dns-packet)), HTTP/HTTPS proxy with optional TLS interception, dashboard gateway, Windows host driver (netsh/reg with argument arrays, plus a dry run), pino logs, zod-validated settings and [node-forge](https://github.com/digitalbazaar/forge) certificates. It pulls its configuration from the API (ETag + SSE) and reports events and heartbeats back.
 - **[FastAPI](https://fastapi.tiangolo.com/) + SQLAlchemy** (`apps/api`): the v2 control plane, which is the source of truth for configuration and the store for events.
 - **[React](https://react.dev/) 19 + TypeScript + [Vite](https://vite.dev/)** (`apps/web`): the v2 console, built with Tailwind v4, shadcn/ui, TanStack Query/Table/Virtual and Recharts.
 
@@ -79,24 +80,23 @@ A [pnpm workspace](https://pnpm.io/workspaces) monorepo:
 ```text
 SentinelProxy-Suite/
 ├── apps/
-│   ├── engine/                 @sentinel/engine (TypeScript): DNS data plane + control-plane sync; see apps/engine/README.md
-│   │   └── src/                control/ (API client, config/blocklist sync, events, heartbeat), dns/, policy/,
-│   │                           blocklist/, devices/ (ARP), certs/, telemetry/
-│   ├── engine-legacy/          the v1 engine, kept read-only for reference until Step 6b (not built or tested)
+│   ├── engine/                 @sentinel/engine (TypeScript): DNS, proxy, gateway, host control; see apps/engine/README.md
+│   │   └── src/                control/, dns/, proxy/, gateway/, system/ (host driver, journal, reconciler,
+│   │                           supervisor), policy/, blocklist/, devices/, certs/, telemetry/
 │   ├── web/                    @sentinel/web: React + Vite dashboard (builds to apps/web/dist)
 │   ├── api/                    sentinel-api: FastAPI control plane (auth, users, MAC allowlist, audit); see apps/api/README.md
 │   └── analyst/                placeholder: LangGraph AI analyst (later step)
 ├── data/                       runtime data only (SQLite DBs, CA, DNS state); gitignored
-├── docs/                       AUDIT.md, networking.md, screenshots/
+├── docs/                       AUDIT.md (with v2 status), runbook.md, engine-parity.md, architecture.md, …
 ├── infra/                      deployment/infrastructure (empty for now)
-├── scripts/                    demo.mjs (pnpm demo), e2e-engine-dns.mjs (pnpm e2e:engine), dev helpers
+├── scripts/                    demo.mjs (pnpm demo), e2e-engine-dns.mjs (pnpm e2e:engine), emergency-restore.ps1
 ├── shared/test-vectors/        rule vectors both the API and the engine are tested against
 ├── .env.example                every supported environment variable
 ├── package.json                workspace root scripts
 └── pnpm-workspace.yaml
 ```
 
-Runtime data goes to `data/`; set `DATA_DIR` to use a different folder. The API serves the console from `apps/web/dist`; the engine keeps its last good configuration in `DATA_DIR/engine-cache` and spools undelivered events to `DATA_DIR/engine-spool`.
+Runtime data goes to `data/`; set `DATA_DIR` to use a different folder. The API serves the console from `apps/web/dist`; the engine keeps its last good configuration in `DATA_DIR/engine-cache`, spools undelivered events to `DATA_DIR/engine-spool`, and journals the host's previous settings in `DATA_DIR/host-state`.
 
 ---
 
@@ -128,12 +128,12 @@ Create or reset an admin account (interactive):
 uv --directory apps/api run sentinel-api create-admin
 ```
 
-Engine scripts (none of them change a host setting; tests and e2e use 127.0.0.1 and high ports):
+Engine scripts (none of them change a host setting; tests and e2e use 127.0.0.1, high ports and the dry-run host driver):
 ```bash
 pnpm build:engine       # tsc → apps/engine/dist
 pnpm test:engine        # Vitest + coverage
 pnpm lint:engine        # oxlint, tsc, prettier, stale-API-types check
-pnpm e2e:engine         # real API + engine on 127.0.0.1:15353 + a local fake upstream
+pnpm e2e:engine         # real API + engine on 127.0.0.1: DNS 15353, proxy 18080, gateway 18443 (temp test CA)
 pnpm bench:engine       # DNS qps/latency, 1M-domain matcher, event overhead
 ```
 
@@ -145,23 +145,26 @@ Web scripts: `pnpm dev:web` (Vite, proxies `/api` and the WebSocket to the API o
 
 ### 4. Run
 
-The v2 engine (Step 6a) answers DNS and talks to the API. It does **not** change system DNS, the system proxy or the firewall yet: that is the 6b host reconciler. Port 53 needs an elevated terminal on some systems. Set `DNS_PORT` to a high port to try it without one.
-
+Development never touches the host: `pnpm dev:engine` runs with DNS 15353, proxy 18080, gateway 18443/18081 and the **dry-run** host driver (it only logs the `netsh`/`reg` commands it would run).
 ```bash
-pnpm build:engine
-ENGINE_API_TOKEN=… DNS_HOST=127.0.0.1 DNS_PORT=15353 pnpm start:engine   # node apps/engine/dist/cli.js run
-node apps/engine/dist/cli.js check                                       # env + API + cache check, binds nothing
-```
-For active development:
-```bash
-pnpm dev:engine                      # tsx watch (set DNS_PORT)
 pnpm dev:api                         # v2 API on 127.0.0.1:8000
+pnpm dev:engine                      # engine (run --dev)
 pnpm dev:web                         # v2 console; Vite proxies /api (and the WebSocket) to the API
+node apps/engine/dist/cli.js check   # env + API + cache + journal check, binds nothing
+```
+
+> **⚠️ Production changes this computer's DNS, proxy and (optionally) firewall.** Read **[docs/runbook.md](docs/runbook.md)** first: start/stop, fail modes, kill switch modes, `restore`, the emergency script and "no internet" troubleshooting.
+
+```powershell
+pnpm build:engine
+.\apps\engine\scripts\register-service.ps1   # scheduled task: supervise --production at startup (Administrator)
+Start-ScheduledTask -TaskName 'SentinelProxy Engine'
+node apps\engine\dist\cli.js restore         # put the previous settings back (or scripts\emergency-restore.ps1)
 ```
 
 ### 5. Accessing the Control Panel
-Once the engine is running, open the dashboard over the local HTTPS portal:
-➡️ **`https://sentinel.local`** (set `DASHBOARD_HOSTNAME` to change it)
+Once the engine is running, open the dashboard over the engine's HTTPS gateway:
+➡️ **`https://sentinel.local`** (change it under System → Dashboard hostname; in development `https://sentinel.local:18443` or `http://localhost:5173`)
 
 ---
 
@@ -195,8 +198,10 @@ sentinel.local;*.local;10.*;172.16.*;172.17.*;172.18.*;172.19.*;172.20.*;172.21.
 
 ## 🐛 Troubleshooting
 
-**"Kill switch enable failed" / "Command failed: netsh advfirewall"**
-- The network proxy is attempting to set an outbound Windows Firewall safety rule, but access is denied. Please right-click and **"Run as Administrator"** on your command prompt!
+**No internet after SentinelProxy stopped or crashed** → [docs/runbook.md](docs/runbook.md#troubleshooting-no-internet): `node apps/engine/dist/cli.js restore`, or `scripts\emergency-restore.ps1` without Node.
+
+**"host settings not applied: the engine is not running as administrator"** (drift on the System page)
+- The real host driver needs an elevated terminal or the SYSTEM scheduled task.
 
 **"DNS Error: Address in Use"**
 - Another application is likely using Port `53`. Ensure no other DNS processes or localized IIS servers are overlapping the binding connection.

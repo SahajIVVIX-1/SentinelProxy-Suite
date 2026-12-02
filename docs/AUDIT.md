@@ -5,6 +5,8 @@
 - **Scope:** `server.js`, `src/**`, `src/utils/**`, `frontend/src/**`, `Scripts/**`
 - **Rule for v2:** everything below marked as a *feature* must exist in v2 (or be dropped on purpose, with a note). Everything in §9 must be fixed, not ported.
 
+> **v2 status of every issue: §10.** The v1 engine (`apps/engine-legacy`) was deleted at the end of Step 6b; feature parity is in [engine-parity.md](engine-parity.md). Read it at commit `06626a8`.
+>
 > **Paths in this document are the v1 paths at commit `06626a8`.** Step 2 moved files without changing logic, so line numbers still match apart from small path-fix edits at the top of a few files. Current locations:
 >
 > | v1 path | Now |
@@ -477,3 +479,65 @@ Severity: **C** = critical, **H** = high, **M** = medium, **L** = low.
 
 ### 9.8 Build / ops
 51. **L — Packaging config is stale:** `package.json` `pkg` targets node18 (end of life) and includes a nonexistent `tools/**`. `register-service.ps1` registers plain `node.exe` as a service, which fails to start without an SCM wrapper. Two orphan DBs and one orphan table (§4). `Scripts/` is dead duplicate code.
+
+---
+
+## 10. v2 status of the 51 issues (after Step 6b)
+
+**fixed in v2** = the v2 code no longer has the problem (where: file or step) · **dropped** = the feature
+that had the problem no longer exists · **open** = still true in v2 (why).
+Totals: **47 fixed, 3 dropped, 1 open** (#19).
+
+| # | Sev | Issue | Status | Where / why |
+|---|---|---|---|---|
+| 1 | C | CA private key committed unencrypted | fixed in v2 | not in git history any more; v2 CA key is encrypted PKCS#8, created only by `ca-generate`, `data/` gitignored. Removing the old v1 CA from clients' trust stores is a manual step (docs/certificates.md) |
+| 2 | C | `.env` committed | fixed in v2 | not in history; `pnpm secrets:generate` creates fresh secrets; `.env` gitignored |
+| 3 | H | `data/users.db` committed | fixed in v2 | not in history; v2 DB under `data/` (gitignored); legacy import rehashes/forces resets |
+| 4 | H | hard-coded CA passphrase | fixed in v2 | `CA_PASSPHRASE` required (≥ 16), no default (Steps 2/6a) |
+| 5 | L | unused/defaulted secrets | fixed in v2 | `SESSION_SECRET` required and used (CSRF/HMAC); weak values refused at startup |
+| 6 | C | unauthenticated socket.io, CORS `*` | fixed in v2 | `/api/v1/ws`: origin allowlist + session cookie (`api/v1/ws.py`) |
+| 7 | C | X-Forwarded-For trusted from anyone | fixed in v2 | only from `TRUSTED_PROXIES` (`core/net.py`); proxy/DNS use the socket address |
+| 8 | H | read APIs behind IP allowlist only | fixed in v2 | every route needs a session; roles server-side |
+| 9 | H | audit logs without session | fixed in v2 | `/audit/events` admin/viewer rules (Step 3) |
+| 10 | H | public logout/session close → global kill switch | fixed in v2 | logout needs session + CSRF; kill switch is a host setting, not tied to logins |
+| 11 | H | kill switch blocks all outbound incl. the engine | fixed in v2 | Step 6b `system/killswitch.ts`: engine, LAN, loopback always allowed; `proxy_only` mode |
+| 12 | H | audit identity from client headers | fixed in v2 | actor from the session, IP from `client_ip()` |
+| 13 | H | allowlist expired after 120 s (no heartbeat) | dropped | login-based IP allowlisting replaced by `access_mode` (Step 6a/6b) |
+| 14 | M | no CSRF, state change over GET | fixed in v2 | double-submit CSRF bound to the session; no state-changing GETs |
+| 15 | M | naive cookie parsing | fixed in v2 | framework cookie parsing |
+| 16 | M | weak password policy, no lockout/idle timeout | fixed in v2 | 12+ chars, per-user/IP failure limits, idle + absolute expiry |
+| 17 | M | hidden `Chakhdi` username, free-form roles | fixed in v2 | no special usernames; roles `admin`/`viewer` |
+| 18 | M | user management integrity | fixed in v2 | self/last-admin protected, sessions revoked, FK enforced |
+| 19 | M | MAC device binding is advisory | **open** | inherent: MACs come from the ARP table (same L2 segment only) and can be spoofed. v2 documents it; `allowlist` access mode now also requires an allowed address range |
+| 20 | M | client-side-only page RBAC | fixed in v2 | every API enforces roles; the console hides/locks admin UI |
+| 21 | L | public `/api/client-info` (IP+MAC, unthrottled arp) | dropped | route removed; ARP cached/throttled in the engine |
+| 22 | H | upstream TLS not verified (`secure:false`) | fixed in v2 | Step 6b `proxy/mitm.ts`: OS trust store, error page on failure |
+| 23 | H | CA regenerated unencrypted on failure | fixed in v2 | Step 6a `certs/ca.ts`: never generated implicitly |
+| 24 | M | sync keygen, unbounded cache, `Date.now()` serials | fixed in v2 | Step 6a `certs/leaf.ts`: async, LRU, random serials |
+| 25 | M | open CONNECT to any host/port | fixed in v2 | Step 6b `proxy/guards.ts`: allowed ports, private destinations refused, resolve once |
+| 26 | M | full URLs with tokens logged | fixed in v2 | `log_mode` host_only default; full_url redacted in engine (`proxy/redact.ts`) and API (`core/redact.py`) |
+| 27 | L | SafeSearch only for plain HTTP | fixed in v2 | Step 6b `proxy/safesearch.ts` (plain + intercepted HTTPS) + DNS rewrites |
+| 28 | H | `JSON.parse` crashes the process | fixed in v2 | pydantic validation (API); engine handlers guarded |
+| 29 | H | DNS SafeSearch no-op | fixed in v2 | rewrite table in the API, applied by `policy/decide.ts` |
+| 30 | H | circular require breaks the read-only failsafe | dropped | health monitor / safe mode removed (DB transactions, engine spool) |
+| 31 | M | no body size limit | fixed in v2 | `MAX_BODY_BYTES`; uploads streamed with limits |
+| 32 | M | unbounded `limit` | fixed in v2 | limit ≤ 500, cursor pagination |
+| 33 | M | upstream IP not validated | fixed in v2 | `IPAddressStr` validation |
+| 34 | M | policy saved without validation | fixed in v2 | pydantic profiles/assignments/schedules |
+| 35 | M | static files without containment, no headers on API | fixed in v2 | `web.py` static mount + `SecurityMiddleware` on every response |
+| 36 | L | blocklist accepts any string, wrong counts | fixed in v2 | `normalize_domain`, exact added/duplicate/invalid counts |
+| 37 | L | `exec` with a shell | fixed in v2 | `execFile` argument arrays (ARP 6a, host driver 6b) |
+| 38 | M | upstream replies not validated | fixed in v2 | Step 6a `dns/resolver.ts` |
+| 39 | M | rcode/authority dropped, UDP only | fixed in v2 | Step 6a, UDP + TCP |
+| 40 | L | DNS toggle not persisted, dead code | fixed in v2 | `dns.settings.enabled` in the DB; load balancing removed |
+| 41 | L | proxy policy only after a DNS block | fixed in v2 | Step 6b: the proxy runs `decide()` on the request host |
+| 42 | L | tracker substring matching | fixed in v2 | token matching, shared rule vectors |
+| 43 | M | unbounded log growth, cert log on every hit | fixed in v2 | retention + max rows; `cert_issued` only for issuances |
+| 44 | M | sync file I/O on the DNS hot path | fixed in v2 | engine hot path is in-memory; analysis in the API |
+| 45 | M | unbounded in-memory maps | fixed in v2 | bounded LRU caches/queues everywhere |
+| 46 | M | blocklist import race | fixed in v2 | one active job per source, DB transactions |
+| 47 | L | config writes not serialised | fixed in v2 | settings in the DB (transactions); engine cache/journal atomic + serialised |
+| 48 | L | partial shutdown restore, crash leaves the host broken | fixed in v2 | Step 6b journal + exact restore, supervisor, `restore --emergency`, emergency script |
+| 49 | M | fabricated UI data | fixed in v2 | v2 console shows only API data |
+| 50 | L | mismatched field names | fixed in v2 | generated OpenAPI types (`check:api`) |
+| 51 | L | stale packaging, service script that cannot start | fixed in v2 | `pkg` dropped; scheduled task running `supervise`; `Scripts/` and `apps/engine-legacy` deleted |

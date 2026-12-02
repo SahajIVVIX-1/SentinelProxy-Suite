@@ -150,9 +150,9 @@ These run in the API process (disable with `SCHEDULER_ENABLED=false`; tests driv
 | retention | 1 h | deletes events older than `log_retention_days`, then trims each table to `max_log_rows`, in batches of 5000; keeps rollups 400 days |
 | rollups | 1 h | rebuilds `stats_hourly` and `latency_hourly` for the last 3 hours |
 
-## Engine (Step 6a: DNS data plane + control plane)
+## Engine (Steps 6a + 6b)
 
-`apps/engine` is TypeScript (Node 24, ESM). Details and the environment variables are in [apps/engine/README.md](../apps/engine/README.md); the v1 engine sits read-only in `apps/engine-legacy` until 6b.
+`apps/engine` is TypeScript (Node 24, ESM). Details and the environment variables are in [apps/engine/README.md](../apps/engine/README.md); operations in [runbook.md](runbook.md); the v1 feature-by-feature mapping in [engine-parity.md](engine-parity.md) (the v1 engine was deleted at the end of 6b).
 
 ```
 API ──config/blocklists (ETag, SSE, 30 s poll fallback)──▶ compile ─▶ swap ─▶ CompiledConfig + DomainMatcher
@@ -170,3 +170,27 @@ every answer ─▶ dns_query event ─▶ bounded queue ─▶ gzip batch ─�
   - The spool is replayed oldest-first. Event UUIDs make every retry and replay idempotent.
 - **Upstream replies are validated.** A reply is accepted only from the upstream's exact address and port, with a matching transaction ID and question (AUDIT #38). The upstream's rcode and every section are passed through unchanged (AUDIT #39). DNS is served on UDP and TCP; a truncated UDP answer is retried over TCP.
 - **Shared rules.** Domain normalisation (IDN), tracker tokens, suspicious TLDs, blocklist suffix matching, schedules and NXDOMAIN bursts are implemented twice: Python in the API, TypeScript in the engine. Both are tested against the same [shared/test-vectors/rules.json](../shared/test-vectors/rules.json).
+
+### Proxy, gateway and host control (Step 6b)
+
+```
+client ─HTTP/CONNECT─▶ proxy ─▶ decide() on the request host (same pipeline as DNS, AUDIT #41)
+                         ├─ guards: allowed ports, resolve once, no private destinations (AUDIT #25)
+                         ├─ tunnel, or intercept (tls_interception, not no_intercept_hosts):
+                         │     leaf cert ◀ local CA; upstream TLS verified against the OS store (AUDIT #22)
+                         ├─ SafeSearch (AUDIT #27), redacted proxy_request events (AUDIT #26)
+                         └─ dashboard hostname ─▶ gateway on 127.0.0.1
+browser ─HTTPS─▶ gateway ─▶ API (X-Forwarded-For/-Proto/-Host; the API trusts loopback: Secure cookies)
+                        └─ other hosts (DNS block_page answers) ─▶ block page
+reconciler ─▶ driver (windows: netsh/reg argv | dryrun) ─▶ adapters' DNS, WinINET + WinHTTP, firewall
+    journal (exact previous state) ◀── before the first change; restore = exactly that (AUDIT #48)
+supervisor ─▶ child engine; crash ─▶ restore (fail_open) ─▶ restart with backoff; 5 crashes/10 min ─▶ stop
+```
+
+- **Fail mode:** `fail_open` restores the host whenever the engine stops (gracefully or by crashing,
+  through the supervisor); `fail_closed` leaves DNS/proxy/kill switch pointed at the engine.
+- **Kill switch:** default outbound Block plus `SentinelProxy-KS-*` allow rules (the engine's node.exe,
+  LAN, loopback; `proxy_only` also non-web TCP/UDP and ICMP). Never blocks the engine itself (AUDIT #11).
+- **Cookies through the gateway:** `TRUSTED_PROXIES` defaults to loopback; a request from a trusted proxy
+  with `X-Forwarded-Proto: https` gets Secure cookies even with `COOKIE_SECURE=false` (so Vite on http
+  still works), and `https://<dashboard_hostname>` (any port) is an allowed WebSocket origin.

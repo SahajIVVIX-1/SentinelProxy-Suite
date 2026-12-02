@@ -103,3 +103,12 @@ Changed in 6a:
 - `/system/settings` adds `access_mode`, `allowed_client_cidrs` (normalised, max 100) and `fail_mode`. The DNS page edits the access fields; viewers see them read-only.
 - `proxy.tls_interception` defaults to `false`. Migration `0005` resets a stored `true` only when no audit event shows an admin choosing it.
 - The engine snapshot adds `access.allowed_macs`. MAC allowlist add/delete now bump `config_version`.
+
+Changed in 6b:
+- `kill_switch_mode` adds `proxy_only`. Self-audit and drift know all three modes.
+- `allowed_client_cidrs` cannot be empty; `access_mode = allowlist` checks the ranges AND a known device.
+- `POST /engine/heartbeat` accepts `host_drift` (max 20); `/engine/status` lists it as `host.<field>` drift
+  (migration 0006).
+- `TRUSTED_PROXIES` defaults to `127.0.0.1,::1`; cookies are Secure when a trusted proxy reports HTTPS;
+  the live WebSocket accepts `https://<dashboard_hostname>`.
+- Stored proxy paths (`log_mode = full_url`) are redacted again on ingest.

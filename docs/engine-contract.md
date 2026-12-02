@@ -164,8 +164,16 @@ Send this every 10 s. The engine counts as **online** while the last heartbeat i
  "applied_blocklist_versions": {"dns": 7, "proxy": 5}, "uptime_seconds": 3600,
  "components": {"dns_listening": true, "proxy_listening": true, "system_dns_applied": true,
                 "system_proxy_applied": true, "kill_switch_active": false},
- "counters": {"dns_queries": 10234, "proxy_requests": 5120}, "last_errors": []}
+ "counters": {"dns_queries": 10234, "proxy_requests": 5120}, "last_errors": [],
+ "host_drift": [{"field": "system_dns.Wi-Fi", "desired": "127.0.0.1", "actual": "8.8.8.8",
+                 "message": "Wi-Fi: IPv4 DNS was changed outside SentinelProxy (8.8.8.8); re-applied"}]}
 ```
+
+`host_drift` (Step 6b, max 20, optional) is the host reconciler's last result: where this computer differs
+from the desired state or why a setting could not be applied (not elevated, DNS listener not on port 53,
+self-test failed, WinHTTP output not understood, ...). The v2 engine sets the five `components` from what
+is really in place: `system_dns_applied` / `system_proxy_applied` / `kill_switch_active` come from the
+reconciler, `proxy_listening` from the proxy. Counters include `proxy_*` and `gateway_*` values.
 
 Response: what the API wants the engine to run.
 
@@ -189,6 +197,8 @@ Drift checks:
 - applied config and blocklist versions;
 - `system_dns_applied` / `system_proxy_applied` against `/system/settings`;
 - the DNS / proxy listeners against their `enabled` flags;
-- `kill_switch_active` while `kill_switch_mode = off`.
+- `kill_switch_active` while `kill_switch_mode = off`, and not active while it is `proxy_only` / `full`;
+- every `host_drift` item of the last heartbeat, as `host.<field>` (stored in `engine_status.host_drift`,
+  migration 0006).
 
 An engine that has never been seen, or is offline, shows a single `engine` drift item.
