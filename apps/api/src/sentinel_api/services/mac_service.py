@@ -9,10 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_api.core.errors import AppError
-from sentinel_api.models.audit_event import AuditResult
 from sentinel_api.models.mac_allowlist import MacAllowlistEntry
 from sentinel_api.models.user import User
-from sentinel_api.services import audit_service
 from sentinel_api.services.context import RequestContext
 
 _MAC_FORMATS = (
@@ -92,10 +90,12 @@ async def add_entry(
     except IntegrityError as exc:
         await db.rollback()
         raise AppError(409, "mac_exists", "This MAC is already allowed for this user") from exc
-    audit_service.record(
+    # Bumps config_version: the engine's allowlist access mode reads these MACs.
+    from sentinel_api.services.config_service import record_change
+
+    await record_change(
         db,
         action="mac.add",
-        result=AuditResult.SUCCESS,
         actor=actor,
         ctx=ctx,
         target_type="mac_allowlist",
@@ -112,10 +112,12 @@ async def delete_entry(db: AsyncSession, *, actor: User, entry_id: int, ctx: Req
         raise AppError(404, "not_found", "MAC allowlist entry not found")
     details = {"user_id": entry.user_id, "mac": entry.mac}
     await db.delete(entry)
-    audit_service.record(
+    # Bumps config_version: the engine's allowlist access mode reads these MACs.
+    from sentinel_api.services.config_service import record_change
+
+    await record_change(
         db,
         action="mac.delete",
-        result=AuditResult.SUCCESS,
         actor=actor,
         ctx=ctx,
         target_type="mac_allowlist",

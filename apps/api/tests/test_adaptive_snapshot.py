@@ -134,6 +134,7 @@ async def test_snapshot_is_complete_valid_and_versioned(admin_client: Any, viewe
         "blocklists",
         "adaptive",
         "system",
+        "access",
     }
 
 

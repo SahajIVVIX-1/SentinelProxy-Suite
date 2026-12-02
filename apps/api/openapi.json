@@ -55,6 +55,31 @@
         "title": "AboutInfo",
         "type": "object"
       },
+      "AccessMode": {
+        "enum": [
+          "lan_open",
+          "allowlist"
+        ],
+        "title": "AccessMode",
+        "type": "string"
+      },
+      "AccessSnapshot": {
+        "properties": {
+          "allowed_macs": {
+            "description": "Distinct MACs on the login allowlist (used with access_mode=allowlist, with assignments)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Macs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "allowed_macs"
+        ],
+        "title": "AccessSnapshot",
+        "type": "object"
+      },
       "AdaptiveSettings": {
         "additionalProperties": false,
         "properties": {
@@ -1046,6 +1071,9 @@
         "additionalProperties": false,
         "description": "Everything the engine needs, at one consistent config version (blocklist entries excluded).",
         "properties": {
+          "access": {
+            "$ref": "#/components/schemas/AccessSnapshot"
+          },
           "adaptive": {
             "$ref": "#/components/schemas/AdaptiveSnapshot"
           },
@@ -1086,7 +1114,8 @@
           "policies",
           "blocklists",
           "adaptive",
-          "system"
+          "system",
+          "access"
         ],
         "title": "ConfigSnapshot",
         "type": "object"
@@ -2208,6 +2237,14 @@
         ],
         "title": "EventBatch",
         "type": "object"
+      },
+      "FailMode": {
+        "enum": [
+          "fail_open",
+          "fail_closed"
+        ],
+        "title": "FailMode",
+        "type": "string"
       },
       "Heartbeat": {
         "additionalProperties": false,
@@ -3584,7 +3621,7 @@
             "type": "boolean"
           },
           "tls_interception": {
-            "default": true,
+            "default": false,
             "title": "Tls Interception",
             "type": "boolean"
           }
@@ -4514,11 +4551,27 @@
       "SystemSettings": {
         "additionalProperties": false,
         "properties": {
+          "access_mode": {
+            "$ref": "#/components/schemas/AccessMode",
+            "default": "lan_open"
+          },
+          "allowed_client_cidrs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Allowed Client Cidrs",
+            "type": "array"
+          },
           "dashboard_hostname": {
             "default": "sentinel.local",
             "maxLength": 253,
             "title": "Dashboard Hostname",
             "type": "string"
+          },
+          "fail_mode": {
+            "$ref": "#/components/schemas/FailMode",
+            "default": "fail_open"
           },
           "kill_switch_mode": {
             "$ref": "#/components/schemas/KillSwitchMode",
@@ -4554,11 +4607,27 @@
       },
       "SystemSettingsOut": {
         "properties": {
+          "access_mode": {
+            "$ref": "#/components/schemas/AccessMode",
+            "default": "lan_open"
+          },
+          "allowed_client_cidrs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Allowed Client Cidrs",
+            "type": "array"
+          },
           "dashboard_hostname": {
             "default": "sentinel.local",
             "maxLength": 253,
             "title": "Dashboard Hostname",
             "type": "string"
+          },
+          "fail_mode": {
+            "$ref": "#/components/schemas/FailMode",
+            "default": "fail_open"
           },
           "kill_switch_enabled": {
             "description": "Derived: kill_switch_mode != 'off'",
@@ -4603,6 +4672,31 @@
       "SystemSettingsPatch": {
         "additionalProperties": false,
         "properties": {
+          "access_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allowed_client_cidrs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Client Cidrs"
+          },
           "dashboard_hostname": {
             "anyOf": [
               {
@@ -4614,6 +4708,16 @@
               }
             ],
             "title": "Dashboard Hostname"
+          },
+          "fail_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FailMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "kill_switch_mode": {
             "anyOf": [

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_api.core.clock import clock
+from sentinel_api.models.mac_allowlist import MacAllowlistEntry
 from sentinel_api.schemas.config import (
+    AccessSnapshot,
     AdaptiveSettings,
     AdaptiveSnapshot,
     AssignmentOut,
@@ -64,4 +67,13 @@ async def build_snapshot(db: AsyncSession) -> ConfigSnapshot:
                 ignored_domains=await adaptive_service.ignored_domains(db),
             ),
             system=SystemSettings.model_validate(docs["system"].model_dump()),
+            access=AccessSnapshot(
+                allowed_macs=list(
+                    (
+                        await db.scalars(
+                            select(MacAllowlistEntry.mac).distinct().order_by(MacAllowlistEntry.mac)
+                        )
+                    ).all()
+                )
+            ),
         )

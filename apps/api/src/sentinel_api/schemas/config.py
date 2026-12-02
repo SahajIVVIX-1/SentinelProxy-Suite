@@ -227,7 +227,8 @@ ConnectPorts = Annotated[list[Port], Field(max_length=64), AfterValidator(_ports
 class ProxySettings(Strict):
     enabled: bool = True
     port: Port = 5309
-    tls_interception: bool = True
+    # Off for new installs (Step 6a): decrypting HTTPS is opt-in and needs the CA on every client.
+    tls_interception: bool = False
     no_intercept_hosts: DomainList = Field(
         default_factory=list
     )  # tunnelled without MITM (banking, pinned apps)
@@ -542,6 +543,44 @@ class KillSwitchMode(StrEnum):
     FULL = "full"
 
 
+class AccessMode(StrEnum):
+    # Any client whose address is inside allowed_client_cidrs may use DNS and the proxy.
+    LAN_OPEN = "lan_open"
+    # Only known devices: a device assignment (MAC or IP) or a MAC on the login allowlist.
+    ALLOWLIST = "allowlist"
+
+
+class FailMode(StrEnum):
+    # What clients experience when the engine stops: fail_open restores the host's previous
+    # DNS/proxy so traffic flows unfiltered; fail_closed keeps them pointed at the (dead) engine.
+    FAIL_OPEN = "fail_open"
+    FAIL_CLOSED = "fail_closed"
+
+
+DEFAULT_CLIENT_CIDRS = (
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "127.0.0.0/8",
+    "::1/128",
+    "fc00::/7",
+)
+
+
+def _cidrs(values: list[str]) -> list[str]:
+    out: dict[str, None] = {}
+    for v in values:
+        try:
+            net = ipaddress.ip_network(v.strip(), strict=False)
+        except ValueError as exc:
+            raise ValueError(f"invalid CIDR {v!r}") from exc
+        out[str(net)] = None
+    return list(out)
+
+
+CidrList = Annotated[list[str], Field(max_length=100), AfterValidator(_cidrs)]
+
+
 class SystemSettings(Strict):
     set_system_dns_on_start: bool = True
     set_system_proxy_on_start: bool = True
@@ -549,6 +588,9 @@ class SystemSettings(Strict):
     log_retention_days: int = Field(default=30, ge=1, le=3650)
     max_log_rows: int = Field(default=1_000_000, ge=1_000, le=100_000_000)
     dashboard_hostname: Domain = "sentinel.local"
+    access_mode: AccessMode = AccessMode.LAN_OPEN
+    allowed_client_cidrs: CidrList = Field(default_factory=lambda: list(DEFAULT_CLIENT_CIDRS))
+    fail_mode: FailMode = FailMode.FAIL_OPEN
 
 
 class SystemSettingsPatch(Strict):
@@ -558,6 +600,9 @@ class SystemSettingsPatch(Strict):
     log_retention_days: int | None = Field(default=None, ge=1, le=3650)
     max_log_rows: int | None = Field(default=None, ge=1_000, le=100_000_000)
     dashboard_hostname: Domain | None = None
+    access_mode: AccessMode | None = None
+    allowed_client_cidrs: CidrList | None = None
+    fail_mode: FailMode | None = None
 
 
 class SystemSettingsOut(SystemSettings):
@@ -594,6 +639,12 @@ class AdaptiveSnapshot(BaseModel):
     ignored_domains: list[str]
 
 
+class AccessSnapshot(BaseModel):
+    allowed_macs: list[str] = Field(
+        description="Distinct MACs on the login allowlist (used with access_mode=allowlist, with assignments)"
+    )
+
+
 class ConfigSnapshot(BaseModel):
     """Everything the engine needs, at one consistent config version (blocklist entries excluded)."""
 
@@ -608,3 +659,4 @@ class ConfigSnapshot(BaseModel):
     blocklists: BlocklistsSnapshot
     adaptive: AdaptiveSnapshot
     system: SystemSettings
+    access: AccessSnapshot

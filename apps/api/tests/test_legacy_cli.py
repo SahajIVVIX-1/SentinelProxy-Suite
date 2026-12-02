@@ -162,7 +162,7 @@ def _run(*args: str, stdin: str | None = None) -> Any:
 def test_cli_db_upgrade_import_and_create_admin(cli_env: Path, legacy_dir: Path) -> None:
     res = _run("db", "upgrade")
     assert res.exit_code == 0, res.output
-    assert "revision 0004" in res.output and cli_env.exists()
+    assert "revision 0005" in res.output and cli_env.exists()
 
     res = _run("import-legacy", "--data-dir", str(legacy_dir))
     assert res.exit_code == 0, res.output
@@ -239,7 +239,7 @@ def test_migration_matches_models(tmp_path: Path) -> None:
         return list(result)
 
     assert asyncio.run(diff()) == []
-    assert migrate.current_head() == "0004"
+    assert migrate.current_head() == "0005"
 
 
 async def test_auto_migrate_on_startup(tmp_path: Path) -> None:
@@ -252,4 +252,4 @@ async def test_auto_migrate_on_startup(tmp_path: Path) -> None:
     # The lifespan runs alembic upgrade head in a worker thread.
     async with app.router.lifespan_context(app), app.state.engine.connect() as conn:
         version = (await conn.execute(text("SELECT version_num FROM alembic_version"))).scalar()
-    assert version == "0004"
+    assert version == "0005"
